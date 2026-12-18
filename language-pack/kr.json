@@ -58,7 +58,17 @@
       "reset_final_title": "마지막 확인",
       "reset_final_message": "카운트다운이 끝나면 초기화 하기를 눌러 데이터를 지우세요.",
       "reset_final_button": "초기화 하기",
-      "reset_final_button_countdown": "초기화 하기 ({seconds})"
+      "reset_final_button_countdown": "초기화 하기 ({seconds})",
+      "schedule": "운동 일정",
+      "schedule_description": "얼마나 자주, 어느 요일에 운동할지 정합니다. 다음 운동 날짜에 바로 반영돼요.",
+      "schedule_weekdays": "요일 지정",
+      "schedule_interval": "간격으로 정하기",
+      "schedule_weekdays_hint": "운동하는 요일을 모두 고르세요.",
+      "schedule_interval_hint": "두 운동 사이에 쉬는 날을 정하세요. 격일은 하루 휴식이에요.",
+      "schedule_every_day": "매일",
+      "schedule_every_other_day": "격일 (하루 휴식)",
+      "schedule_rest_days": "{days}일 휴식",
+      "schedule_weekly_approx": "지금 일정은 주 약 {count}회예요."
     },
     "workout": {
       "start": "운동 시작",
@@ -96,7 +106,8 @@
       "summary_increased": "증량",
       "summary_failed": "실패",
       "summary_deloaded": "디로드",
-      "next_weight": "다음 무게: {weight}"
+      "next_weight": "다음 무게: {weight}",
+      "rest_after_today_none": "오늘 운동을 마쳤어요. 내일 다시 해요."
     },
     "programs": {
       "builtin": "기본 프로그램",
@@ -120,7 +131,8 @@
       "editor_title": "프로그램 편집",
       "errors_title": "고칠 곳이 있어요",
       "save": "저장",
-      "save_and_start": "저장하고 시작"
+      "save_and_start": "저장하고 시작",
+      "schedule_label": "기본 일정: {schedule}"
     },
     "history": {
       "empty": "아직 기록이 없습니다.",
@@ -212,7 +224,7 @@
     "editor": {
       "help_button": "문법 보기",
       "help_title": "템플릿 문법",
-      "help": "name: 프로그램 이름\ndescription: 한국어 설명 | English description\n// 두 언어는 \"한국어 | English\" 순서로 쓰고, # 줄은 주석이에요.\n\n## 운동 A | Workout A\n운동 이름 / 세트x횟수 / 시작 무게 / 증량 / 휴식\n\n예)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPlank / 3x30 / 0kg / +0kg / 60s\n\n- 날짜는 ## 로 시작하고 원하는 만큼 추가할 수 있어요.\n- 무게는 kg 또는 lb: 20kg, 45lb\n- 증량은 +2.5kg, +0kg, +5lb (생략하면 기본 증량)\n- 휴식은 180s 또는 3m (생략하면 설정의 기본 휴식)\n- 내장 운동: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (한국어 이름도 가능)\n- 다른 이름은 내 운동으로 추가돼요.",
+      "help": "name: 프로그램 이름\ndescription: 한국어 설명 | English description\n// 두 언어는 \"한국어 | English\" 순서로 쓰고, # 줄은 주석이에요.\n\n## 운동 A | Workout A\n운동 이름 / 세트x횟수 / 시작 무게 / 증량 / 휴식\n\n예)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPlank / 3x30 / 0kg / +0kg / 60s\n\n- 날짜는 ## 로 시작하고 원하는 만큼 추가할 수 있어요.\n- 무게는 kg 또는 lb: 20kg, 45lb\n- 증량은 +2.5kg, +0kg, +5lb (생략하면 기본 증량)\n- 휴식은 180s 또는 3m (생략하면 설정의 기본 휴식)\n- 내장 운동: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (한국어 이름도 가능)\n- 다른 이름은 내 운동으로 추가돼요.\n- 일정: schedule: mon,wed,fri 또는 schedule: interval 2",
       "sample": "name: 나만의 프로그램\ndescription: 주 3회 하는 내 운동 | My three-day-a-week workout\n\n## 운동 A | Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30 / 0kg / +0kg / 60s\n\n## 운동 B | Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg"
     },
     "template": {
@@ -229,7 +241,8 @@
         "sets_reps": "세트x횟수를 \"5x5\"처럼 적어 주세요: {text}",
         "weight": "무게는 \"20kg\"처럼 적어 주세요: {text}",
         "increment": "증량은 \"+2.5kg\"처럼 적어 주세요: {text}",
-        "rest": "휴식은 \"180s\" 또는 \"3m\"처럼 적어 주세요: {text}"
+        "rest": "휴식은 \"180s\" 또는 \"3m\"처럼 적어 주세요: {text}",
+        "schedule": "일정은 \"mon,wed,fri\" 또는 \"interval 2\"처럼 적어 주세요: {text}"
       }
     }
   }

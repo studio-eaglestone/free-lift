@@ -49,6 +49,7 @@ object ProgramTemplateParser {
         val errors = mutableListOf<TemplateError>()
         var name: String? = null
         var description = ""
+        var schedule: WorkoutScheduleSettings? = null
         val days = mutableListOf<DayBuilder>()
         var currentDay: DayBuilder? = null
 
@@ -88,6 +89,14 @@ object ProgramTemplateParser {
                         }
                     }
                     "description" -> description = localized(value, locale)
+                    "schedule" -> {
+                        val parsed = parseSchedule(value)
+                        if (parsed == null) {
+                            errors += TemplateError(lineNo, "template.error.schedule", mapOf("text" to value))
+                        } else {
+                            schedule = parsed
+                        }
+                    }
                     else -> errors += TemplateError(lineNo, "template.error.unknown_line", mapOf("text" to line))
                 }
                 return@forEachIndexed
@@ -127,6 +136,7 @@ object ProgramTemplateParser {
             name = name.trim(),
             description = description.trim(),
             days = days.map { day -> WorkoutDay(title = day.title, exercises = day.exercises.toList()) },
+            schedule = schedule,
         )
         return TemplateParseResult(program = program, errors = emptyList())
     }
@@ -230,6 +240,31 @@ object ProgramTemplateParser {
                 restSeconds = restSeconds,
             )
         }
+    }
+
+    private fun parseSchedule(raw: String): WorkoutScheduleSettings? {
+        val value = raw.trim().lowercase()
+        if (value.startsWith("interval")) {
+            val days = value.removePrefix("interval").trim().removeSuffix("days").removeSuffix("day").trim().toIntOrNull()
+                ?: return null
+            if (days !in 1..7) return null
+            return WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = days)
+        }
+        val tokens = value.split(',', ' ', '/', '·').map { it.trim() }.filter { it.isNotEmpty() }
+        if (tokens.isEmpty()) return null
+        val weekdays = tokens.map { token ->
+            when (token) {
+                "mon", "monday" -> 1
+                "tue", "tues", "tuesday" -> 2
+                "wed", "wednesday" -> 3
+                "thu", "thur", "thurs", "thursday" -> 4
+                "fri", "friday" -> 5
+                "sat", "saturday" -> 6
+                "sun", "sunday" -> 7
+                else -> return null
+            }
+        }.toSet()
+        return WorkoutScheduleSettings(mode = ScheduleMode.WEEKDAYS, weekdays = weekdays)
     }
 
     private fun parseWeight(raw: String): Double? {

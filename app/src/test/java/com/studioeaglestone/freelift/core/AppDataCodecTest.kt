@@ -80,6 +80,28 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps workout schedule`() {
+        val schedule = WorkoutScheduleSettings(
+            mode = ScheduleMode.WEEKDAYS,
+            weekdays = setOf(2, 4, 6),
+            intervalDays = 3,
+        )
+        val data = AppData(schedule = schedule, onboardingDone = true)
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(schedule, decoded.schedule)
+    }
+
+    @Test
+    fun `decoding legacy data uses monday wednesday friday schedule`() {
+        val decoded = AppDataCodec.decode("{}")
+
+        assertEquals(ScheduleMode.WEEKDAYS, decoded.schedule.mode)
+        assertEquals(setOf(1, 3, 5), decoded.schedule.normalizedWeekdays)
+    }
+
+    @Test
     fun `decoding legacy nextDay and programDay still works`() {
         val legacy = """
             {

@@ -85,7 +85,11 @@ fun WorkoutScreen(
         active != null -> null
         finishedToday -> {
             val restDays = WorkoutSchedule.restDaysAfterLast(data, nextDate)
-            strings[if (restDays <= 1) "workout.rest_after_today_one" else "workout.rest_after_today_many"]
+            when {
+                restDays <= 0 -> strings["workout.rest_after_today_none"]
+                restDays == 1 -> strings["workout.rest_after_today_one"]
+                else -> strings["workout.rest_after_today_many"]
+            }
         }
         nextDate > todayStart -> strings["workout.rest_between"]
         else -> null

@@ -3,6 +3,7 @@
 // 두 언어 문구는 "한국어 | English" 순서로 적습니다.
 name: StrongLifts 5×5
 description: 주 3회, 운동 A와 B를 번갈아 진행합니다. | Three workouts a week, alternating workout A and B.
+schedule: mon,wed,fri
 
 # Week 1
 ## 운동 A | Workout A

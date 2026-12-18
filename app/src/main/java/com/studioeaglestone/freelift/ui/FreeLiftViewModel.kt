@@ -17,12 +17,14 @@ import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
+import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
 import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.data.AppDataStore
 import com.studioeaglestone.freelift.data.ProgramTemplateRepository
@@ -145,9 +147,35 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 activeProgramId = id,
                 nextDayIndex = 0,
                 progress = progress,
+                schedule = parsed.schedule ?: data.schedule,
             ),
         )
         return true
+    }
+
+    fun setScheduleMode(mode: ScheduleMode) {
+        updateSchedule { it.copy(mode = mode) }
+    }
+
+    fun toggleScheduleWeekday(day: Int) {
+        if (day !in 1..7) return
+        updateSchedule { schedule ->
+            val current = schedule.normalizedWeekdays
+            val next = if (day in current) {
+                if (current.size <= 1) current else current - day
+            } else {
+                current + day
+            }
+            schedule.copy(weekdays = next)
+        }
+    }
+
+    fun setScheduleIntervalDays(days: Int) {
+        updateSchedule { it.copy(intervalDays = days.coerceIn(1, 7)) }
+    }
+
+    private fun updateSchedule(transform: (WorkoutScheduleSettings) -> WorkoutScheduleSettings) {
+        update(data.copy(schedule = transform(data.schedule)))
     }
 
     fun resetAll() {

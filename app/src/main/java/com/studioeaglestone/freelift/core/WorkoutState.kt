@@ -51,6 +51,7 @@ data class AppData(
     val cycle: ProgramCycle? = null,
     val activeProgramId: String = DEFAULT_PROGRAM_ID,
     val customPrograms: Map<String, String> = emptyMap(),
+    val schedule: WorkoutScheduleSettings = WorkoutScheduleSettings(),
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =

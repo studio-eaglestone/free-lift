@@ -55,20 +55,21 @@ object CycleMath {
         val weekStart = startOfWeekMillis(now)
         val weekEnd = nextWeekStartMillis(weekStart)
         val thisWeek = sessions.count { it.finishedAt >= weekStart && it.finishedAt < weekEnd }
+        val weeklyTarget = data.schedule.weeklyTarget()
         return CycleProgress(
             completedSessions = completed,
             targetSessions = target,
             remainingSessions = remaining,
-            remainingDays = remainingDays(remaining),
+            remainingDays = remainingDays(remaining, weeklyTarget),
             percent = if (target == 0) 0 else completed * 100 / target,
             thisWeekCompleted = thisWeek,
-            targetThisWeek = SESSIONS_PER_WEEK,
+            targetThisWeek = weeklyTarget,
             startedAt = cycle?.startedAt ?: now,
         )
     }
 
-    fun remainingDays(remainingSessions: Int): Int =
-        if (remainingSessions <= 0) 0 else ceil(remainingSessions * 7.0 / SESSIONS_PER_WEEK).toInt()
+    fun remainingDays(remainingSessions: Int, sessionsPerWeek: Int = SESSIONS_PER_WEEK): Int =
+        if (remainingSessions <= 0) 0 else ceil(remainingSessions * 7.0 / sessionsPerWeek.coerceAtLeast(1)).toInt()
 
     fun plannedSessions(exerciseId: String, targetSessions: Int = TARGET_SESSIONS): Int =
         if (exerciseId == Exercises.Squat.id) targetSessions else targetSessions / 2

@@ -15,6 +15,14 @@ object AppDataCodec {
             for ((id, text) in data.customPrograms) put(id, text)
         })
 
+        put(
+            "schedule",
+            JSONObject()
+                .put("mode", data.schedule.mode.code)
+                .put("weekdays", JSONArray(data.schedule.normalizedWeekdays.sorted()))
+                .put("intervalDays", data.schedule.normalizedIntervalDays),
+        )
+
         data.profile?.let { profile ->
             put(
                 "profile",
@@ -176,6 +184,16 @@ object AppDataCodec {
         }
         val activeProgramId = root.optString("activeProgramId", DEFAULT_PROGRAM_ID)
             .ifBlank { DEFAULT_PROGRAM_ID }
+        val schedule = root.optJSONObject("schedule")?.let { obj ->
+            val weekdays = obj.optJSONArray("weekdays")
+                ?.let { array -> (0 until array.length()).map { array.optInt(it) }.filter { it in 1..7 }.toSet() }
+                .orEmpty()
+            WorkoutScheduleSettings(
+                mode = ScheduleMode.fromCode(obj.optString("mode")),
+                weekdays = weekdays.ifEmpty { WorkoutScheduleSettings.DEFAULT_WEEKDAYS },
+                intervalDays = obj.optInt("intervalDays", 2).coerceIn(1, 7),
+            )
+        } ?: WorkoutScheduleSettings()
 
         return AppData(
             nextDayIndex = nextDayIndex.coerceAtLeast(0),
@@ -187,6 +205,7 @@ object AppDataCodec {
             cycle = cycle,
             activeProgramId = activeProgramId,
             customPrograms = root.optJSONObject("customPrograms").parseStringMap(),
+            schedule = schedule,
         )
     }
 

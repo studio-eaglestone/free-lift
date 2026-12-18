@@ -547,6 +547,13 @@ private fun ProgramDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        program.schedule?.let { schedule ->
+            Text(
+                text = strings.format("programs.schedule_label", "schedule" to scheduleLabel(schedule, strings)),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         if (!summary.builtIn) {
             Text(
                 text = strings["programs.my_programs"],

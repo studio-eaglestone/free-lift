@@ -49,14 +49,14 @@ class WorkoutScheduleTest {
     }
 
     @Test
-    fun `tuesday workout skips wednesday and suggests friday`() {
+    fun `tuesday workout follows the selected schedule on wednesday`() {
         val tuesday = at(2026, Calendar.DECEMBER, 15, 10)
         val data = AppData(history = listOf(session(tuesday)))
 
         val next = WorkoutSchedule.nextDate(data, tuesday)
 
-        assertEquals(workoutDay(2026, Calendar.DECEMBER, 18), next)
-        assertEquals(2, WorkoutSchedule.restDaysAfterLast(data, next))
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 16), next)
+        assertEquals(0, WorkoutSchedule.restDaysAfterLast(data, next))
     }
 
     @Test
@@ -80,6 +80,87 @@ class WorkoutScheduleTest {
 
         assertEquals(workoutDay(2026, Calendar.DECEMBER, 16), next)
         assertEquals(1, WorkoutSchedule.restDaysAfterLast(data, next))
+    }
+
+    @Test
+    fun `every other day schedule suggests the day after tomorrow`() {
+        val monday = at(2026, Calendar.DECEMBER, 14, 10)
+        val data = AppData(
+            history = listOf(session(monday)),
+            schedule = WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = 2),
+        )
+
+        val next = WorkoutSchedule.nextDate(data, monday)
+
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 16), next)
+        assertEquals(1, WorkoutSchedule.restDaysAfterLast(data, next))
+    }
+
+    @Test
+    fun `every other day schedule suggests today when a day was missed`() {
+        val monday = at(2026, Calendar.DECEMBER, 14, 10)
+        val thursday = at(2026, Calendar.DECEMBER, 17, 10)
+        val data = AppData(
+            history = listOf(session(monday)),
+            schedule = WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = 2),
+        )
+
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 17), WorkoutSchedule.nextDate(data, thursday))
+    }
+
+    @Test
+    fun `custom weekdays allow four sessions including consecutive days`() {
+        val monday = at(2026, Calendar.DECEMBER, 14, 10)
+        val schedule = WorkoutScheduleSettings(
+            mode = ScheduleMode.WEEKDAYS,
+            weekdays = setOf(
+                WorkoutScheduleSettings.MONDAY,
+                WorkoutScheduleSettings.TUESDAY,
+                WorkoutScheduleSettings.THURSDAY,
+                WorkoutScheduleSettings.FRIDAY,
+            ),
+        )
+        val data = AppData(history = listOf(session(monday)), schedule = schedule)
+
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 15), WorkoutSchedule.nextDate(data, monday))
+    }
+
+    @Test
+    fun `tuesday thursday saturday schedule skips unscheduled days after a missed workout`() {
+        val thursday = at(2026, Calendar.DECEMBER, 17, 10)
+        val sunday = at(2026, Calendar.DECEMBER, 20, 10)
+        val schedule = WorkoutScheduleSettings(
+            mode = ScheduleMode.WEEKDAYS,
+            weekdays = setOf(
+                WorkoutScheduleSettings.TUESDAY,
+                WorkoutScheduleSettings.THURSDAY,
+                WorkoutScheduleSettings.SATURDAY,
+            ),
+        )
+        val data = AppData(history = listOf(session(thursday)), schedule = schedule)
+
+        val next = WorkoutSchedule.nextDate(data, sunday)
+
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 22), next)
+    }
+
+    @Test
+    fun `schedule weekly target follows weekdays and interval`() {
+        assertEquals(3, WorkoutScheduleSettings().weeklyTarget())
+        assertEquals(
+            4,
+            WorkoutScheduleSettings(
+                weekdays = setOf(1, 2, 4, 5),
+            ).weeklyTarget(),
+        )
+        assertEquals(
+            4,
+            WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = 2).weeklyTarget(),
+        )
+        assertEquals(
+            2,
+            WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = 3).weeklyTarget(),
+        )
     }
 
     private fun session(finishedAt: Long): WorkoutSession = WorkoutSession(

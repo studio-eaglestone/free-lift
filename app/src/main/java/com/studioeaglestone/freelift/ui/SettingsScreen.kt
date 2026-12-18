@@ -2,6 +2,7 @@ package com.studioeaglestone.freelift.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.weightFor
@@ -139,6 +141,68 @@ fun SettingsScreen(
                 )
             }
         }
+
+        HorizontalDivider()
+
+        val schedule = viewModel.data.schedule
+        SectionHeader(title = strings["settings.schedule"], description = strings["settings.schedule_description"])
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = schedule.mode == ScheduleMode.WEEKDAYS,
+                onClick = { viewModel.setScheduleMode(ScheduleMode.WEEKDAYS) },
+                label = { Text(strings["settings.schedule_weekdays"]) },
+            )
+            FilterChip(
+                selected = schedule.mode == ScheduleMode.INTERVAL,
+                onClick = { viewModel.setScheduleMode(ScheduleMode.INTERVAL) },
+                label = { Text(strings["settings.schedule_interval"]) },
+            )
+        }
+        if (schedule.mode == ScheduleMode.WEEKDAYS) {
+            Text(
+                text = strings["settings.schedule_weekdays_hint"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                (1..7).forEach { day ->
+                    FilterChip(
+                        selected = day in schedule.normalizedWeekdays,
+                        onClick = { viewModel.toggleScheduleWeekday(day) },
+                        label = { Text(weekdayLabel(day, strings)) },
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = strings["settings.schedule_interval_hint"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                (1..7).forEach { days ->
+                    FilterChip(
+                        selected = schedule.normalizedIntervalDays == days,
+                        onClick = { viewModel.setScheduleIntervalDays(days) },
+                        label = { Text(intervalLabel(days, strings)) },
+                    )
+                }
+            }
+        }
+        Text(
+            text = strings.format(
+                "settings.schedule_weekly_approx",
+                "count" to schedule.weeklyTarget().toString(),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
 
         HorizontalDivider()
 

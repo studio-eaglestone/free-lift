@@ -63,6 +63,7 @@ data class WorkoutProgram(
     val name: String,
     val description: String,
     val days: List<WorkoutDay>,
+    val schedule: WorkoutScheduleSettings? = null,
 ) {
     fun exercisesFor(dayIndex: Int): List<Exercise> =
         days.getOrNull(dayIndex)?.exercises.orEmpty()

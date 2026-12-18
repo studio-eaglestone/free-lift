@@ -140,6 +140,55 @@ class ProgramTemplateTest {
     }
 
     @Test
+    fun `schedule metadata sets weekdays or interval`() {
+        val weekdays = parse(
+            """
+            name: Split
+            schedule: mon,tue,thu,fri
+            ## Day 1
+            Squat / 5x5 / 20kg
+            """,
+        ).program!!.schedule!!
+        assertEquals(ScheduleMode.WEEKDAYS, weekdays.mode)
+        assertEquals(setOf(1, 2, 4, 5), weekdays.normalizedWeekdays)
+
+        val interval = parse(
+            """
+            name: Alternating
+            schedule: interval 2
+            ## Day 1
+            Squat / 5x5 / 20kg
+            """,
+        ).program!!.schedule!!
+        assertEquals(ScheduleMode.INTERVAL, interval.mode)
+        assertEquals(2, interval.normalizedIntervalDays)
+
+        val bad = parse("name: Bad\nschedule: someday\n## Day\nSquat / 5x5 / 20kg")
+        assertFalse(bad.isValid)
+        assertTrue(bad.errors.any { it.messageKey == "template.error.schedule" && it.line == 2 })
+    }
+
+    @Test
+    fun `popular split templates declare their default schedule`() {
+        val ppl = ProgramTemplateParser.parse(
+            "push-pull-legs",
+            File(templateDir(), "push-pull-legs.txt").readText(Charsets.UTF_8),
+            "en",
+        ).program!!
+        assertEquals(3, ppl.days.size)
+        assertEquals(setOf(1, 3, 5), ppl.schedule?.normalizedWeekdays)
+
+        val phul = ProgramTemplateParser.parse(
+            "phul-upper-lower",
+            File(templateDir(), "phul-upper-lower.txt").readText(Charsets.UTF_8),
+            "en",
+        ).program!!
+        assertEquals(4, phul.days.size)
+        assertEquals(setOf(1, 2, 4, 5), phul.schedule?.normalizedWeekdays)
+        assertEquals(3, TestTemplates.load().schedule?.normalizedWeekdays?.size)
+    }
+
+    @Test
     fun `comments and week markers are ignored`() {
         val result = parse(
             """
@@ -238,6 +287,7 @@ class ProgramTemplateTest {
             "template.error.weight",
             "template.error.increment",
             "template.error.rest",
+            "template.error.schedule",
         )
         for (locale in listOf("kr", "en")) {
             val file = File(System.getProperty("languagePackDir") ?: "language-pack", "$locale.json")

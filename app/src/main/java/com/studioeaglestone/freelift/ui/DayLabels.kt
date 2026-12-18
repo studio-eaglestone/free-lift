@@ -2,8 +2,12 @@ package com.studioeaglestone.freelift.ui
 
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.SessionEntry
+import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
+
+private val WEEKDAY_SUFFIXES = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 internal fun Exercise.displayName(strings: AppStrings): String =
     nameKey?.let { strings[it] } ?: name.ifBlank { id }
@@ -13,3 +17,19 @@ internal fun SessionEntry.displayName(strings: AppStrings): String =
         ?: exerciseName.ifBlank {
             Exercises.byId(exerciseId)?.let { it.displayName(strings) } ?: exerciseId
         }
+
+internal fun weekdayLabel(isoDay: Int, strings: AppStrings): String =
+    strings["week." + WEEKDAY_SUFFIXES[(isoDay - 1).coerceIn(0, 6)]]
+
+internal fun intervalLabel(days: Int, strings: AppStrings): String = when (days) {
+    1 -> strings["settings.schedule_every_day"]
+    2 -> strings["settings.schedule_every_other_day"]
+    else -> strings.format("settings.schedule_rest_days", "days" to (days - 1).toString())
+}
+
+internal fun scheduleLabel(schedule: WorkoutScheduleSettings, strings: AppStrings): String =
+    when (schedule.mode) {
+        ScheduleMode.WEEKDAYS -> schedule.normalizedWeekdays.sorted()
+            .joinToString(" · ") { weekdayLabel(it, strings) }
+        ScheduleMode.INTERVAL -> intervalLabel(schedule.normalizedIntervalDays, strings)
+    }
