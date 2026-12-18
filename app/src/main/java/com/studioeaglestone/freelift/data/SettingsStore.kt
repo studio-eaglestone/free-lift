@@ -29,6 +29,20 @@ class SettingsStore(context: Context) {
         prefs.edit().putInt(KEY_REST_SECONDS, seconds).apply()
     }
 
+    fun loadRestEndAt(): Long? = prefs.getLong(KEY_REST_END_AT, 0L).takeIf { it > 0L }
+
+    fun saveRestEndAt(endAtMillis: Long?) {
+        prefs.edit().apply {
+            if (endAtMillis == null) remove(KEY_REST_END_AT) else putLong(KEY_REST_END_AT, endAtMillis)
+        }.apply()
+    }
+
+    fun loadRestAfterFailed(): Boolean = prefs.getBoolean(KEY_REST_AFTER_FAILED, false)
+
+    fun saveRestAfterFailed(afterFailed: Boolean) {
+        prefs.edit().putBoolean(KEY_REST_AFTER_FAILED, afterFailed).apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -37,5 +51,7 @@ class SettingsStore(context: Context) {
         const val PREFS_NAME = "settings_prefs"
         const val KEY_UNIT = "unit"
         const val KEY_REST_SECONDS = "rest_seconds"
+        const val KEY_REST_END_AT = "rest_end_at"
+        const val KEY_REST_AFTER_FAILED = "rest_after_failed"
     }
 }

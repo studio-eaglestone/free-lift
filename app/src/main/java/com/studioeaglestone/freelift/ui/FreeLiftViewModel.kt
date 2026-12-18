@@ -12,12 +12,14 @@ import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.ProgramDay
+import com.studioeaglestone.freelift.core.RestTimerRules
 import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.data.AppDataStore
+import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
 import kotlinx.coroutines.Job
@@ -27,6 +29,7 @@ import kotlinx.coroutines.launch
 class FreeLiftViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
+    private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
 
     var data: AppData by mutableStateOf(loadData())
@@ -35,10 +38,17 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         private set
     var restRemainingSeconds: Int? by mutableStateOf(null)
         private set
+    var restAfterFailed: Boolean by mutableStateOf(false)
+        private set
     var lastFinishedSession: WorkoutSession? by mutableStateOf(null)
         private set
 
     private var restJob: Job? = null
+    private var restEndAtMillis: Long? = null
+
+    init {
+        restoreRestTimer()
+    }
 
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
@@ -78,7 +88,11 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         val updated = engine.completeSet(data, exerciseId, now())
         val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
         update(updated)
-        if (after > before) startRestTimer()
+        if (after > before) {
+            val afterFailed = exerciseId in (updated.activeWorkout?.failedExercises ?: emptySet())
+            val seconds = RestTimerRules.durationSeconds(settings.restSeconds, afterFailed)
+            startRestTimer(seconds, afterFailed)
+        }
     }
 
     fun toggleFailed(exerciseId: String) {
@@ -113,8 +127,16 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun addRestTime(seconds: Int) {
-        val remaining = restRemainingSeconds ?: return
-        restRemainingSeconds = (remaining + seconds).coerceAtLeast(0)
+        val currentEnd = restEndAtMillis ?: return
+        val now = now()
+        val newEnd = maxOf(now, currentEnd) + seconds * 1_000L
+        if (newEnd <= now) {
+            stopRestTimer()
+            return
+        }
+        restEndAtMillis = newEnd
+        settingsStore.saveRestEndAt(newEnd)
+        restRemainingSeconds = RestTimerRules.remainingSeconds(newEnd, now)
     }
 
     fun skipRest() {
@@ -151,24 +173,57 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         dataStore.save(newData)
     }
 
-    private fun startRestTimer() {
+    private fun startRestTimer(seconds: Int, afterFailed: Boolean) {
         restJob?.cancel()
-        restRemainingSeconds = settings.restSeconds
+        val endAt = now() + seconds * 1_000L
+        restEndAtMillis = endAt
+        restAfterFailed = afterFailed
+        settingsStore.saveRestEndAt(endAt)
+        settingsStore.saveRestAfterFailed(afterFailed)
+        restRemainingSeconds = seconds
+        launchRestTicker(endAt)
+    }
+
+    private fun restoreRestTimer() {
+        val endAt = settingsStore.loadRestEndAt() ?: return
+        val remaining = RestTimerRules.remainingSeconds(endAt, now())
+        if (remaining <= 0) {
+            settingsStore.saveRestEndAt(null)
+            settingsStore.saveRestAfterFailed(false)
+            return
+        }
+        restEndAtMillis = endAt
+        restAfterFailed = settingsStore.loadRestAfterFailed()
+        restRemainingSeconds = remaining
+        launchRestTicker(endAt)
+    }
+
+    private fun launchRestTicker(endAt: Long) {
+        restJob?.cancel()
         restJob = viewModelScope.launch {
             while (true) {
-                val remaining = restRemainingSeconds ?: break
+                val remaining = RestTimerRules.remainingSeconds(endAt, now())
                 if (remaining <= 0) break
-                delay(1_000L)
-                restRemainingSeconds = ((restRemainingSeconds ?: 1) - 1).coerceAtLeast(0)
+                restRemainingSeconds = remaining
+                delay(250L)
             }
             restRemainingSeconds = null
+            restAfterFailed = false
+            restEndAtMillis = null
             restJob = null
+            settingsStore.saveRestEndAt(null)
+            settingsStore.saveRestAfterFailed(false)
+            restNotifier.vibrateFinished()
         }
     }
 
     private fun stopRestTimer() {
         restJob?.cancel()
         restJob = null
+        restEndAtMillis = null
+        restAfterFailed = false
         restRemainingSeconds = null
+        settingsStore.saveRestEndAt(null)
+        settingsStore.saveRestAfterFailed(false)
     }
 }

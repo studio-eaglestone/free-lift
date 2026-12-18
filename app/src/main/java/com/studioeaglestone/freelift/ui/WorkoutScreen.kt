@@ -169,6 +169,7 @@ fun WorkoutScreen(
         viewModel.restRemainingSeconds?.let { seconds ->
             RestTimerBar(
                 seconds = seconds,
+                afterFailed = viewModel.restAfterFailed,
                 strings = strings,
                 onSubtract = { viewModel.addRestTime(-15) },
                 onAdd = { viewModel.addRestTime(15) },
@@ -502,6 +503,7 @@ private fun SquareButton(
 @Composable
 private fun RestTimerBar(
     seconds: Int,
+    afterFailed: Boolean,
     strings: AppStrings,
     onSubtract: () -> Unit,
     onAdd: () -> Unit,
@@ -526,7 +528,7 @@ private fun RestTimerBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = strings["workout.rest_remaining"],
+                    text = strings[if (afterFailed) "workout.rest_after_failed" else "workout.rest_remaining"],
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(

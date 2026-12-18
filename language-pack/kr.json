@@ -69,6 +69,7 @@
       "set_progress": "{done}/{total} 세트",
       "rest_skip": "휴식 건너뛰기",
       "rest_remaining": "남은 휴식",
+      "rest_after_failed": "실패 후 휴식",
       "rest_add": "+15초",
       "rest_sub": "−15초",
       "warmup_calculator": "워밍업 계산기",

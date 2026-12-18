@@ -69,6 +69,7 @@
       "set_progress": "{done}/{total} sets",
       "rest_skip": "Skip rest",
       "rest_remaining": "Rest remaining",
+      "rest_after_failed": "Rest after failed set",
       "rest_add": "+15s",
       "rest_sub": "−15s",
       "warmup_calculator": "Warmup calculator",
