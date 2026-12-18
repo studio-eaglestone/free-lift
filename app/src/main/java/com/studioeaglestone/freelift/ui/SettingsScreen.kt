@@ -1,5 +1,8 @@
 package com.studioeaglestone.freelift.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -22,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.WeightMath
@@ -46,6 +51,7 @@ import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 import com.studioeaglestone.freelift.i18n.LanguageRepository
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 @Composable
@@ -62,6 +68,7 @@ fun SettingsScreen(
     val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
     val weightExercises = activeProgram?.allExercises().orEmpty().ifEmpty { Exercises.all }
     var backupMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var reminderPermissionDenied by rememberSaveable { mutableStateOf(false) }
     var resetStep by rememberSaveable { mutableIntStateOf(0) }
     var resetCountdown by remember { mutableIntStateOf(5) }
 
@@ -85,6 +92,18 @@ fun SettingsScreen(
                 } ?: error("Cannot open output stream")
             }
             backupMessage = strings[if (result.isSuccess) "settings.export_success" else "settings.export_failed"]
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            reminderPermissionDenied = false
+            viewModel.setReminderEnabled(true)
+        } else {
+            reminderPermissionDenied = true
+            viewModel.setReminderEnabled(false)
         }
     }
 
@@ -203,6 +222,73 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
         )
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.reminder"], description = strings["settings.reminder_description"])
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = strings["settings.reminder_enabled"],
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = viewModel.settings.reminderEnabled,
+                onCheckedChange = { enabled ->
+                    if (!enabled) {
+                        reminderPermissionDenied = false
+                        viewModel.setReminderEnabled(false)
+                    } else {
+                        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS,
+                            ) != PackageManager.PERMISSION_GRANTED
+                        if (needsPermission) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            reminderPermissionDenied = false
+                            viewModel.setReminderEnabled(true)
+                        }
+                    }
+                },
+            )
+        }
+        if (reminderPermissionDenied) {
+            Text(
+                text = strings["settings.reminder_permission_denied"],
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (viewModel.settings.reminderEnabled) {
+            Text(
+                text = strings["settings.reminder_time"],
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                UserSettings.REMINDER_TIME_OPTIONS.forEach { minute ->
+                    FilterChip(
+                        selected = viewModel.settings.reminderMinuteOfDay == minute,
+                        onClick = { viewModel.setReminderMinuteOfDay(minute) },
+                        label = {
+                            Text(
+                                String.format(
+                                    Locale.US,
+                                    "%02d:%02d",
+                                    minute / 60,
+                                    minute % 60,
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+        }
 
         HorizontalDivider()
 

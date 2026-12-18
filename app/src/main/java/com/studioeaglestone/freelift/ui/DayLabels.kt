@@ -27,6 +27,13 @@ internal fun intervalLabel(days: Int, strings: AppStrings): String = when (days)
     else -> strings.format("settings.schedule_rest_days", "days" to (days - 1).toString())
 }
 
+internal fun failureHint(count: Int, strings: AppStrings): String =
+    if (count >= 2) {
+        strings.format("workout.deload_next_hint", "count" to count.toString())
+    } else {
+        strings.format("workout.failure_streak_hint", "count" to count.toString())
+    }
+
 internal fun scheduleLabel(schedule: WorkoutScheduleSettings, strings: AppStrings): String =
     when (schedule.mode) {
         ScheduleMode.WEEKDAYS -> schedule.normalizedWeekdays.sorted()

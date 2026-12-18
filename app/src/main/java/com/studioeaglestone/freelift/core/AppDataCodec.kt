@@ -14,6 +14,10 @@ object AppDataCodec {
         put("customPrograms", JSONObject().apply {
             for ((id, text) in data.customPrograms) put(id, text)
         })
+        put("seenAchievements", JSONArray(data.seenAchievements.toList()))
+        put("goalWeightsKg", JSONObject().apply {
+            for ((id, weightKg) in data.goalWeightsKg) put(id, weightKg)
+        })
 
         put(
             "schedule",
@@ -206,6 +210,8 @@ object AppDataCodec {
             activeProgramId = activeProgramId,
             customPrograms = root.optJSONObject("customPrograms").parseStringMap(),
             schedule = schedule,
+            seenAchievements = root.optJSONArray("seenAchievements").toStringSet(),
+            goalWeightsKg = root.optJSONObject("goalWeightsKg").parseDoubleMap(),
         )
     }
 

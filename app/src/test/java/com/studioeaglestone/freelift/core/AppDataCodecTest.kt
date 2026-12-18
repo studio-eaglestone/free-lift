@@ -94,11 +94,27 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps seen achievements and goal weights`() {
+        val data = AppData(
+            onboardingDone = true,
+            seenAchievements = setOf("first_workout", "pr_first"),
+            goalWeightsKg = mapOf("squat" to 60.0, "bench" to 45.0),
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(setOf("first_workout", "pr_first"), decoded.seenAchievements)
+        assertEquals(mapOf("squat" to 60.0, "bench" to 45.0), decoded.goalWeightsKg)
+    }
+
+    @Test
     fun `decoding legacy data uses monday wednesday friday schedule`() {
         val decoded = AppDataCodec.decode("{}")
 
         assertEquals(ScheduleMode.WEEKDAYS, decoded.schedule.mode)
         assertEquals(setOf(1, 3, 5), decoded.schedule.normalizedWeekdays)
+        assertEquals(emptySet<String>(), decoded.seenAchievements)
+        assertEquals(emptyMap<String, Double>(), decoded.goalWeightsKg)
     }
 
     @Test

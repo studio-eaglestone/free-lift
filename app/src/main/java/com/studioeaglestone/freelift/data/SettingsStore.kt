@@ -6,10 +6,14 @@ import com.studioeaglestone.freelift.core.WeightUnit
 data class UserSettings(
     val unit: WeightUnit = WeightUnit.KG,
     val restSeconds: Int = DEFAULT_REST_SECONDS,
+    val reminderEnabled: Boolean = false,
+    val reminderMinuteOfDay: Int = DEFAULT_REMINDER_MINUTE,
 ) {
     companion object {
         const val DEFAULT_REST_SECONDS = 180
+        const val DEFAULT_REMINDER_MINUTE = 18 * 60
         val REST_OPTIONS = listOf(60, 120, 180, 300)
+        val REMINDER_TIME_OPTIONS = listOf(7 * 60, 9 * 60, 18 * 60, 20 * 60)
     }
 }
 
@@ -19,6 +23,9 @@ class SettingsStore(context: Context) {
     fun load(): UserSettings = UserSettings(
         unit = WeightUnit.fromCode(prefs.getString(KEY_UNIT, null)),
         restSeconds = prefs.getInt(KEY_REST_SECONDS, UserSettings.DEFAULT_REST_SECONDS),
+        reminderEnabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false),
+        reminderMinuteOfDay = prefs.getInt(KEY_REMINDER_MINUTE, UserSettings.DEFAULT_REMINDER_MINUTE)
+            .coerceIn(0, 23 * 60 + 59),
     )
 
     fun saveUnit(unit: WeightUnit) {
@@ -27,6 +34,14 @@ class SettingsStore(context: Context) {
 
     fun saveRestSeconds(seconds: Int) {
         prefs.edit().putInt(KEY_REST_SECONDS, seconds).apply()
+    }
+
+    fun saveReminderEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_REMINDER_ENABLED, enabled).apply()
+    }
+
+    fun saveReminderMinute(minuteOfDay: Int) {
+        prefs.edit().putInt(KEY_REMINDER_MINUTE, minuteOfDay.coerceIn(0, 23 * 60 + 59)).apply()
     }
 
     fun loadRestEndAt(): Long? = prefs.getLong(KEY_REST_END_AT, 0L).takeIf { it > 0L }
@@ -51,6 +66,8 @@ class SettingsStore(context: Context) {
         const val PREFS_NAME = "settings_prefs"
         const val KEY_UNIT = "unit"
         const val KEY_REST_SECONDS = "rest_seconds"
+        const val KEY_REMINDER_ENABLED = "reminder_enabled"
+        const val KEY_REMINDER_MINUTE = "reminder_minute"
         const val KEY_REST_END_AT = "rest_end_at"
         const val KEY_REST_AFTER_FAILED = "rest_after_failed"
     }

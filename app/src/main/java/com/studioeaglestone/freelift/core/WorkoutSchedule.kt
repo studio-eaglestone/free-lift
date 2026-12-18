@@ -85,6 +85,34 @@ object WorkoutSchedule {
         }
     }
 
+    /** First planned workout day strictly after [dayMillis]; used for reminders. */
+    fun nextDateAfterDay(data: AppData, dayMillis: Long): Long {
+        val day = CycleMath.startOfDayMillis(dayMillis)
+        val schedule = data.schedule
+        return when (schedule.mode) {
+            ScheduleMode.WEEKDAYS -> {
+                val weekdays = schedule.normalizedWeekdays
+                var next = addDays(day, 1)
+                var tries = 0
+                while (isoWeekday(next) !in weekdays && tries < 7) {
+                    next = addDays(next, 1)
+                    tries += 1
+                }
+                next
+            }
+
+            ScheduleMode.INTERVAL -> {
+                val last = data.history.maxByOrNull { it.finishedAt }?.finishedAt
+                val candidate = if (last == null) {
+                    addDays(day, 1)
+                } else {
+                    addDays(CycleMath.startOfDayMillis(last), schedule.normalizedIntervalDays)
+                }
+                maxOf(candidate, addDays(day, 1))
+            }
+        }
+    }
+
     /** Full rest days between the latest finished workout and [nextDate]. */
     fun restDaysAfterLast(data: AppData, nextDate: Long): Int {
         val last = data.history.maxByOrNull { it.finishedAt }?.finishedAt ?: return 0

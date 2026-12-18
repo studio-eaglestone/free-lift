@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ActiveWorkout
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
@@ -151,6 +152,7 @@ fun WorkoutScreen(
                     PreviewExerciseCard(
                         exercise = exercise,
                         weightKg = data.weightFor(exercise),
+                        failureCount = data.progress[exercise.id]?.consecutiveFailures ?: 0,
                         unit = unit,
                         strings = strings,
                     )
@@ -173,6 +175,7 @@ fun WorkoutScreen(
                         exercise = exercise,
                         activeWorkout = active,
                         weightKg = data.weightFor(exercise),
+                        failureCount = data.progress[exercise.id]?.consecutiveFailures ?: 0,
                         isCurrent = exercise.id == currentExercise?.id,
                         unit = unit,
                         strings = strings,
@@ -317,6 +320,7 @@ fun WorkoutScreen(
 private fun PreviewExerciseCard(
     exercise: Exercise,
     weightKg: Double,
+    failureCount: Int,
     unit: WeightUnit,
     strings: AppStrings,
 ) {
@@ -341,6 +345,13 @@ private fun PreviewExerciseCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (failureCount > 0) {
+                    Text(
+                        text = failureHint(failureCount, strings),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
             Text(
                 text = WeightMath.format(weightKg, unit),
@@ -356,6 +367,7 @@ private fun ExerciseCard(
     exercise: Exercise,
     activeWorkout: ActiveWorkout,
     weightKg: Double,
+    failureCount: Int,
     isCurrent: Boolean,
     unit: WeightUnit,
     strings: AppStrings,
@@ -397,6 +409,13 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (failureCount > 0) {
+                        Text(
+                            text = failureHint(failureCount, strings),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
                 Text(
                     text = strings.format(
@@ -590,6 +609,9 @@ fun WorkoutSummaryDialog(
     unit: WeightUnit,
     nextDayTitle: String = "",
     cycleLine: String? = null,
+    newAchievements: List<Achievement> = emptyList(),
+    prExerciseIds: Set<String> = emptySet(),
+    failureCounts: Map<String, Int> = emptyMap(),
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -598,7 +620,13 @@ fun WorkoutSummaryDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 session.entries.forEach { entry ->
-                    SummaryEntryRow(entry = entry, strings = strings, unit = unit)
+                    SummaryEntryRow(
+                        entry = entry,
+                        strings = strings,
+                        unit = unit,
+                        isPr = entry.exerciseId in prExerciseIds,
+                        failureCount = failureCounts[entry.exerciseId] ?: 0,
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -619,6 +647,24 @@ fun WorkoutSummaryDialog(
                         fontWeight = FontWeight.Medium,
                     )
                 }
+                if (newAchievements.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = strings.format(
+                            "workout.summary_new_badges",
+                            "count" to newAchievements.size.toString(),
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    newAchievements.forEach { achievement ->
+                        Text(
+                            text = "· ${strings[achievement.titleKey]}",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
@@ -634,6 +680,8 @@ private fun SummaryEntryRow(
     entry: SessionEntry,
     strings: AppStrings,
     unit: WeightUnit,
+    isPr: Boolean = false,
+    failureCount: Int = 0,
 ) {
     val exerciseName = entry.displayName(strings)
     val statusKey = when {
@@ -654,6 +702,15 @@ private fun SummaryEntryRow(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
+            if (isPr) {
+                Text(
+                    text = strings["workout.summary_pr"],
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(end = 6.dp),
+                )
+            }
             Text(
                 text = strings[statusKey],
                 style = MaterialTheme.typography.labelLarge,
@@ -668,6 +725,13 @@ private fun SummaryEntryRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (entry.failed && !entry.deloaded && failureCount > 0) {
+            Text(
+                text = failureHint(failureCount, strings),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 
