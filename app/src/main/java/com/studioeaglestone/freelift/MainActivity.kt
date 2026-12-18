@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
+import com.studioeaglestone.freelift.ui.OnboardingScreen
 import com.studioeaglestone.freelift.ui.ProgramsScreen
 import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
@@ -63,6 +64,11 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     var locale by rememberSaveable { mutableStateOf(languageRepository.initialLocale()) }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     val strings = remember(locale) { languageRepository.stringsFor(locale) }
+
+    if (!viewModel.data.onboardingDone) {
+        OnboardingScreen(viewModel = viewModel, strings = strings, modifier = Modifier.fillMaxSize())
+        return
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

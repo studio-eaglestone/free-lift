@@ -8,6 +8,22 @@ object AppDataCodec {
 
     fun encode(data: AppData): String = JSONObject().apply {
         put("nextDay", data.nextDay.code)
+        put("onboardingDone", data.onboardingDone)
+
+        data.profile?.let { profile ->
+            put(
+                "profile",
+                JSONObject()
+                    .put("age", profile.age)
+                    .put("sex", profile.sex.code)
+                    .put("bodyWeightKg", profile.bodyWeightKg)
+                    .put("heightCm", profile.heightCm)
+                    .put("experience", profile.experience.code)
+                    .put("recentLiftsKg", JSONObject().apply {
+                        for ((id, weightKg) in profile.recentLiftsKg) put(id, weightKg)
+                    }),
+            )
+        }
 
         put("progress", JSONObject().apply {
             for ((id, progress) in data.progress) {
@@ -101,11 +117,24 @@ object AppDataCodec {
             )
         }
 
+        val profile = root.optJSONObject("profile")?.let { obj ->
+            UserProfile(
+                age = obj.optInt("age", 0),
+                sex = Sex.fromCode(obj.optString("sex")),
+                bodyWeightKg = obj.optDouble("bodyWeightKg", 0.0),
+                heightCm = obj.optDouble("heightCm", 0.0),
+                experience = Experience.fromCode(obj.optString("experience")),
+                recentLiftsKg = obj.optJSONObject("recentLiftsKg").parseDoubleMap(),
+            )
+        }
+
         return AppData(
             nextDay = ProgramDay.fromCode(root.optString("nextDay")),
             progress = progress.ifEmpty { AppData.defaultProgress() },
             activeWorkout = active,
             history = history,
+            profile = profile,
+            onboardingDone = root.optBoolean("onboardingDone", false),
         )
     }
 }
@@ -120,6 +149,11 @@ private fun <T> JSONObject?.parseObjectMap(transform: (String, JSONObject) -> T)
 private fun JSONObject?.parseIntMap(): Map<String, Int> {
     if (this == null) return emptyMap()
     return keys().asSequence().associateWith { key -> optInt(key, 0) }
+}
+
+private fun JSONObject?.parseDoubleMap(): Map<String, Double> {
+    if (this == null) return emptyMap()
+    return keys().asSequence().associateWith { key -> optDouble(key, 0.0) }
 }
 
 private fun JSONArray?.orEmptyObjects(): List<JSONObject> =

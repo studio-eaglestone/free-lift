@@ -36,6 +36,8 @@ data class AppData(
     val progress: Map<String, ExerciseProgress> = defaultProgress(),
     val activeWorkout: ActiveWorkout? = null,
     val history: List<WorkoutSession> = emptyList(),
+    val profile: UserProfile? = null,
+    val onboardingDone: Boolean = false,
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =

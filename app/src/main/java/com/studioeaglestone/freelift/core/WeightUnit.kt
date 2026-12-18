@@ -52,4 +52,16 @@ object WeightMath {
     }
 
     fun format(kg: Double, unit: WeightUnit): String = "${formatValue(kg, unit)} ${unit.code}"
+
+    /** Formats a raw weight value without rounding it to a plate step. */
+    fun formatExactValue(kg: Double, unit: WeightUnit): String {
+        val value = (toDisplay(kg, unit) * 10).roundToInt() / 10.0
+        return if (abs(value - value.roundToInt()) < 1e-6) {
+            value.roundToInt().toString()
+        } else {
+            String.format(Locale.US, "%.1f", value)
+        }
+    }
+
+    fun formatExact(kg: Double, unit: WeightUnit): String = "${formatExactValue(kg, unit)} ${unit.code}"
 }

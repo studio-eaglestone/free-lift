@@ -8,6 +8,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
+import com.studioeaglestone.freelift.core.ExerciseProgress
+import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
@@ -24,7 +27,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private val settingsStore = SettingsStore(application)
     private val engine = WorkoutEngine()
 
-    var data: AppData by mutableStateOf(dataStore.load())
+    var data: AppData by mutableStateOf(loadData())
         private set
     var settings: UserSettings by mutableStateOf(settingsStore.load())
         private set
@@ -34,6 +37,17 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         private set
 
     private var restJob: Job? = null
+
+    fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
+        val progress = Exercises.all.associate { exercise ->
+            exercise.id to ExerciseProgress(weightsKg[exercise.id] ?: exercise.defaultWeightKg)
+        }
+        update(data.copy(profile = profile, onboardingDone = true, progress = progress))
+    }
+
+    fun skipOnboarding() {
+        update(data.copy(onboardingDone = true))
+    }
 
     fun startWorkout() {
         update(engine.startWorkout(data, now()))
@@ -95,6 +109,16 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         lastFinishedSession = null
         update(decoded)
         return true
+    }
+
+    private fun loadData(): AppData {
+        val stored = dataStore.load()
+        if (stored.onboardingDone || stored.profile != null) return stored
+        val hasRecords = stored.history.isNotEmpty() || stored.activeWorkout != null
+        if (!hasRecords) return stored
+        val migrated = stored.copy(onboardingDone = true)
+        dataStore.save(migrated)
+        return migrated
     }
 
     private fun now(): Long = System.currentTimeMillis()

@@ -28,6 +28,24 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps profile and onboarding flag`() {
+        val profile = UserProfile(
+            age = 34,
+            sex = Sex.FEMALE,
+            bodyWeightKg = 62.5,
+            heightCm = 168.0,
+            experience = Experience.REGULAR,
+            recentLiftsKg = mapOf("bench" to 42.5),
+        )
+        val data = AppData(profile = profile, onboardingDone = true)
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(profile, decoded.profile)
+        assertEquals(true, decoded.onboardingDone)
+    }
+
+    @Test
     fun `decoding empty json falls back to defaults`() {
         val decoded = AppDataCodec.decode("{}")
 
@@ -35,6 +53,8 @@ class AppDataCodecTest {
         assertEquals(AppData.defaultProgress(), decoded.progress)
         assertNull(decoded.activeWorkout)
         assertEquals(0, decoded.history.size)
+        assertNull(decoded.profile)
+        assertEquals(false, decoded.onboardingDone)
     }
 
     private fun activeWorkout(data: AppData): ActiveWorkout? = data.activeWorkout
