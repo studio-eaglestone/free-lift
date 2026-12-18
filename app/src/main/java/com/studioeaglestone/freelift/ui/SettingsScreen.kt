@@ -1,0 +1,229 @@
+package com.studioeaglestone.freelift.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.i18n.AppStrings
+import com.studioeaglestone.freelift.i18n.LanguageRepository
+
+@Composable
+fun SettingsScreen(
+    languageRepository: LanguageRepository,
+    strings: AppStrings,
+    currentLocale: String,
+    onSelectLocale: (String) -> Unit,
+    viewModel: FreeLiftViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val packs = remember { languageRepository.packs }
+    var backupMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(viewModel.exportJson().toByteArray(Charsets.UTF_8))
+                } ?: error("Cannot open output stream")
+            }
+            backupMessage = strings[if (result.isSuccess) "settings.export_success" else "settings.export_failed"]
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            }.getOrNull()
+            backupMessage = strings[if (text != null && viewModel.importJson(text)) "settings.import_success" else "settings.import_failed"]
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SectionHeader(title = strings["settings.language"], description = strings["settings.language_description"])
+        packs.values.sortedBy { it.locale }.forEach { pack ->
+            SelectableRow(
+                label = pack.name,
+                selected = pack.locale == currentLocale,
+                onClick = { onSelectLocale(pack.locale) },
+            )
+        }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.units"], description = strings["settings.units_description"])
+        WeightUnit.entries.forEach { unit ->
+            SelectableRow(
+                label = strings[if (unit == WeightUnit.KG) "settings.units_kg" else "settings.units_lb"],
+                selected = viewModel.settings.unit == unit,
+                onClick = { viewModel.setUnit(unit) },
+            )
+        }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.rest"], description = strings["settings.rest_description"])
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            UserSettings.REST_OPTIONS.forEach { seconds ->
+                FilterChip(
+                    selected = viewModel.settings.restSeconds == seconds,
+                    onClick = { viewModel.setRestSeconds(seconds) },
+                    label = {
+                        Text(
+                            strings.format("settings.rest_seconds", "seconds" to seconds.toString()),
+                        )
+                    },
+                )
+            }
+        }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.weights"], description = strings["settings.weights_description"])
+        Exercises.all.forEach { exercise ->
+            val weightKg = viewModel.data.progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = strings[exercise.nameKey],
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = { viewModel.adjustWeight(exercise.id, -1) },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Text("−")
+                }
+                Text(
+                    text = WeightMath.format(weightKg, viewModel.settings.unit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+                Button(
+                    onClick = { viewModel.adjustWeight(exercise.id, 1) },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Text("+")
+                }
+            }
+        }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.backup"], description = strings["settings.backup_description"])
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { exportLauncher.launch("freelift-backup.json") },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["history.export_json"])
+            }
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["settings.import_json"])
+            }
+        }
+        backupMessage?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, description: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SelectableRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(start = 12.dp),
+        )
+    }
+}

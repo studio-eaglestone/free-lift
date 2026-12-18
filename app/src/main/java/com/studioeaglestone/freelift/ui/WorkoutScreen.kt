@@ -1,0 +1,620 @@
+package com.studioeaglestone.freelift.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.studioeaglestone.freelift.core.ActiveWorkout
+import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.PlateCalculator
+import com.studioeaglestone.freelift.core.ProgramDay
+import com.studioeaglestone.freelift.core.SessionEntry
+import com.studioeaglestone.freelift.core.WarmupCalculator
+import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.i18n.AppStrings
+import java.util.Locale
+
+@Composable
+fun WorkoutScreen(
+    viewModel: FreeLiftViewModel,
+    strings: AppStrings,
+    modifier: Modifier = Modifier,
+) {
+    val data = viewModel.data
+    val unit = viewModel.settings.unit
+    val active = data.activeWorkout
+    val day = active?.programDay ?: data.nextDay
+    val exercises = viewModel.exercises.exercisesFor(day)
+
+    var warmupExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
+
+    val allSetsDone = active != null && exercises.all { exercise ->
+        (active.completedSets[exercise.id] ?: 0) >= exercise.sets
+    }
+
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+                .padding(bottom = if (viewModel.restRemainingSeconds != null) 88.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = strings["workout.today"],
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = if (active == null) {
+                    strings.format("workout.preview", "day" to workoutDayLabel(day, strings))
+                } else {
+                    "${strings["workout.in_progress"]} · ${workoutDayLabel(day, strings)}"
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+
+            if (active == null) {
+                exercises.forEach { exercise ->
+                    PreviewExerciseCard(
+                        exercise = exercise,
+                        weightKg = data.progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg,
+                        unit = unit,
+                        strings = strings,
+                    )
+                }
+                Button(
+                    onClick = viewModel::startWorkout,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                ) {
+                    Text(strings["workout.start"])
+                }
+            } else {
+                val currentExercise = exercises.firstOrNull { exercise ->
+                    (active.completedSets[exercise.id] ?: 0) < exercise.sets
+                }
+
+                exercises.forEach { exercise ->
+                    ExerciseCard(
+                        exercise = exercise,
+                        activeWorkout = active,
+                        weightKg = data.progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg,
+                        isCurrent = exercise.id == currentExercise?.id,
+                        unit = unit,
+                        strings = strings,
+                        onCompleteSet = { viewModel.completeSet(exercise.id) },
+                        onToggleFailed = { viewModel.toggleFailed(exercise.id) },
+                        onAdjustWeight = { direction -> viewModel.adjustWeight(exercise.id, direction) },
+                        onOpenWarmup = { warmupExerciseId = exercise.id },
+                        onOpenPlate = { plateExerciseId = exercise.id },
+                    )
+                }
+
+                if (allSetsDone) {
+                    Text(
+                        text = strings["workout.all_done"],
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (allSetsDone) viewModel.finishWorkout() else showFinishConfirm = true
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                ) {
+                    Text(strings["workout.finish"])
+                }
+            }
+        }
+
+        viewModel.restRemainingSeconds?.let { seconds ->
+            RestTimerBar(
+                seconds = seconds,
+                strings = strings,
+                onSubtract = { viewModel.addRestTime(-15) },
+                onAdd = { viewModel.addRestTime(15) },
+                onSkip = viewModel::skipRest,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+
+    warmupExerciseId?.let { exerciseId ->
+        val exercise = Exercises.byId(exerciseId)
+        val weightKg = data.progress[exerciseId]?.weightKg ?: exercise?.defaultWeightKg ?: 0.0
+        AlertDialog(
+            onDismissRequest = { warmupExerciseId = null },
+            title = { Text("${strings["workout.warmup_calculator"]} · ${exercise?.let { strings[it.nameKey] }.orEmpty()}") },
+            text = {
+                val warmups = WarmupCalculator.calculate(weightKg, unit)
+                if (warmups.isEmpty()) {
+                    Text(strings["workout.warmup_empty"])
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        warmups.forEach { warmup ->
+                            Text("${WeightMath.format(warmup.weightKg, unit)} × ${warmup.reps}")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { warmupExerciseId = null }) {
+                    Text(strings["common.close"])
+                }
+            },
+        )
+    }
+
+    plateExerciseId?.let { exerciseId ->
+        val exercise = Exercises.byId(exerciseId)
+        val weightKg = data.progress[exerciseId]?.weightKg ?: exercise?.defaultWeightKg ?: 0.0
+        AlertDialog(
+            onDismissRequest = { plateExerciseId = null },
+            title = { Text("${strings["workout.plate_calculator"]} · ${exercise?.let { strings[it.nameKey] }.orEmpty()}") },
+            text = {
+                val result = PlateCalculator.calculate(weightKg, unit)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        strings.format(
+                            "workout.plate_bar",
+                            "weight" to WeightMath.format(result.barKg, unit),
+                        ),
+                    )
+                    if (result.perSideKg.isEmpty()) {
+                        Text(strings["workout.plate_none"])
+                    } else {
+                        Text(
+                            "${strings["workout.plate_per_side"]}: " +
+                                result.perSideKg.joinToString(" + ") {
+                                    WeightMath.formatValue(it, unit)
+                                } +
+                                " ${unit.code}",
+                        )
+                    }
+                    if (WeightMath.toDisplay(result.leftoverKg, unit) > 0.01) {
+                        Text(
+                            strings.format(
+                                "workout.plate_leftover",
+                                "weight" to WeightMath.format(result.leftoverKg, unit),
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { plateExerciseId = null }) {
+                    Text(strings["common.close"])
+                }
+            },
+        )
+    }
+
+    if (showFinishConfirm) {
+        AlertDialog(
+            onDismissRequest = { showFinishConfirm = false },
+            title = { Text(strings["workout.finish_confirm_title"]) },
+            text = { Text(strings["workout.finish_incomplete"]) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showFinishConfirm = false
+                        viewModel.finishWorkout()
+                    },
+                ) {
+                    Text(strings["workout.finish"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFinishConfirm = false }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PreviewExerciseCard(
+    exercise: Exercise,
+    weightKg: Double,
+    unit: WeightUnit,
+    strings: AppStrings,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings[exercise.nameKey],
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = strings.format(
+                        "workout.sets_format",
+                        "sets" to exercise.sets.toString(),
+                        "reps" to exercise.reps.toString(),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = WeightMath.format(weightKg, unit),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseCard(
+    exercise: Exercise,
+    activeWorkout: ActiveWorkout,
+    weightKg: Double,
+    isCurrent: Boolean,
+    unit: WeightUnit,
+    strings: AppStrings,
+    onCompleteSet: () -> Unit,
+    onToggleFailed: () -> Unit,
+    onAdjustWeight: (Int) -> Unit,
+    onOpenWarmup: () -> Unit,
+    onOpenPlate: () -> Unit,
+) {
+    val completedSets = activeWorkout.completedSets[exercise.id] ?: 0
+    val failed = exercise.id in activeWorkout.failedExercises
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isCurrent) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            },
+        ),
+        border = if (isCurrent) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings[exercise.nameKey],
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = strings.format(
+                            "workout.sets_format",
+                            "sets" to exercise.sets.toString(),
+                            "reps" to exercise.reps.toString(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = strings.format(
+                        "workout.set_progress",
+                        "done" to completedSets.toString(),
+                        "total" to exercise.sets.toString(),
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(exercise.sets) { index ->
+                    val done = index < completedSets
+                    val current = isCurrent && index == completedSets
+                    SetCircle(
+                        index = index,
+                        done = done,
+                        current = current,
+                        onClick = onCompleteSet,
+                    )
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalSquareButton(
+                    label = "−",
+                    enabled = isCurrent,
+                    onClick = { onAdjustWeight(-1) },
+                )
+                Text(
+                    text = WeightMath.format(weightKg, unit),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                FilledTonalSquareButton(
+                    label = "+",
+                    enabled = isCurrent,
+                    onClick = { onAdjustWeight(1) },
+                )
+            }
+
+            if (failed) {
+                Text(
+                    text = strings["workout.failed_marked"],
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+
+            if (isCurrent) {
+                if (completedSets < exercise.sets) {
+                    Button(
+                        onClick = onCompleteSet,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                    ) {
+                        Text(strings["workout.complete_set"])
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onToggleFailed,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onOpenWarmup,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings["workout.warmup_calculator"])
+                    }
+                    OutlinedButton(
+                        onClick = onOpenPlate,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings["workout.plate_calculator"])
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetCircle(
+    index: Int,
+    done: Boolean,
+    current: Boolean,
+    onClick: () -> Unit,
+) {
+    val borderColor = when {
+        done || current -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    Surface(
+        onClick = onClick,
+        enabled = current,
+        shape = CircleShape,
+        color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        contentColor = when {
+            done -> MaterialTheme.colorScheme.onPrimary
+            current -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        border = BorderStroke(2.dp, borderColor),
+        modifier = Modifier.size(40.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = if (done) "✓" else "${index + 1}",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilledTonalSquareButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(48.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun RestTimerBar(
+    seconds: Int,
+    strings: AppStrings,
+    onSubtract: () -> Unit,
+    onAdd: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(12.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        tonalElevation = 6.dp,
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings["workout.rest_remaining"],
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    text = formatRestTime(seconds),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            TextButton(onClick = onSubtract) { Text(strings["workout.rest_sub"]) }
+            TextButton(onClick = onAdd) { Text(strings["workout.rest_add"]) }
+            TextButton(onClick = onSkip) { Text(strings["workout.rest_skip"]) }
+        }
+    }
+}
+
+@Composable
+fun WorkoutSummaryDialog(
+    session: WorkoutSession,
+    strings: AppStrings,
+    unit: WeightUnit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings["workout.summary_title"]) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                session.entries.forEach { entry ->
+                    SummaryEntryRow(entry = entry, strings = strings, unit = unit)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = strings.format(
+                        "workout.summary_next_day",
+                        "day" to workoutDayLabel(session.programDay.next(), strings),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["common.done"])
+            }
+        },
+    )
+}
+
+@Composable
+private fun SummaryEntryRow(
+    entry: SessionEntry,
+    strings: AppStrings,
+    unit: WeightUnit,
+) {
+    val exerciseName = Exercises.byId(entry.exerciseId)?.let { strings[it.nameKey] } ?: entry.exerciseId
+    val statusKey = when {
+        entry.deloaded -> "workout.summary_deloaded"
+        entry.failed -> "workout.summary_failed"
+        else -> "workout.summary_increased"
+    }
+    val statusColor = when {
+        entry.deloaded -> MaterialTheme.colorScheme.error
+        entry.failed -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = exerciseName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = strings[statusKey],
+                style = MaterialTheme.typography.labelLarge,
+                color = statusColor,
+            )
+        }
+        Text(
+            text = strings.format(
+                "workout.next_weight",
+                "weight" to WeightMath.format(entry.nextWeightKg, unit),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+internal fun formatRestTime(totalSeconds: Int): String {
+    val safe = totalSeconds.coerceAtLeast(0)
+    return String.format(Locale.US, "%d:%02d", safe / 60, safe % 60)
+}
