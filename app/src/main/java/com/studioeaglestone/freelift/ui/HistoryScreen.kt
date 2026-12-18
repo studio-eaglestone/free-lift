@@ -58,6 +58,7 @@ import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ChartMetric
 import com.studioeaglestone.freelift.core.ChartRange
 import com.studioeaglestone.freelift.core.ExercisePoint
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.SessionEntry
@@ -131,7 +132,12 @@ fun HistoryScreen(
     val monthCount = monthDays.filter { it.inMonth }.sumOf { it.sessionCount }
     val exerciseIds = HistoryStats.exerciseIds(data, program)
     val selectedExerciseId = chartExerciseId.takeIf { it in exerciseIds } ?: exerciseIds.firstOrNull().orEmpty()
-    val chartMetric = ChartMetric.fromCode(chartMetricCode)
+    val chartExerciseType = HistoryStats.exerciseType(data, selectedExerciseId, program)
+    val chartMetric = when (chartExerciseType) {
+        ExerciseType.WEIGHT_REPS -> ChartMetric.fromCode(chartMetricCode)
+        ExerciseType.REPS -> ChartMetric.REPS
+        ExerciseType.TIME -> ChartMetric.TIME
+    }
     val chartRange = ChartRange.fromCode(chartRangeCode)
     val chartPoints = HistoryStats.points(data, selectedExerciseId, chartRange, now)
     val chartValues = chartPoints.mapNotNull { point ->
@@ -139,6 +145,7 @@ fun HistoryScreen(
     }
     val achievements = HistoryStats.achievements(data, now)
     val goalIds = orderedGoalIds(data.goalWeightsKg.keys, program, history)
+        .filter { id -> HistoryStats.exerciseType(data, id, program) == ExerciseType.WEIGHT_REPS }
 
     LaunchedEffect(selectedExerciseId, chartMetric, chartRange) {
         selectedPointIndex = null
@@ -168,6 +175,7 @@ fun HistoryScreen(
             ChartCard(
                 exerciseIds = exerciseIds,
                 selectedExercise = selectedExerciseId,
+                exerciseType = chartExerciseType,
                 program = program,
                 history = history,
                 metric = chartMetric,
@@ -594,7 +602,7 @@ private fun GoalsDialog(
     onDismiss: () -> Unit,
 ) {
     val data = viewModel.data
-    val exercises = program?.allExercises().orEmpty()
+    val exercises = program?.allExercises().orEmpty().filter { it.type == ExerciseType.WEIGHT_REPS }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings["history.goals_set_title"]) },
@@ -977,6 +985,7 @@ private fun GraphPreviewCard(
 private fun ChartCard(
     exerciseIds: List<String>,
     selectedExercise: String,
+    exerciseType: ExerciseType,
     program: WorkoutProgram?,
     history: List<WorkoutSession>,
     metric: ChartMetric,
@@ -1024,21 +1033,23 @@ private fun ChartCard(
                     )
                 }
             }
-            Text(
-                text = strings["history.graph_metric"],
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ChartMetric.entries.forEach { item ->
-                    FilterChip(
-                        selected = item == metric,
-                        onClick = { onSelectMetric(item) },
-                        label = { Text(strings[metricLabelKey(item)]) },
-                    )
+            if (exerciseType == ExerciseType.WEIGHT_REPS) {
+                Text(
+                    text = strings["history.graph_metric"],
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(ChartMetric.WEIGHT, ChartMetric.E1RM, ChartMetric.VOLUME).forEach { item ->
+                        FilterChip(
+                            selected = item == metric,
+                            onClick = { onSelectMetric(item) },
+                            label = { Text(strings[metricLabelKey(item)]) },
+                        )
+                    }
                 }
             }
             Text(
@@ -1073,7 +1084,7 @@ private fun ChartCard(
                 if (single) {
                     val pair = values.first()
                     Text(
-                        text = formatChartValue(metric, pair.second, unit),
+                        text = formatChartValue(metric, pair.second, unit, strings),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1109,12 +1120,12 @@ private fun ChartCard(
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = formatChartValue(metric, maxValue, unit),
+                                text = formatChartValue(metric, maxValue, unit, strings),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = formatChartValue(metric, minValue, unit),
+                                text = formatChartValue(metric, minValue, unit, strings),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1264,7 +1275,7 @@ private fun ChartCard(
                         text = strings.format(
                             "history.chart_selected",
                             "date" to formatShortDate(pair.first.time, strings.current.locale),
-                            "value" to formatChartValue(metric, pair.second, unit),
+                            "value" to formatChartValue(metric, pair.second, unit, strings),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
@@ -1298,9 +1309,9 @@ private fun ChartSummaryLine(
         Text(
             text = strings.format(
                 "history.chart_summary",
-                "start" to formatChartValue(metric, start, unit),
-                "now" to formatChartValue(metric, end, unit),
-                "delta" to signedChartValue(metric, delta, unit),
+                "start" to formatChartValue(metric, start, unit, strings),
+                "now" to formatChartValue(metric, end, unit, strings),
+                "delta" to signedChartValue(metric, delta, unit, strings),
             ),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
@@ -1308,7 +1319,7 @@ private fun ChartSummaryLine(
         Text(
             text = strings.format(
                 "history.chart_best",
-                "value" to formatChartValue(metric, best, unit),
+                "value" to formatChartValue(metric, best, unit, strings),
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1473,7 +1484,11 @@ private fun HistorySessionCard(
                         }
                     }
                     Text(
-                        text = WeightMath.format(entry.weightKg, unit),
+                        text = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                            WeightMath.format(entry.weightKg, unit)
+                        } else {
+                            targetValueLabel(entry.exerciseType, entry.targetReps, strings)
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -1566,7 +1581,11 @@ private fun SessionDetailEntryRow(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = WeightMath.format(entry.weightKg, unit),
+                text = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                    WeightMath.format(entry.weightKg, unit)
+                } else {
+                    targetValueLabel(entry.exerciseType, entry.targetReps, strings)
+                },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -1591,14 +1610,16 @@ private fun SessionDetailEntryRow(
                 },
             )
         }
-        Text(
-            text = strings.format(
-                "history.session_volume",
-                "volume" to formatVolume(HistoryStats.entryVolumeKg(entry), unit),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+            Text(
+                text = strings.format(
+                    "history.session_volume",
+                    "volume" to formatVolume(HistoryStats.entryVolumeKg(entry), unit),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -1635,8 +1656,13 @@ private fun ExerciseHistoryDialog(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            val mainValue = if (item.entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                                WeightMath.format(item.entry.weightKg, unit)
+                            } else {
+                                targetValueLabel(item.entry.exerciseType, item.entry.targetReps, strings)
+                            }
                             Text(
-                                text = WeightMath.format(item.entry.weightKg, unit) + " · " +
+                                text = mainValue + " · " +
                                     strings.format(
                                         "history.session_sets",
                                         "done" to item.entry.completedSets.toString(),
@@ -1697,6 +1723,8 @@ private fun metricLabelKey(metric: ChartMetric): String = when (metric) {
     ChartMetric.WEIGHT -> "history.metric_weight"
     ChartMetric.E1RM -> "history.metric_e1rm"
     ChartMetric.VOLUME -> "history.metric_volume"
+    ChartMetric.REPS -> "history.metric_reps"
+    ChartMetric.TIME -> "history.metric_time"
 }
 
 private fun rangeLabelKey(range: ChartRange): String = when (range) {
@@ -1729,17 +1757,21 @@ private fun sameDay(a: Long, b: Long): Boolean {
 private fun formatVolume(kg: Double, unit: WeightUnit): String =
     "${String.format(Locale.US, "%.0f", WeightMath.toDisplay(kg, unit))} ${unit.code}"
 
-private fun formatChartValue(metric: ChartMetric, kg: Double, unit: WeightUnit): String = when (metric) {
+private fun formatChartValue(metric: ChartMetric, kg: Double, unit: WeightUnit, strings: AppStrings): String = when (metric) {
     ChartMetric.WEIGHT -> WeightMath.format(kg, unit)
     ChartMetric.E1RM -> WeightMath.formatExact(kg, unit)
     ChartMetric.VOLUME -> formatVolume(kg, unit)
+    ChartMetric.REPS -> strings.format("history.unit_reps", "value" to kg.roundToInt().toString())
+    ChartMetric.TIME -> strings.format("history.unit_seconds", "value" to kg.roundToInt().toString())
 }
 
-private fun signedChartValue(metric: ChartMetric, deltaKg: Double, unit: WeightUnit): String {
+private fun signedChartValue(metric: ChartMetric, deltaKg: Double, unit: WeightUnit, strings: AppStrings): String {
     val absolute = kotlin.math.abs(deltaKg)
     val text = when (metric) {
         ChartMetric.WEIGHT, ChartMetric.E1RM -> "${WeightMath.formatExactValue(absolute, unit)} ${unit.code}"
         ChartMetric.VOLUME -> formatVolume(absolute, unit)
+        ChartMetric.REPS -> strings.format("history.unit_reps", "value" to absolute.roundToInt().toString())
+        ChartMetric.TIME -> strings.format("history.unit_seconds", "value" to absolute.roundToInt().toString())
     }
     return (if (deltaKg < 0) "−" else "+") + text
 }

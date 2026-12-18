@@ -148,6 +148,54 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `bodyweight exercise progresses reps and stores typed entry`() {
+        val custom = ProgramTemplateParser.parse(
+            "custom-bw",
+            "name: BW\n## Day 1\nPull-Up / 3x8 / bw / 90s\n",
+            "en",
+        ).program!!
+        val pullUp = custom.days.first().exercises.first()
+
+        var data = AppData()
+        data = engine.startWorkout(data, now = 100L)
+        repeat(3) { data = engine.completeSet(data, "custom-pull-up", now = 100L, program = custom) }
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
+
+        assertEquals(9, finished.targetFor(pullUp))
+        val entry = finished.history.first().entries.first()
+        assertEquals(ExerciseType.REPS, entry.exerciseType)
+        assertEquals(8, entry.targetReps)
+        assertEquals(9, entry.nextTargetValue)
+        assertEquals(0.0, entry.weightKg, 0.001)
+        assertEquals(0.0, finished.progress.getValue("custom-pull-up").weightKg, 0.001)
+    }
+
+    @Test
+    fun `timed exercise progresses seconds and failure keeps target`() {
+        val custom = ProgramTemplateParser.parse(
+            "custom-time",
+            "name: Time\n## Day 1\nPlank / 3x30s / 60s\n",
+            "en",
+        ).program!!
+        val plank = custom.days.first().exercises.first()
+
+        var data = AppData()
+        data = engine.startWorkout(data, now = 100L)
+        repeat(3) { data = engine.completeSet(data, "custom-plank", now = 100L, program = custom) }
+        data = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
+        assertEquals(35, data.targetFor(plank))
+        assertEquals(35, data.history.first().entries.first().nextTargetValue)
+
+        data = engine.startWorkout(data, now = 300L)
+        val failed = engine.finishWorkout(data, now = 400L, unit = WeightUnit.KG, program = custom)
+        val entry = failed.history.first().entries.first()
+        assertTrue(entry.failed)
+        assertFalse(entry.deloaded)
+        assertEquals(35, failed.targetFor(plank))
+        assertEquals(ExerciseType.TIME, entry.exerciseType)
+    }
+
+    @Test
     fun `custom zero weight exercise can be adjusted down to zero`() {
         val plank = ProgramTemplateParser.parse(
             "custom-test",

@@ -1,6 +1,7 @@
 package com.studioeaglestone.freelift.ui
 
 import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.SessionEntry
@@ -33,6 +34,33 @@ internal fun failureHint(count: Int, strings: AppStrings): String =
     } else {
         strings.format("workout.failure_streak_hint", "count" to count.toString())
     }
+
+internal fun targetValueLabel(type: ExerciseType, value: Int, strings: AppStrings): String =
+    when (type) {
+        ExerciseType.TIME -> strings.format("workout.seconds_value", "seconds" to value.toString())
+        else -> strings.format("workout.reps_value", "reps" to value.toString())
+    }
+
+internal fun exerciseSetsLabel(exercise: Exercise, targetValue: Int, strings: AppStrings): String =
+    if (exercise.type == ExerciseType.TIME) {
+        strings.format(
+            "workout.sets_seconds_format",
+            "sets" to exercise.sets.toString(),
+            "seconds" to targetValue.toString(),
+        )
+    } else {
+        strings.format(
+            "workout.sets_format",
+            "sets" to exercise.sets.toString(),
+            "reps" to targetValue.toString(),
+        )
+    }
+
+internal fun exerciseTypeLabel(type: ExerciseType, strings: AppStrings): String? = when (type) {
+    ExerciseType.WEIGHT_REPS -> null
+    ExerciseType.REPS -> strings["workout.type_bodyweight"]
+    ExerciseType.TIME -> strings["workout.type_timed"]
+}
 
 internal fun scheduleLabel(schedule: WorkoutScheduleSettings, strings: AppStrings): String =
     when (schedule.mode) {

@@ -38,6 +38,7 @@ class WorkoutEngine {
     }
 
     fun adjustWeight(data: AppData, exercise: Exercise, deltaKg: Double, unit: WeightUnit): AppData {
+        if (exercise.type != ExerciseType.WEIGHT_REPS) return data
         val minimum = minimumWeightKg(exercise, unit)
         val next = WeightMath.roundToIncrement(max(minimum, data.weightFor(exercise) + deltaKg), unit)
         val progress = data.progress + (exercise.id to ExerciseProgress(next, 0))
@@ -50,6 +51,7 @@ class WorkoutEngine {
 
         val entries = program.exercisesFor(active.dayIndex).map { exercise ->
             val current = progress[exercise.id] ?: ExerciseProgress(exercise.defaultWeightKg)
+            val currentTarget = current.targetValue ?: exercise.reps
             val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
             val failed = exercise.id in active.failedExercises || completed < exercise.sets
             val (next, deloaded) = advance(current, failed, unit, exercise)
@@ -60,12 +62,14 @@ class WorkoutEngine {
                 weightKg = current.weightKg,
                 completedSets = completed,
                 targetSets = exercise.sets,
-                targetReps = exercise.reps,
+                targetReps = currentTarget,
                 failed = failed,
                 nextWeightKg = next.weightKg,
                 deloaded = deloaded,
                 exerciseNameKey = exercise.nameKey,
                 exerciseName = exercise.name,
+                exerciseType = exercise.type,
+                nextTargetValue = next.targetValue.takeIf { exercise.type != ExerciseType.WEIGHT_REPS },
             )
         }
 
@@ -95,6 +99,20 @@ class WorkoutEngine {
         unit: WeightUnit,
         exercise: Exercise,
     ): Pair<ExerciseProgress, Boolean> {
+        if (exercise.type != ExerciseType.WEIGHT_REPS) {
+            val currentTarget = current.targetValue ?: exercise.reps
+            val failures = if (failed) current.consecutiveFailures + 1 else 0
+            val nextTarget = if (failed) {
+                currentTarget
+            } else {
+                currentTarget + when (exercise.type) {
+                    ExerciseType.REPS -> REPS_INCREMENT
+                    ExerciseType.TIME -> TIME_INCREMENT_SECONDS
+                    ExerciseType.WEIGHT_REPS -> 0
+                }
+            }
+            return ExerciseProgress(current.weightKg, failures, nextTarget) to false
+        }
         if (!failed) {
             val stepKg = exercise.incrementKg ?: WeightMath.incrementKg(unit)
             if (stepKg <= 0.0) return ExerciseProgress(current.weightKg) to false
@@ -125,6 +143,8 @@ class WorkoutEngine {
 
     companion object {
         const val MAX_CONSECUTIVE_FAILURES = 3
+        const val REPS_INCREMENT = 1
+        const val TIME_INCREMENT_SECONDS = 5
         private const val DELOAD_FACTOR = 0.9
     }
 }

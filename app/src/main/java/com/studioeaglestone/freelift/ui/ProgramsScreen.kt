@@ -34,11 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
 
@@ -372,6 +374,7 @@ private fun ProgramActive(
                         ProgramExerciseRow(
                             exercise = exercise,
                             weightKg = data.weightFor(exercise),
+                            targetValue = data.targetFor(exercise),
                             unit = unit,
                             strings = strings,
                         )
@@ -580,6 +583,7 @@ private fun ProgramDetail(
                         ProgramExerciseRow(
                             exercise = exercise,
                             weightKg = exercise.defaultWeightKg,
+                            targetValue = exercise.reps,
                             unit = unit,
                             strings = strings,
                         )
@@ -752,6 +756,7 @@ private fun templateErrorText(error: TemplateError, strings: AppStrings): String
 private fun ProgramExerciseRow(
     exercise: Exercise,
     weightKg: Double,
+    targetValue: Int,
     unit: WeightUnit,
     strings: AppStrings,
 ) {
@@ -766,17 +771,17 @@ private fun ProgramExerciseRow(
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = strings.format(
-                    "workout.sets_format",
-                    "sets" to exercise.sets.toString(),
-                    "reps" to exercise.reps.toString(),
-                ),
+                text = exerciseSetsLabel(exercise, targetValue, strings),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Text(
-            text = WeightMath.format(weightKg, unit),
+            text = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                WeightMath.format(weightKg, unit)
+            } else {
+                exerciseTypeLabel(exercise.type, strings).orEmpty()
+            },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )

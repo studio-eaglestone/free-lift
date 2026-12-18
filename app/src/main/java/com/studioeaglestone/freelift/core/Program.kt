@@ -2,15 +2,29 @@ package com.studioeaglestone.freelift.core
 
 const val DEFAULT_PROGRAM_ID = "stronglifts-5x5"
 
+/** How an exercise is measured: weight × reps, bodyweight reps, or hold time in seconds. */
+enum class ExerciseType(val code: String) {
+    WEIGHT_REPS("weight"),
+    REPS("reps"),
+    TIME("time");
+
+    companion object {
+        fun fromCode(code: String?): ExerciseType =
+            entries.firstOrNull { it.code == code } ?: WEIGHT_REPS
+    }
+}
+
 data class Exercise(
     val id: String,
     val nameKey: String?,
     val sets: Int,
+    /** Target reps per set, or target seconds per set when [type] is [ExerciseType.TIME]. */
     val reps: Int,
     val defaultWeightKg: Double,
     val name: String = "",
     val incrementKg: Double? = null,
     val restSeconds: Int? = null,
+    val type: ExerciseType = ExerciseType.WEIGHT_REPS,
 )
 
 object Exercises {

@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.WeightMath
@@ -66,7 +67,9 @@ fun SettingsScreen(
     val context = LocalContext.current
     val packs = remember { languageRepository.packs }
     val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
-    val weightExercises = activeProgram?.allExercises().orEmpty().ifEmpty { Exercises.all }
+    val weightExercises = activeProgram?.allExercises().orEmpty()
+        .filter { it.type == ExerciseType.WEIGHT_REPS }
+        .ifEmpty { Exercises.all }
     var backupMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var reminderPermissionDenied by rememberSaveable { mutableStateOf(false) }
     var resetStep by rememberSaveable { mutableIntStateOf(0) }

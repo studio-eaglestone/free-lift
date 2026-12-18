@@ -30,6 +30,58 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps exercise type, target values and typed entries`() {
+        val custom = ProgramTemplateParser.parse(
+            "custom-types",
+            "name: Types\n## Day 1\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n",
+            "en",
+        ).program!!
+        val engine = WorkoutEngine()
+        var data = AppData()
+        data = engine.startWorkout(data, now = 100L)
+        repeat(3) { data = engine.completeSet(data, "custom-pull-up", now = 100L, program = custom) }
+        repeat(3) { data = engine.completeSet(data, "custom-plank", now = 100L, program = custom) }
+        data = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        val pullUp = decoded.history.first().entries.first { it.exerciseId == "custom-pull-up" }
+        val plank = decoded.history.first().entries.first { it.exerciseId == "custom-plank" }
+        assertEquals(ExerciseType.REPS, pullUp.exerciseType)
+        assertEquals(ExerciseType.TIME, plank.exerciseType)
+        assertEquals(9, pullUp.nextTargetValue)
+        assertEquals(35, plank.nextTargetValue)
+        assertEquals(9, decoded.progress.getValue("custom-pull-up").targetValue)
+        assertEquals(35, decoded.progress.getValue("custom-plank").targetValue)
+    }
+
+    @Test
+    fun `decoding legacy entries defaults to weight reps type`() {
+        val legacy = """
+            {
+              "history": [
+                {
+                  "id": 5,
+                  "dayIndex": 0,
+                  "startedAt": 1,
+                  "finishedAt": 2,
+                  "entries": [
+                    { "exerciseId": "squat", "weightKg": 20.0, "completedSets": 5, "targetSets": 5, "targetReps": 5 }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = AppDataCodec.decode(legacy)
+
+        val entry = decoded.history.first().entries.first()
+        assertEquals(ExerciseType.WEIGHT_REPS, entry.exerciseType)
+        assertNull(entry.nextTargetValue)
+        assertNull(decoded.progress.getValue("squat").targetValue)
+    }
+
+    @Test
     fun `round trip keeps profile and onboarding flag`() {
         val profile = UserProfile(
             age = 34,

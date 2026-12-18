@@ -87,6 +87,12 @@
       "rest_today_tomorrow": "Take it easy today. Your next workout is tomorrow.",
       "rest_today_days": "Take it easy today. Your next workout is in {days} days.",
       "sets_format": "{sets} sets × {reps} reps",
+      "sets_seconds_format": "{sets} sets × {seconds}s",
+      "reps_value": "{reps} reps",
+      "seconds_value": "{seconds}s",
+      "next_target": "Next target: {target}",
+      "type_bodyweight": "Bodyweight",
+      "type_timed": "Timed",
       "set_progress": "{done}/{total} sets",
       "rest_skip": "Skip rest",
       "rest_remaining": "Rest remaining",
@@ -198,6 +204,10 @@
       "metric_weight": "Weight",
       "metric_e1rm": "e1RM",
       "metric_volume": "Volume",
+      "metric_reps": "Total reps",
+      "metric_time": "Total time",
+      "unit_reps": "{value} reps",
+      "unit_seconds": "{value}s",
       "range_4w": "4 weeks",
       "range_12w": "12 weeks",
       "range_all": "All",
@@ -333,8 +343,8 @@
     "editor": {
       "help_button": "Syntax help",
       "help_title": "Template syntax",
-      "help": "name: Program name\ndescription: Korean description | English description\n// Write both languages as \"Korean | English\". Lines starting with # are comments.\n\n## Workout A | 운동 A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPlank / 3x30 / 0kg / +0kg / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight in kg or lb: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercises: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (Korean names also work)\n- Any other name becomes your own custom exercise.\n- Schedule: schedule: mon,wed,fri or schedule: interval 2",
-      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30 / 0kg / +0kg / 60s\n\n## Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg"
+      "help": "name: Program name\ndescription: Korean description | English description\n// Write both languages as \"Korean | English\". Lines starting with # are comments.\n\n## Workout A | 운동 A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercises: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (Korean names also work)\n- Any other name becomes your own custom exercise.\n- Schedule: schedule: mon,wed,fri or schedule: interval 2",
+      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
     },
     "template": {
       "error_line": "Line {line}: {message}",

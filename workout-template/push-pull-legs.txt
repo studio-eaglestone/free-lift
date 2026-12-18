@@ -23,4 +23,4 @@ Squat / 4x6 / 20kg
 레그 프레스 | Leg Press / 3x10 / 40kg
 레그 컬 | Leg Curl / 3x12 / 20kg
 카프 레이즈 | Calf Raise / 4x12 / 20kg
-플랭크 | Plank / 3x30 / 0kg / +0kg / 60s
+플랭크 | Plank / 3x30s / 60s

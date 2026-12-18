@@ -3,6 +3,8 @@ package com.studioeaglestone.freelift.core
 data class ExerciseProgress(
     val weightKg: Double,
     val consecutiveFailures: Int = 0,
+    /** Current target reps or seconds for bodyweight and timed exercises. */
+    val targetValue: Int? = null,
 )
 
 data class ActiveWorkout(
@@ -23,6 +25,8 @@ data class SessionEntry(
     val deloaded: Boolean = false,
     val exerciseNameKey: String? = null,
     val exerciseName: String = "",
+    val exerciseType: ExerciseType = ExerciseType.WEIGHT_REPS,
+    val nextTargetValue: Int? = null,
 )
 
 data class WorkoutSession(
@@ -63,3 +67,6 @@ data class AppData(
 
 fun AppData.weightFor(exercise: Exercise): Double =
     progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg
+
+fun AppData.targetFor(exercise: Exercise): Int =
+    progress[exercise.id]?.targetValue ?: exercise.reps

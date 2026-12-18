@@ -113,6 +113,37 @@ class ProgramTemplateTest {
     }
 
     @Test
+    fun `bodyweight and timed exercises parse their own types`() {
+        val result = parse(
+            """
+            name: Types
+            ## Day 1
+            Pull-Up / 3x8 / bw / 90s
+            Plank / 3x30s / 60s
+            Squat / 3x5 / 20kg
+            """,
+        )
+        assertTrue(result.isValid)
+        val exercises = result.program!!.days.first().exercises
+
+        val pullUp = exercises[0]
+        assertEquals(ExerciseType.REPS, pullUp.type)
+        assertEquals(3, pullUp.sets)
+        assertEquals(8, pullUp.reps)
+        assertEquals(0.0, pullUp.defaultWeightKg, 0.001)
+        assertEquals(0.0, pullUp.incrementKg!!, 0.001)
+        assertEquals(90, pullUp.restSeconds)
+
+        val plank = exercises[1]
+        assertEquals(ExerciseType.TIME, plank.type)
+        assertEquals(3, plank.sets)
+        assertEquals(30, plank.reps)
+        assertEquals(60, plank.restSeconds)
+
+        assertEquals(ExerciseType.WEIGHT_REPS, exercises[2].type)
+    }
+
+    @Test
     fun `custom exercise id and name stay stable across language switches`() {
         val text = "name: Bilingual\n## 운동 | Day\n플랭크 | Plank / 3x30 / 0kg"
         val ko = parse(text, "kr").program!!.days.first().exercises.first()
@@ -177,6 +208,10 @@ class ProgramTemplateTest {
         ).program!!
         assertEquals(3, ppl.days.size)
         assertEquals(setOf(1, 3, 5), ppl.schedule?.normalizedWeekdays)
+        val plank = ppl.days.last().exercises.last()
+        assertEquals("custom-plank", plank.id)
+        assertEquals(ExerciseType.TIME, plank.type)
+        assertEquals(30, plank.reps)
 
         val phul = ProgramTemplateParser.parse(
             "phul-upper-lower",

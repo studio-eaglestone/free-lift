@@ -6,7 +6,9 @@ import kotlin.math.min
 enum class ChartMetric(val code: String) {
     WEIGHT("weight"),
     E1RM("e1rm"),
-    VOLUME("volume");
+    VOLUME("volume"),
+    REPS("reps"),
+    TIME("time");
 
     companion object {
         fun fromCode(code: String?): ChartMetric = entries.firstOrNull { it.code == code } ?: WEIGHT
@@ -52,11 +54,15 @@ data class ExercisePoint(
     val volumeKg: Double,
     val success: Boolean,
     val sessionId: Long,
+    val totalReps: Int = 0,
+    val totalSeconds: Int = 0,
 ) {
     fun valueFor(metric: ChartMetric): Double? = when (metric) {
         ChartMetric.WEIGHT -> weightKg
         ChartMetric.E1RM -> e1rmKg
         ChartMetric.VOLUME -> volumeKg
+        ChartMetric.REPS -> totalReps.toDouble()
+        ChartMetric.TIME -> totalSeconds.toDouble()
     }
 }
 
@@ -204,6 +210,15 @@ object HistoryStats {
         return id
     }
 
+    fun exerciseType(data: AppData, exerciseId: String, program: WorkoutProgram?): ExerciseType {
+        program?.allExercises()?.firstOrNull { it.id == exerciseId }?.let { return it.type }
+        Exercises.byId(exerciseId)?.let { return it.type }
+        data.history.forEach { session ->
+            session.entries.firstOrNull { it.exerciseId == exerciseId }?.let { return it.exerciseType }
+        }
+        return ExerciseType.WEIGHT_REPS
+    }
+
     fun points(
         data: AppData,
         exerciseId: String,
@@ -215,8 +230,12 @@ object HistoryStats {
         for (session in sorted) {
             val entry = session.entries.firstOrNull { it.exerciseId == exerciseId } ?: continue
             val success = isSuccess(entry)
-            val volume = entryVolumeKg(entry)
-            val e1rm = if (success) estimateOneRepMax(entry.weightKg, entry.targetReps) else null
+            val weighted = entry.exerciseType == ExerciseType.WEIGHT_REPS
+            val volume = if (weighted) entryVolumeKg(entry) else 0.0
+            val e1rm = if (weighted && success) estimateOneRepMax(entry.weightKg, entry.targetReps) else null
+            val totalCount = entry.completedSets * entry.targetReps
+            val reps = if (entry.exerciseType == ExerciseType.REPS) totalCount else 0
+            val seconds = if (entry.exerciseType == ExerciseType.TIME) totalCount else 0
             val day = startOfDay(session.finishedAt)
             val previous = merged[day]
             val point = if (previous == null) {
@@ -227,6 +246,8 @@ object HistoryStats {
                     volumeKg = volume,
                     success = success,
                     sessionId = session.id,
+                    totalReps = reps,
+                    totalSeconds = seconds,
                 )
             } else {
                 ExercisePoint(
@@ -236,6 +257,8 @@ object HistoryStats {
                     volumeKg = previous.volumeKg + volume,
                     success = previous.success || success,
                     sessionId = session.id,
+                    totalReps = previous.totalReps + reps,
+                    totalSeconds = previous.totalSeconds + seconds,
                 )
             }
             merged[day] = point

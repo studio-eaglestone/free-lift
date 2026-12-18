@@ -48,7 +48,8 @@ object AppDataCodec {
                     id,
                     JSONObject()
                         .put("weightKg", progress.weightKg)
-                        .put("consecutiveFailures", progress.consecutiveFailures),
+                        .put("consecutiveFailures", progress.consecutiveFailures)
+                        .apply { progress.targetValue?.let { put("targetValue", it) } },
                 )
             }
         })
@@ -100,7 +101,9 @@ object AppDataCodec {
                                     .put("nextWeightKg", entry.nextWeightKg)
                                     .put("deloaded", entry.deloaded)
                                     .put("exerciseName", entry.exerciseName)
+                                    .put("exerciseType", entry.exerciseType.code)
                                 entry.exerciseNameKey?.let { json.put("exerciseNameKey", it) }
+                                entry.nextTargetValue?.let { json.put("nextTargetValue", it) }
                                 put(json)
                             }
                         }),
@@ -116,6 +119,7 @@ object AppDataCodec {
             ExerciseProgress(
                 weightKg = item.optDouble("weightKg", 0.0),
                 consecutiveFailures = item.optInt("consecutiveFailures", 0),
+                targetValue = if (item.has("targetValue")) item.optInt("targetValue", 0).takeIf { it > 0 } else null,
             )
         }
 
@@ -156,6 +160,12 @@ object AppDataCodec {
                         deloaded = entry.optBoolean("deloaded", false),
                         exerciseNameKey = entry.optString("exerciseNameKey").takeIf { it.isNotEmpty() },
                         exerciseName = entry.optString("exerciseName", ""),
+                        exerciseType = ExerciseType.fromCode(entry.optString("exerciseType")),
+                        nextTargetValue = if (entry.has("nextTargetValue")) {
+                            entry.optInt("nextTargetValue", 0).takeIf { it > 0 }
+                        } else {
+                            null
+                        },
                     )
                 },
             )

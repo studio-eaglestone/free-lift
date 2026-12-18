@@ -232,6 +232,57 @@ class HistoryStatsTest {
         assertEquals(0.0, HistoryStats.estimateOneRepMax(0.0, 5), 0.001)
     }
 
+    @Test
+    fun `points track reps and seconds for bodyweight and timed exercises`() {
+        val now = at(2026, Calendar.DECEMBER, 19, 12)
+        fun typedSession(
+            time: Long,
+            id: String,
+            type: ExerciseType,
+            sets: Int,
+            target: Int,
+        ): WorkoutSession = WorkoutSession(
+            id = time,
+            dayIndex = 0,
+            dayTitle = "Day",
+            startedAt = time - 1_000L,
+            finishedAt = time,
+            entries = listOf(
+                SessionEntry(
+                    exerciseId = id,
+                    weightKg = 0.0,
+                    completedSets = sets,
+                    targetSets = sets,
+                    targetReps = target,
+                    failed = false,
+                    nextWeightKg = 0.0,
+                    exerciseType = type,
+                ),
+            ),
+        )
+        val data = AppData(
+            history = listOf(
+                typedSession(at(2026, Calendar.DECEMBER, 15, 10), "custom-pull-up", ExerciseType.REPS, 3, 8),
+                typedSession(at(2026, Calendar.DECEMBER, 17, 10), "custom-pull-up", ExerciseType.REPS, 3, 9),
+                typedSession(at(2026, Calendar.DECEMBER, 15, 10), "custom-plank", ExerciseType.TIME, 3, 30),
+            ),
+        )
+
+        val reps = HistoryStats.points(data, "custom-pull-up", ChartRange.ALL, now)
+        assertEquals(2, reps.size)
+        assertEquals(24, reps[0].totalReps)
+        assertEquals(27, reps[1].totalReps)
+        assertEquals(24.0, reps[0].valueFor(ChartMetric.REPS)!!, 0.001)
+        assertNull(reps[0].valueFor(ChartMetric.E1RM))
+        assertEquals(0.0, reps[0].volumeKg, 0.001)
+
+        val time = HistoryStats.points(data, "custom-plank", ChartRange.ALL, now)
+        assertEquals(1, time.size)
+        assertEquals(90, time[0].totalSeconds)
+        assertEquals(90.0, time[0].valueFor(ChartMetric.TIME)!!, 0.001)
+        assertEquals(ExerciseType.TIME, HistoryStats.exerciseType(data, "custom-plank", null))
+    }
+
     private fun session(
         finishedAt: Long,
         weightKg: Double,

@@ -8,17 +8,17 @@ schedule: mon,wed,fri
 Squat / 5x5 / 20kg
 Bench Press / 5x5 / 20kg
 Barbell Row / 5x5 / 30kg
-싯업 | Sit-Up / 3x8 / 0kg / +0kg
+싯업 | Sit-Up / 3x8 / bw
 
 ## 운동 B | Workout B
 Deadlift / 1x5 / 40kg
 Overhead Press / 5x5 / 20kg
-딥스 | Dip / 5x5 / 0kg
-플랭크 | Plank / 3x30 / 0kg / +0kg / 60s
+딥스 | Dip / 5x5 / bw
+플랭크 | Plank / 3x30s / 60s
 
 ## 운동 C | Workout C
 인클라인 벤치프레스 | Incline Bench Press / 3x8 / 20kg
-풀업 | Pull-Up / 3x8 / 0kg / +0kg
+풀업 | Pull-Up / 3x8 / bw
 덤벨 벤치프레스 | Dumbbell Bench Press / 3x8 / 10kg
 덤벨 로우 | Dumbbell Row / 3x8 / 10kg
 스컬크러셔 | Skullcrusher / 3x8 / 10kg

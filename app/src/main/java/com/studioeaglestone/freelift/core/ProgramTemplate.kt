@@ -35,6 +35,7 @@ data class ProgramSummary(
  */
 object ProgramTemplateParser {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)$")
+    private val SETS_TIME = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)\\s*(sec|s|초)$", RegexOption.IGNORE_CASE)
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT = Regex("^\\+\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val REST = Regex("^(\\d+)\\s*(s|sec|m)?$", RegexOption.IGNORE_CASE)
@@ -164,58 +165,101 @@ object ProgramTemplateParser {
             return null
         }
 
-        val setsReps = SETS_REPS.matchEntire(parts[1])
-        if (setsReps == null) {
-            errors += TemplateError(lineNo, "template.error.sets_reps", mapOf("text" to parts[1]))
-            return null
-        }
-        val sets = setsReps.groupValues[1].toIntOrNull()
-        val reps = setsReps.groupValues[2].toIntOrNull()
-        if (sets == null || reps == null || sets < 1 || reps < 1) {
-            errors += TemplateError(lineNo, "template.error.sets_reps", mapOf("text" to parts[1]))
-            return null
-        }
+        val rawSetsField = parts[1]
+        val timeMatch = SETS_TIME.matchEntire(rawSetsField)
+        val type: ExerciseType
+        val sets: Int
+        val targetValue: Int
+        var weightKg = 0.0
+        var incrementKg: Double? = null
+        var restSeconds: Int? = null
 
-        val weightKg = if (parts.size >= 3 && parts[2].isNotEmpty()) {
-            parseWeight(parts[2]) ?: run {
-                errors += TemplateError(lineNo, "template.error.weight", mapOf("text" to parts[2]))
+        if (timeMatch != null) {
+            type = ExerciseType.TIME
+            val parsedSets = timeMatch.groupValues[1].toIntOrNull()
+            val parsedSeconds = timeMatch.groupValues[2].toIntOrNull()
+            if (parsedSets == null || parsedSeconds == null || parsedSets < 1 || parsedSeconds < 1 || parsedSeconds > 3600) {
+                errors += TemplateError(lineNo, "template.error.sets_reps", mapOf("text" to parts[1]))
                 return null
+            }
+            if (parts.size > 3) {
+                errors += TemplateError(lineNo, "template.error.too_many_fields", mapOf("text" to line))
+                return null
+            }
+            sets = parsedSets
+            targetValue = parsedSeconds
+            incrementKg = 0.0
+            val restField = parts.getOrNull(2)?.trim().orEmpty()
+            if (restField.isNotEmpty()) {
+                restSeconds = parseRest(restField) ?: run {
+                    errors += TemplateError(lineNo, "template.error.rest", mapOf("text" to restField))
+                    return null
+                }
             }
         } else {
-            20.0
-        }
+            val setsReps = SETS_REPS.matchEntire(rawSetsField)
+            if (setsReps == null) {
+                errors += TemplateError(lineNo, "template.error.sets_reps", mapOf("text" to parts[1]))
+                return null
+            }
+            val parsedSets = setsReps.groupValues[1].toIntOrNull()
+            val parsedReps = setsReps.groupValues[2].toIntOrNull()
+            if (parsedSets == null || parsedReps == null || parsedSets < 1 || parsedReps < 1) {
+                errors += TemplateError(lineNo, "template.error.sets_reps", mapOf("text" to parts[1]))
+                return null
+            }
+            sets = parsedSets
+            targetValue = parsedReps
 
-        var incrementKg: Double? = null
-        if (parts.size >= 4 && parts[3].isNotEmpty() && !parts[3].equals("auto", ignoreCase = true)) {
-            val match = INCREMENT.matchEntire(parts[3])
-            if (match == null) {
-                errors += TemplateError(lineNo, "template.error.increment", mapOf("text" to parts[3]))
-                return null
-            }
-            val value = match.groupValues[1].replace(',', '.').toDoubleOrNull()
-            if (value == null || value < 0.0) {
-                errors += TemplateError(lineNo, "template.error.increment", mapOf("text" to parts[3]))
-                return null
-            }
-            val unit = WeightUnit.fromCode(match.groupValues[2].ifEmpty { WeightUnit.KG.code })
-            incrementKg = WeightMath.toKg(value, unit)
-        }
+            val weightField = parts.getOrNull(2)?.trim().orEmpty()
+            if (isBodyweightField(weightField)) {
+                type = ExerciseType.REPS
+                weightKg = 0.0
+                incrementKg = 0.0
+                if (parts.size > 4) {
+                    errors += TemplateError(lineNo, "template.error.too_many_fields", mapOf("text" to line))
+                    return null
+                }
+                val restField = parts.getOrNull(3)?.trim().orEmpty()
+                if (restField.isNotEmpty()) {
+                    restSeconds = parseRest(restField) ?: run {
+                        errors += TemplateError(lineNo, "template.error.rest", mapOf("text" to restField))
+                        return null
+                    }
+                }
+            } else {
+                type = ExerciseType.WEIGHT_REPS
+                weightKg = if (weightField.isNotEmpty()) {
+                    parseWeight(weightField) ?: run {
+                        errors += TemplateError(lineNo, "template.error.weight", mapOf("text" to parts[2]))
+                        return null
+                    }
+                } else {
+                    20.0
+                }
 
-        var restSeconds: Int? = null
-        if (parts.size >= 5 && parts[4].isNotEmpty()) {
-            val match = REST.matchEntire(parts[4])
-            if (match == null) {
-                errors += TemplateError(lineNo, "template.error.rest", mapOf("text" to parts[4]))
-                return null
+                if (parts.size >= 4 && parts[3].isNotEmpty() && !parts[3].equals("auto", ignoreCase = true)) {
+                    val match = INCREMENT.matchEntire(parts[3])
+                    if (match == null) {
+                        errors += TemplateError(lineNo, "template.error.increment", mapOf("text" to parts[3]))
+                        return null
+                    }
+                    val value = match.groupValues[1].replace(',', '.').toDoubleOrNull()
+                    if (value == null || value < 0.0) {
+                        errors += TemplateError(lineNo, "template.error.increment", mapOf("text" to parts[3]))
+                        return null
+                    }
+                    val unit = WeightUnit.fromCode(match.groupValues[2].ifEmpty { WeightUnit.KG.code })
+                    incrementKg = WeightMath.toKg(value, unit)
+                }
+
+                if (parts.size >= 5 && parts[4].isNotEmpty()) {
+                    restSeconds = parseRest(parts[4]) ?: run {
+                        errors += TemplateError(lineNo, "template.error.rest", mapOf("text" to parts[4]))
+                        return null
+                    }
+                }
             }
-            val number = match.groupValues[1].toIntOrNull()
-            val unit = match.groupValues[2].lowercase()
-            val seconds = if (number == null) null else if (unit == "m") number * 60 else number
-            if (seconds == null || seconds < 1 || seconds > 1800) {
-                errors += TemplateError(lineNo, "template.error.rest", mapOf("text" to parts[4]))
-                return null
-            }
-            restSeconds = seconds
         }
 
         val stableName = if (rawName.contains('|')) rawName.split('|', limit = 2)[1].trim() else rawName
@@ -223,23 +267,38 @@ object ProgramTemplateParser {
         return if (builtIn != null) {
             builtIn.copy(
                 sets = sets,
-                reps = reps,
+                reps = targetValue,
                 defaultWeightKg = weightKg,
                 incrementKg = incrementKg,
                 restSeconds = restSeconds,
+                type = type,
             )
         } else {
             Exercise(
                 id = customId(stableName),
                 nameKey = null,
                 sets = sets,
-                reps = reps,
+                reps = targetValue,
                 defaultWeightKg = weightKg,
                 name = localizedName,
                 incrementKg = incrementKg,
                 restSeconds = restSeconds,
+                type = type,
             )
         }
+    }
+
+    private fun isBodyweightField(raw: String): Boolean {
+        val value = raw.trim().lowercase()
+        return value == "bw" || value == "bodyweight" || value == "맨몸"
+    }
+
+    private fun parseRest(raw: String): Int? {
+        val match = REST.matchEntire(raw.trim()) ?: return null
+        val number = match.groupValues[1].toIntOrNull() ?: return null
+        val unit = match.groupValues[2].lowercase()
+        val seconds = if (unit == "m") number * 60 else number
+        return seconds.takeIf { it in 1..1800 }
     }
 
     private fun parseSchedule(raw: String): WorkoutScheduleSettings? {

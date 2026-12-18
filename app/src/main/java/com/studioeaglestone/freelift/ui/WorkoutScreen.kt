@@ -39,6 +39,7 @@ import com.studioeaglestone.freelift.core.ActiveWorkout
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.PlateCalculator
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WarmupCalculator
@@ -46,6 +47,7 @@ import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
@@ -158,7 +160,12 @@ fun WorkoutScreen(
                     PreviewExerciseCard(
                         exercise = exercise,
                         weightKg = data.weightFor(exercise),
-                        failureCount = data.progress[exercise.id]?.consecutiveFailures ?: 0,
+                        targetValue = data.targetFor(exercise),
+                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                            data.progress[exercise.id]?.consecutiveFailures ?: 0
+                        } else {
+                            0
+                        },
                         unit = unit,
                         strings = strings,
                     )
@@ -181,7 +188,12 @@ fun WorkoutScreen(
                         exercise = exercise,
                         activeWorkout = active,
                         weightKg = data.weightFor(exercise),
-                        failureCount = data.progress[exercise.id]?.consecutiveFailures ?: 0,
+                        targetValue = data.targetFor(exercise),
+                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                            data.progress[exercise.id]?.consecutiveFailures ?: 0
+                        } else {
+                            0
+                        },
                         isCurrent = exercise.id == currentExercise?.id,
                         unit = unit,
                         strings = strings,
@@ -326,6 +338,7 @@ fun WorkoutScreen(
 private fun PreviewExerciseCard(
     exercise: Exercise,
     weightKg: Double,
+    targetValue: Int,
     failureCount: Int,
     unit: WeightUnit,
     strings: AppStrings,
@@ -347,7 +360,7 @@ private fun PreviewExerciseCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = setsLabel(exercise, strings),
+                    text = exerciseSetsLabel(exercise, targetValue, strings),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -360,7 +373,11 @@ private fun PreviewExerciseCard(
                 }
             }
             Text(
-                text = WeightMath.format(weightKg, unit),
+                text = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                    WeightMath.format(weightKg, unit)
+                } else {
+                    exerciseTypeLabel(exercise.type, strings).orEmpty()
+                },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
@@ -373,6 +390,7 @@ private fun ExerciseCard(
     exercise: Exercise,
     activeWorkout: ActiveWorkout,
     weightKg: Double,
+    targetValue: Int,
     failureCount: Int,
     isCurrent: Boolean,
     unit: WeightUnit,
@@ -411,7 +429,7 @@ private fun ExerciseCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = setsLabel(exercise, strings),
+                        text = exerciseSetsLabel(exercise, targetValue, strings),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -450,16 +468,18 @@ private fun ExerciseCard(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SquareButton(label = "−", enabled = isCurrent, onClick = { onAdjustWeight(-1) })
-                Text(
-                    text = WeightMath.format(weightKg, unit),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-                SquareButton(label = "+", enabled = isCurrent, onClick = { onAdjustWeight(1) })
+            if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SquareButton(label = "−", enabled = isCurrent, onClick = { onAdjustWeight(-1) })
+                    Text(
+                        text = WeightMath.format(weightKg, unit),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SquareButton(label = "+", enabled = isCurrent, onClick = { onAdjustWeight(1) })
+                }
             }
 
             if (failed) {
@@ -487,32 +507,26 @@ private fun ExerciseCard(
                 ) {
                     Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onOpenWarmup,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(strings["workout.warmup_calculator"])
-                    }
-                    OutlinedButton(
-                        onClick = onOpenPlate,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(strings["workout.plate_calculator"])
+                if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenWarmup,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings["workout.warmup_calculator"])
+                        }
+                        OutlinedButton(
+                            onClick = onOpenPlate,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings["workout.plate_calculator"])
+                        }
                     }
                 }
             }
         }
     }
 }
-
-@Composable
-private fun setsLabel(exercise: Exercise, strings: AppStrings): String =
-    strings.format(
-        "workout.sets_format",
-        "sets" to exercise.sets.toString(),
-        "reps" to exercise.reps.toString(),
-    )
 
 @Composable
 private fun SetCircle(
@@ -689,6 +703,7 @@ private fun SummaryEntryRow(
     val exerciseName = entry.displayName(strings)
     val statusKey = when {
         entry.deloaded -> "workout.summary_deloaded"
+        entry.exerciseType != ExerciseType.WEIGHT_REPS && !entry.failed -> "history.record_success"
         entry.failed -> "workout.summary_failed"
         else -> "workout.summary_increased"
     }
@@ -712,10 +727,21 @@ private fun SummaryEntryRow(
             )
         }
         Text(
-            text = strings.format(
-                "workout.next_weight",
-                "weight" to WeightMath.format(entry.nextWeightKg, unit),
-            ),
+            text = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                strings.format(
+                    "workout.next_weight",
+                    "weight" to WeightMath.format(entry.nextWeightKg, unit),
+                )
+            } else {
+                strings.format(
+                    "workout.next_target",
+                    "target" to targetValueLabel(
+                        entry.exerciseType,
+                        entry.nextTargetValue ?: entry.targetReps,
+                        strings,
+                    ),
+                )
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
