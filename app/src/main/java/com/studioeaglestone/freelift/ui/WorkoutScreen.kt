@@ -89,10 +89,11 @@ fun WorkoutScreen(
             when {
                 restDays <= 0 -> strings["workout.rest_after_today_none"]
                 restDays == 1 -> strings["workout.rest_after_today_one"]
-                else -> strings["workout.rest_after_today_many"]
+                restDays == 2 -> strings["workout.rest_after_today_two"]
+                else -> strings.format("workout.rest_after_today_days", "days" to restDays.toString())
             }
         }
-        nextDate > todayStart -> strings["workout.rest_between"]
+        nextDate > todayStart -> strings["workout.rest_today"]
         else -> null
     }
 

@@ -97,6 +97,20 @@ class WorkoutScheduleTest {
     }
 
     @Test
+    fun `interval schedule with four day gap counts three rest days`() {
+        val monday = at(2026, Calendar.DECEMBER, 14, 10)
+        val data = AppData(
+            history = listOf(session(monday)),
+            schedule = WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = 4),
+        )
+
+        val next = WorkoutSchedule.nextDate(data, monday)
+
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 18), next)
+        assertEquals(3, WorkoutSchedule.restDaysAfterLast(data, next))
+    }
+
+    @Test
     fun `every other day schedule suggests today when a day was missed`() {
         val monday = at(2026, Calendar.DECEMBER, 14, 10)
         val thursday = at(2026, Calendar.DECEMBER, 17, 10)
