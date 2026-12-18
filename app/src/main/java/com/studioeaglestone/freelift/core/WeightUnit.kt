@@ -1,0 +1,54 @@
+package com.studioeaglestone.freelift.core
+
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+enum class WeightUnit(val code: String) {
+    KG("kg"),
+    LB("lb");
+
+    companion object {
+        fun fromCode(code: String?): WeightUnit = entries.firstOrNull { it.code == code } ?: KG
+    }
+}
+
+/** Weight conversion and rounding. Weights are stored in kilograms. */
+object WeightMath {
+    private const val KG_PER_LB = 0.45359237
+    private const val KG_STEP = 2.5
+    private const val LB_STEP = 5.0
+
+    fun barKg(unit: WeightUnit): Double =
+        if (unit == WeightUnit.KG) 20.0 else LB_STEP_REFERENCE * KG_PER_LB
+
+    fun incrementKg(unit: WeightUnit): Double =
+        if (unit == WeightUnit.KG) KG_STEP else LB_STEP * KG_PER_LB
+
+    fun toDisplay(kg: Double, unit: WeightUnit): Double =
+        if (unit == WeightUnit.KG) kg else kg / KG_PER_LB
+
+    fun toKg(display: Double, unit: WeightUnit): Double =
+        if (unit == WeightUnit.KG) display else display * KG_PER_LB
+
+    /** Rounds a weight in kg to the nearest plate step for the given unit. */
+    fun roundToIncrement(kg: Double, unit: WeightUnit): Double {
+        val stepKg = incrementKg(unit)
+        return (kg / stepKg).roundToInt() * stepKg
+    }
+
+    fun displayWeight(kg: Double, unit: WeightUnit): Double =
+        toDisplay(roundToIncrement(kg, unit), unit)
+
+    fun format(kg: Double, unit: WeightUnit): String {
+        val value = displayWeight(kg, unit)
+        val text = if (abs(value - value.roundToInt()) < 1e-6) {
+            value.roundToInt().toString()
+        } else {
+            String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+        }
+        return "$text ${unit.code}"
+    }
+
+    private const val LB_STEP_REFERENCE = 45.0
+}

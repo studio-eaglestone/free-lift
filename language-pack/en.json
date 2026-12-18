@@ -1,7 +1,7 @@
 {
   "locale": "en",
   "name": "English",
-  "version": 1,
+  "version": 2,
   "strings": {
     "app_name": "FreeLift",
     "common": {
@@ -24,6 +24,20 @@
     "home": {
       "tagline": "A free, ad-free strength training log."
     },
+    "exercise": {
+      "squat": "Squat",
+      "bench": "Bench Press",
+      "row": "Barbell Row",
+      "ohp": "Overhead Press",
+      "deadlift": "Deadlift"
+    },
+    "program": {
+      "stronglifts_5x5": "StrongLifts 5×5",
+      "description": "Three workouts a week, alternating workout A and B.",
+      "day_a": "Workout A",
+      "day_b": "Workout B",
+      "exercises": "Exercises"
+    },
     "settings": {
       "title": "Settings",
       "language": "Language",
@@ -31,6 +45,19 @@
       "units": "Weight unit",
       "units_kg": "kg",
       "units_lb": "lb",
+      "units_description": "Choose the unit for weight display and increases.",
+      "rest": "Default rest time",
+      "rest_description": "The rest timer starts automatically after each set.",
+      "rest_seconds": "{seconds}s",
+      "weights": "Exercise weights",
+      "weights_description": "Adjust the current weight. It applies to calculators and increases.",
+      "backup": "Backup",
+      "backup_description": "Export or import your records and weights as a JSON file.",
+      "import_json": "Import JSON",
+      "export_success": "Backup saved.",
+      "export_failed": "Could not save the backup.",
+      "import_success": "Backup loaded.",
+      "import_failed": "Could not read the backup file.",
       "language_change_restart": "The screen reloads after you change the language."
     },
     "workout": {
@@ -40,12 +67,38 @@
       "set": "Set",
       "reps": "Reps",
       "weight": "Weight",
+      "today": "Today's workout",
+      "in_progress": "Workout in progress",
+      "preview": "Today is {day}.",
+      "sets_format": "{sets} sets × {reps} reps",
+      "set_progress": "{done}/{total} sets",
       "rest_timer": "Rest timer",
       "rest_skip": "Skip rest",
+      "rest_remaining": "Rest remaining",
+      "rest_add": "+15s",
+      "rest_sub": "−15s",
       "warmup_calculator": "Warmup calculator",
       "plate_calculator": "Plate calculator",
+      "warmup_empty": "No warmup sets.",
+      "plate_bar": "Bar {weight}",
+      "plate_per_side": "Plates per side",
+      "plate_none": "No plates",
+      "plate_leftover": "Cannot load: {weight}",
       "complete_set": "Complete set",
-      "failed_set": "Mark as failed"
+      "failed_set": "Mark as failed",
+      "clear_failed": "Clear failure",
+      "failed_marked": "Marked as failed",
+      "all_done": "All sets are done.",
+      "finish_confirm_title": "Finish this workout?",
+      "finish_incomplete": "Some sets are not complete. They will be recorded as failed.",
+      "summary_title": "Workout complete",
+      "summary_next_day": "Next workout: {day}",
+      "summary_increased": "Increased",
+      "summary_failed": "Failed",
+      "summary_deloaded": "Deload",
+      "next_weight": "Next weight: {weight}",
+      "decrease_weight": "Decrease weight",
+      "increase_weight": "Increase weight"
     },
     "programs": {
       "title": "Programs",
@@ -59,7 +112,10 @@
       "title": "History",
       "empty": "No workouts yet.",
       "export_json": "Export JSON",
-      "import_csv": "Import CSV"
+      "import_csv": "Import CSV",
+      "total_volume": "Total volume",
+      "sets_summary": "{sets} sets",
+      "day_format": "Workout {day}"
     },
     "sync": {
       "sign_in_google": "Sign in with Google",

@@ -43,6 +43,12 @@ class AppStrings(
             ?: packs[FALLBACK_LOCALE]?.strings?.get(key)
             ?: key
 
+    fun format(key: String, vararg args: Pair<String, String>): String {
+        var text = get(key)
+        for ((name, value) in args) text = text.replace("{$name}", value)
+        return text
+    }
+
     companion object {
         const val FALLBACK_LOCALE = "kr"
     }

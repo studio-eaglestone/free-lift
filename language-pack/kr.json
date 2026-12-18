@@ -1,7 +1,7 @@
 {
   "locale": "kr",
   "name": "한국어",
-  "version": 1,
+  "version": 2,
   "strings": {
     "app_name": "FreeLift",
     "common": {
@@ -24,6 +24,20 @@
     "home": {
       "tagline": "구독·광고·잠금 없는 무료 근력운동 기록 앱."
     },
+    "exercise": {
+      "squat": "스쿼트",
+      "bench": "벤치프레스",
+      "row": "바벨 로우",
+      "ohp": "오버헤드 프레스",
+      "deadlift": "데드리프트"
+    },
+    "program": {
+      "stronglifts_5x5": "StrongLifts 5×5",
+      "description": "주 3회, 운동 A와 B를 번갈아 진행합니다.",
+      "day_a": "운동 A",
+      "day_b": "운동 B",
+      "exercises": "운동 구성"
+    },
     "settings": {
       "title": "설정",
       "language": "언어",
@@ -31,6 +45,19 @@
       "units": "무게 단위",
       "units_kg": "kg",
       "units_lb": "lb",
+      "units_description": "무게 표시와 증량에 사용할 단위를 선택합니다.",
+      "rest": "기본 휴식 시간",
+      "rest_description": "세트를 마친 뒤 자동으로 시작되는 휴식 시간입니다.",
+      "rest_seconds": "{seconds}초",
+      "weights": "종목 무게",
+      "weights_description": "현재 무게를 조정합니다. 계산과 증량에 바로 반영됩니다.",
+      "backup": "백업",
+      "backup_description": "기록과 무게를 JSON 파일로 내보내거나 가져옵니다.",
+      "import_json": "JSON 가져오기",
+      "export_success": "백업 파일을 저장했습니다.",
+      "export_failed": "백업 파일을 저장하지 못했습니다.",
+      "import_success": "백업을 불러왔습니다.",
+      "import_failed": "백업 파일을 읽지 못했습니다.",
       "language_change_restart": "언어를 바꾸면 화면을 다시 불러옵니다."
     },
     "workout": {
@@ -40,12 +67,38 @@
       "set": "세트",
       "reps": "횟수",
       "weight": "무게",
+      "today": "오늘의 운동",
+      "in_progress": "운동 진행 중",
+      "preview": "오늘은 {day}입니다.",
+      "sets_format": "{sets}세트 × {reps}회",
+      "set_progress": "{done}/{total} 세트",
       "rest_timer": "휴식 타이머",
       "rest_skip": "휴식 건너뛰기",
+      "rest_remaining": "남은 휴식",
+      "rest_add": "+15초",
+      "rest_sub": "−15초",
       "warmup_calculator": "워밍업 계산기",
       "plate_calculator": "플레이트 계산기",
+      "warmup_empty": "워밍업 세트가 없습니다.",
+      "plate_bar": "바 {weight}",
+      "plate_per_side": "한쪽 플레이트",
+      "plate_none": "플레이트 없음",
+      "plate_leftover": "남는 무게: {weight}",
       "complete_set": "세트 완료",
-      "failed_set": "실패 처리"
+      "failed_set": "실패 처리",
+      "clear_failed": "실패 해제",
+      "failed_marked": "실패로 표시됨",
+      "all_done": "모든 세트를 마쳤습니다.",
+      "finish_confirm_title": "운동을 종료할까요?",
+      "finish_incomplete": "완료하지 못한 세트가 있습니다. 실패로 기록하고 종료합니다.",
+      "summary_title": "운동 완료",
+      "summary_next_day": "다음 운동: {day}",
+      "summary_increased": "증량",
+      "summary_failed": "실패",
+      "summary_deloaded": "디로드",
+      "next_weight": "다음 무게: {weight}",
+      "decrease_weight": "무게 줄이기",
+      "increase_weight": "무게 늘리기"
     },
     "programs": {
       "title": "프로그램",
@@ -59,7 +112,10 @@
       "title": "기록",
       "empty": "아직 기록이 없습니다.",
       "export_json": "JSON 내보내기",
-      "import_csv": "CSV 가져오기"
+      "import_csv": "CSV 가져오기",
+      "total_volume": "총 볼륨",
+      "sets_summary": "{sets}세트",
+      "day_format": "운동 {day}"
     },
     "sync": {
       "sign_in_google": "Google로 로그인",

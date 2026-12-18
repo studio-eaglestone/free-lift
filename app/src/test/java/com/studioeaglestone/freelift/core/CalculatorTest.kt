@@ -1,0 +1,72 @@
+package com.studioeaglestone.freelift.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CalculatorTest {
+
+    @Test
+    fun `warmup starts with two empty bar sets and stays below the working weight`() {
+        val warmups = WarmupCalculator.calculate(workingWeightKg = 60.0, unit = WeightUnit.KG)
+
+        assertEquals(20.0, warmups[0].weightKg, 0.001)
+        assertEquals(20.0, warmups[1].weightKg, 0.001)
+        assertEquals(5, warmups[0].reps)
+        assertTrue(warmups.all { it.weightKg < 60.0 })
+        assertTrue(warmups.any { it.reps == 5 && it.weightKg > 20.0 })
+    }
+
+    @Test
+    fun `warmup returns empty when working weight is the bar`() {
+        assertTrue(WarmupCalculator.calculate(20.0, WeightUnit.KG).isEmpty())
+        assertTrue(WarmupCalculator.calculate(10.0, WeightUnit.KG).isEmpty())
+    }
+
+    @Test
+    fun `plate calculator splits 100 kg into 25 and 15 per side`() {
+        val result = PlateCalculator.calculate(100.0, WeightUnit.KG)
+
+        assertEquals(20.0, result.barKg, 0.001)
+        assertEquals(listOf(25.0, 15.0), result.perSideKg)
+        assertEquals(0.0, result.leftoverKg, 0.001)
+    }
+
+    @Test
+    fun `plate calculator reports leftover when weight cannot be loaded`() {
+        val result = PlateCalculator.calculate(60.5, WeightUnit.KG)
+
+        assertEquals(0.5, result.leftoverKg, 0.001)
+    }
+
+    @Test
+    fun `plate calculator uses 45 lb bar in pound mode`() {
+        val result = PlateCalculator.calculate(WeightMath.toKg(225.0, WeightUnit.LB), WeightUnit.LB)
+
+        assertEquals(45.0, WeightMath.toDisplay(result.barKg, WeightUnit.LB), 0.001)
+        assertEquals(2, result.perSideKg.size)
+        assertEquals(0.0, result.leftoverKg, 0.001)
+        assertEquals(
+            225.0,
+            WeightMath.toDisplay(
+                result.barKg + result.perSideKg.sum() * 2 + result.leftoverKg,
+                WeightUnit.LB,
+            ),
+            0.01,
+        )
+    }
+
+    @Test
+    fun `weight formatting rounds to plate steps`() {
+        assertEquals("20 kg", WeightMath.format(20.0, WeightUnit.KG))
+        assertEquals("22.5 kg", WeightMath.format(22.6, WeightUnit.KG))
+        assertEquals("45 lb", WeightMath.format(20.0, WeightUnit.LB))
+        assertEquals("50 lb", WeightMath.format(22.5, WeightUnit.LB))
+    }
+
+    @Test
+    fun `pounds conversion round trips within rounding tolerance`() {
+        val kg = WeightMath.toKg(225.0, WeightUnit.LB)
+        assertEquals(225.0, WeightMath.toDisplay(kg, WeightUnit.LB), 0.001)
+    }
+}
