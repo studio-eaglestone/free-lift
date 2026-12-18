@@ -71,7 +71,19 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     }
 
     if (!viewModel.data.onboardingDone) {
-        OnboardingScreen(viewModel = viewModel, strings = strings, modifier = Modifier.fillMaxSize())
+        OnboardingScreen(
+            viewModel = viewModel,
+            strings = strings,
+            languages = languageRepository.packs.values.sortedBy { it.locale },
+            currentLocale = locale,
+            onSelectLocale = { code ->
+                if (code != locale) {
+                    locale = code
+                    languageRepository.saveLocale(code)
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
         return
     }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +46,7 @@ import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.i18n.AppStrings
+import com.studioeaglestone.freelift.i18n.LanguagePack
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -60,6 +62,9 @@ private const val TEAM_NAME = "Studio Eagle Stone"
 fun OnboardingScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
+    languages: List<LanguagePack>,
+    currentLocale: String,
+    onSelectLocale: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unit = viewModel.settings.unit
@@ -143,6 +148,9 @@ fun OnboardingScreen(
     if (step == STEP_WELCOME) {
         WelcomeStep(
             strings = strings,
+            languages = languages,
+            currentLocale = currentLocale,
+            onSelectLocale = onSelectLocale,
             onStart = { step = STEP_BASIC },
             onSkip = viewModel::skipOnboarding,
             modifier = modifier,
@@ -379,6 +387,9 @@ fun OnboardingScreen(
 @Composable
 private fun WelcomeStep(
     strings: AppStrings,
+    languages: List<LanguagePack>,
+    currentLocale: String,
+    onSelectLocale: (String) -> Unit,
     onStart: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
@@ -389,14 +400,29 @@ private fun WelcomeStep(
             .safeDrawingPadding()
             .padding(24.dp),
     ) {
-        Spacer(Modifier.height(40.dp))
-        Text(
-            text = strings["app_name"],
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(32.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = strings["app_name"],
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                languages.forEach { pack ->
+                    FilterChip(
+                        selected = pack.locale == currentLocale,
+                        onClick = { onSelectLocale(pack.locale) },
+                        label = { Text(pack.name) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
         Text(
             text = strings["onboarding.welcome_title"],
             style = MaterialTheme.typography.headlineMedium,
