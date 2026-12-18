@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.ActiveWorkout
+import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PlateCalculator
@@ -68,6 +69,9 @@ fun WorkoutScreen(
         (active.completedSets[exercise.id] ?: 0) >= exercise.sets
     }
     val now = System.currentTimeMillis()
+    val finishedToday = data.history.any { session ->
+        session.finishedAt >= CycleMath.startOfDayMillis(now)
+    }
 
     Box(modifier = modifier) {
         Column(
@@ -86,13 +90,16 @@ fun WorkoutScreen(
             }
 
             Text(
-                text = if (active == null) strings["workout.today"] else strings["workout.in_progress"],
+                text = if (active == null) strings["workout.next"] else strings["workout.in_progress"],
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = if (active == null) {
-                    strings.format("workout.preview", "day" to workoutDayLabel(day, strings))
+                    strings.format(
+                        if (finishedToday) "workout.preview_after_today" else "workout.preview",
+                        "day" to workoutDayLabel(day, strings),
+                    )
                 } else {
                     workoutDayLabel(day, strings)
                 },

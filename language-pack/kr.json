@@ -62,9 +62,10 @@
     "workout": {
       "start": "운동 시작",
       "finish": "운동 종료",
-      "today": "오늘의 운동",
+      "next": "다음 운동",
       "in_progress": "운동 진행 중",
-      "preview": "오늘은 {day}입니다.",
+      "preview": "다음은 {day}입니다.",
+      "preview_after_today": "오늘 운동을 마쳤어요.\n다음은 {day}입니다.",
       "sets_format": "{sets}세트 × {reps}회",
       "set_progress": "{done}/{total} 세트",
       "rest_skip": "휴식 건너뛰기",

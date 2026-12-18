@@ -62,9 +62,10 @@
     "workout": {
       "start": "Start workout",
       "finish": "Finish workout",
-      "today": "Today's workout",
+      "next": "Next workout",
       "in_progress": "Workout in progress",
-      "preview": "Today is {day}.",
+      "preview": "Next up: {day}.",
+      "preview_after_today": "You finished today's workout.\nNext up: {day}.",
       "sets_format": "{sets} sets × {reps} reps",
       "set_progress": "{done}/{total} sets",
       "rest_skip": "Skip rest",
