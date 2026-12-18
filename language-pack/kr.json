@@ -106,6 +106,8 @@
       "welcome_title": "내 시작 무게 정하기",
       "welcome_description": "몇 가지만 알려 주면 종목마다 시작 무게를 추천해 드려요. 마지막 단계에서 무게를 직접 고칠 수 있습니다.",
       "privacy_note": "입력한 정보는 이 기기에만 저장됩니다.",
+      "presented_by": "제작 {team}",
+      "version": "버전 {version}",
       "start": "시작하기",
       "skip": "건너뛰기",
       "step_progress": "{current} / {total} 단계",

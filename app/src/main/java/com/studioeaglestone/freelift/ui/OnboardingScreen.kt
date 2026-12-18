@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.studioeaglestone.freelift.BuildConfig
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.Experience
@@ -53,6 +54,7 @@ private const val STEP_BASIC = 1
 private const val STEP_EXPERIENCE = 2
 private const val STEP_RESULT = 3
 private const val TOTAL_STEPS = 4
+private const val TEAM_NAME = "Studio Eagle Stone"
 
 @Composable
 fun OnboardingScreen(
@@ -387,7 +389,14 @@ private fun WelcomeStep(
             .safeDrawingPadding()
             .padding(24.dp),
     ) {
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(40.dp))
+        Text(
+            text = strings["app_name"],
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(24.dp))
         Text(
             text = strings["onboarding.welcome_title"],
             style = MaterialTheme.typography.headlineMedium,
@@ -420,6 +429,17 @@ private fun WelcomeStep(
         ) {
             Text(strings["onboarding.skip"])
         }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = strings.format("onboarding.presented_by", "team" to TEAM_NAME),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = strings.format("onboarding.version", "version" to BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -106,6 +106,8 @@
       "welcome_title": "Set up your starting weights",
       "welcome_description": "Answer a few questions and FreeLift will suggest a starting weight for each exercise. You can change the weights on the last step.",
       "privacy_note": "Your answers stay on this device only.",
+      "presented_by": "Presented by {team}",
+      "version": "Version {version}",
       "start": "Get started",
       "skip": "Skip for now",
       "step_progress": "Step {current} of {total}",
