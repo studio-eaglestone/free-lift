@@ -44,6 +44,7 @@ import com.studioeaglestone.freelift.core.StrongLifts5x5
 import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
@@ -69,8 +70,22 @@ fun WorkoutScreen(
         (active.completedSets[exercise.id] ?: 0) >= exercise.sets
     }
     val now = System.currentTimeMillis()
-    val finishedToday = data.history.any { session ->
-        session.finishedAt >= CycleMath.startOfDayMillis(now)
+    val todayStart = CycleMath.startOfDayMillis(now)
+    val finishedToday = data.history.any { session -> session.finishedAt >= todayStart }
+    val nextDate = WorkoutSchedule.nextDate(data, now)
+    val nextDateLabel = if (nextDate == todayStart) {
+        strings["workout.today_label"]
+    } else {
+        formatDateWithWeekday(nextDate, strings.current.locale)
+    }
+    val nextSubline: String? = when {
+        active != null -> null
+        finishedToday -> {
+            val restDays = WorkoutSchedule.restDaysAfterLast(data, nextDate)
+            strings[if (restDays <= 1) "workout.rest_after_today_one" else "workout.rest_after_today_many"]
+        }
+        nextDate > todayStart -> strings["workout.rest_between"]
+        else -> null
     }
 
     Box(modifier = modifier) {
@@ -97,7 +112,8 @@ fun WorkoutScreen(
             Text(
                 text = if (active == null) {
                     strings.format(
-                        if (finishedToday) "workout.preview_after_today" else "workout.preview",
+                        "workout.next_date",
+                        "date" to nextDateLabel,
                         "day" to workoutDayLabel(day, strings),
                     )
                 } else {
@@ -106,6 +122,13 @@ fun WorkoutScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
+            nextSubline?.let { subline ->
+                Text(
+                    text = subline,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (active != null) {
                 Text(
                     text = cycleActiveSummary(data, strings, now),
