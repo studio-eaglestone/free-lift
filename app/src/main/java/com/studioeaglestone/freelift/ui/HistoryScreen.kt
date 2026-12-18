@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -59,7 +59,6 @@ import com.studioeaglestone.freelift.core.ChartRange
 import com.studioeaglestone.freelift.core.ExercisePoint
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
-import com.studioeaglestone.freelift.core.RecordStatus
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -111,6 +110,8 @@ fun HistoryScreen(
     }
 
     var goalsDialog by rememberSaveable { mutableStateOf(false) }
+    var showGraph by rememberSaveable { mutableStateOf(false) }
+    val historyScroll = rememberScrollState()
     var selectedSession by remember { mutableStateOf<WorkoutSession?>(null) }
     var exerciseHistoryId by remember { mutableStateOf<String?>(null) }
     val todayCal = remember { Calendar.getInstance().apply { timeInMillis = now } }
@@ -142,15 +143,72 @@ fun HistoryScreen(
         selectedPointIndex = null
     }
 
+    BackHandler(enabled = showGraph) { showGraph = false }
+    if (showGraph) {
+        Column(
+            modifier = modifier
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TextButton(onClick = { showGraph = false }) {
+                Text("← ${strings["common.back"]}")
+            }
+            Text(
+                text = strings["history.graph_title"],
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = strings["history.graph_preview_description"],
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChartCard(
+                exerciseIds = exerciseIds,
+                selectedExercise = selectedExerciseId,
+                program = program,
+                history = history,
+                metric = chartMetric,
+                range = chartRange,
+                points = chartPoints,
+                values = chartValues,
+                selectedPointIndex = selectedPointIndex,
+                strings = strings,
+                unit = unit,
+                onSelectExercise = { chartExerciseId = it },
+                onSelectMetric = { chartMetricCode = it.code },
+                onSelectRange = { chartRangeCode = it.code },
+                onSelectPoint = { selectedPointIndex = it },
+                onOpenExerciseHistory = { exerciseHistoryId = selectedExerciseId },
+            )
+        }
+        exerciseHistoryId?.let { exerciseId ->
+            ExerciseHistoryDialog(
+                exerciseId = exerciseId,
+                data = data,
+                program = program,
+                history = history,
+                strings = strings,
+                unit = unit,
+                localeCode = localeCode,
+                onDismiss = { exerciseHistoryId = null },
+            )
+        }
+        return
+    }
+
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(historyScroll)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         HeroCard(summary = summary, strings = strings, unit = unit)
 
         WeeklyReportCard(report = report, strings = strings, unit = unit)
+
+        GraphPreviewCard(strings = strings, onClick = { showGraph = true })
 
         GoalsCard(
             goalIds = goalIds,
@@ -200,25 +258,6 @@ fun HistoryScreen(
             onOpenSession = { session -> selectedSession = session },
         )
 
-        ChartCard(
-            exerciseIds = exerciseIds,
-            selectedExercise = selectedExerciseId,
-            program = program,
-            history = history,
-            metric = chartMetric,
-            range = chartRange,
-            points = chartPoints,
-            values = chartValues,
-            selectedPointIndex = selectedPointIndex,
-            strings = strings,
-            unit = unit,
-            onSelectExercise = { chartExerciseId = it },
-            onSelectMetric = { chartMetricCode = it.code },
-            onSelectRange = { chartRangeCode = it.code },
-            onSelectPoint = { selectedPointIndex = it },
-            onOpenExerciseHistory = { exerciseHistoryId = selectedExerciseId },
-        )
-
         BadgesCard(achievements = achievements, strings = strings)
 
         Text(
@@ -255,7 +294,6 @@ fun HistoryScreen(
             filteredSessions.forEach { session ->
                 HistorySessionCard(
                     session = session,
-                    history = history,
                     strings = strings,
                     unit = unit,
                     localeCode = localeCode,
@@ -278,24 +316,10 @@ fun HistoryScreen(
     selectedSession?.let { session ->
         SessionDetailDialog(
             session = session,
-            history = history,
             strings = strings,
             unit = unit,
             localeCode = localeCode,
             onDismiss = { selectedSession = null },
-        )
-    }
-
-    exerciseHistoryId?.let { exerciseId ->
-        ExerciseHistoryDialog(
-            exerciseId = exerciseId,
-            data = data,
-            program = program,
-            history = history,
-            strings = strings,
-            unit = unit,
-            localeCode = localeCode,
-            onDismiss = { exerciseHistoryId = null },
         )
     }
 }
@@ -434,7 +458,6 @@ private fun WeeklyReportCard(
                     "history.weekly_this_week",
                     "sessions" to report.thisWeekSessions.toString(),
                     "volume" to formatVolume(report.thisWeekVolumeKg, unit),
-                    "prs" to report.thisWeekPrCount.toString(),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -444,7 +467,6 @@ private fun WeeklyReportCard(
                         "history.weekly_last_week",
                         "sessions" to report.lastWeekSessions.toString(),
                         "volume" to formatVolume(report.lastWeekVolumeKg, unit),
-                        "prs" to report.lastWeekPrCount.toString(),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -454,7 +476,6 @@ private fun WeeklyReportCard(
                         "history.weekly_vs_last",
                         "sessions" to signedInt(report.thisWeekSessions - report.lastWeekSessions),
                         "volume" to signedVolume(report.thisWeekVolumeKg - report.lastWeekVolumeKg, unit),
-                        "prs" to signedInt(report.thisWeekPrCount - report.lastWeekPrCount),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
@@ -912,6 +933,47 @@ private fun CompactDaySessionRow(
 }
 
 @Composable
+private fun GraphPreviewCard(
+    strings: AppStrings,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = strings["history.graph_title"],
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = strings["history.graph_preview_description"],
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = "${strings["history.graph_open"]} ›",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ChartCard(
     exerciseIds: List<String>,
     selectedExercise: String,
@@ -936,13 +998,8 @@ private fun ChartCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = strings["history.graph_title"],
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
             if (exerciseIds.isEmpty()) {
                 Text(
                     text = strings["history.chart_no_exercise"],
@@ -951,6 +1008,11 @@ private fun ChartCard(
                 )
                 return@Column
             }
+            Text(
+                text = strings["history.graph_exercise"],
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -963,6 +1025,11 @@ private fun ChartCard(
                     )
                 }
             }
+            Text(
+                text = strings["history.graph_metric"],
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -975,6 +1042,11 @@ private fun ChartCard(
                     )
                 }
             }
+            Text(
+                text = strings["history.graph_range"],
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1013,7 +1085,7 @@ private fun ChartCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(190.dp),
+                        .height(300.dp),
                 ) {
                     Column(
                         modifier = Modifier
@@ -1121,7 +1193,7 @@ private fun ChartCard(
                             val success = pair.first.success && pair.first.valueFor(metric) != null
                             if (success) {
                                 drawCircle(
-                                    color = if (pair.first.isPr) selectedColor else primary,
+                                    color = primary,
                                     radius = radius,
                                     center = Offset(x, y),
                                 )
@@ -1156,20 +1228,22 @@ private fun ChartCard(
                 }
                 if (selected != null) {
                     val pair = values[selected]
-                    val selectedText = strings.format(
-                        "history.chart_selected",
-                        "date" to formatShortDate(pair.first.time, strings.current.locale),
-                        "value" to formatChartValue(metric, pair.second, unit),
-                    )
                     Text(
-                        text = if (pair.first.isPr) "$selectedText · ${strings["history.pr_badge"]}" else selectedText,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = strings.format(
+                            "history.chart_selected",
+                            "date" to formatShortDate(pair.first.time, strings.current.locale),
+                            "value" to formatChartValue(metric, pair.second, unit),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium,
                     )
                 }
             }
-            TextButton(onClick = onOpenExerciseHistory) {
+            Button(
+                onClick = onOpenExerciseHistory,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(strings["history.chart_exercise_history"])
             }
         }
@@ -1283,15 +1357,11 @@ private fun BadgesCard(
 @Composable
 private fun HistorySessionCard(
     session: WorkoutSession,
-    history: List<WorkoutSession>,
     strings: AppStrings,
     unit: WeightUnit,
     localeCode: String,
     onClick: () -> Unit,
 ) {
-    val prCount = session.entries.count { entry ->
-        HistoryStats.entryRecordStatus(entry, session, history) == RecordStatus.NEW_PR
-    }
     val durationMinutes = ((session.finishedAt - session.startedAt) / 60_000.0).roundToInt().coerceAtLeast(1)
     Card(
         modifier = Modifier
@@ -1303,35 +1373,22 @@ private fun HistorySessionCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = session.dayTitle.ifBlank {
-                            strings.format(
-                                "history.day_format",
-                                "day" to if (session.dayIndex % 2 == 0) "A" else "B",
-                            )
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = formatDateWithWeekday(session.finishedAt, localeCode),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (prCount > 0) {
-                    Text(
-                        text = strings["history.pr_badge"],
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
+            Column {
+                Text(
+                    text = session.dayTitle.ifBlank {
+                        strings.format(
+                            "history.day_format",
+                            "day" to if (session.dayIndex % 2 == 0) "A" else "B",
+                        )
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = formatDateWithWeekday(session.finishedAt, localeCode),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -1342,16 +1399,6 @@ private fun HistorySessionCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (prCount > 0) {
-                    Text(
-                        text = strings.format(
-                            "history.session_pr_count",
-                            "count" to prCount.toString(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
                 Text(
                     text = strings.format(
                         "history.session_volume",
@@ -1362,7 +1409,6 @@ private fun HistorySessionCard(
                 )
             }
             session.entries.forEach { entry ->
-                val status = HistoryStats.entryRecordStatus(entry, session, history)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -1379,20 +1425,6 @@ private fun HistorySessionCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (status == RecordStatus.NEW_PR) {
-                                Text(
-                                    text = strings["history.pr_badge"],
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            } else if (status == RecordStatus.FIRST_RECORD) {
-                                Text(
-                                    text = strings["history.first_badge"],
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                             if (entry.failed) {
                                 Text(
                                     text = strings["history.record_failed"],
@@ -1422,7 +1454,6 @@ private fun HistorySessionCard(
 @Composable
 private fun SessionDetailDialog(
     session: WorkoutSession,
-    history: List<WorkoutSession>,
     strings: AppStrings,
     unit: WeightUnit,
     localeCode: String,
@@ -1433,9 +1464,6 @@ private fun SessionDetailDialog(
             "history.day_format",
             "day" to if (session.dayIndex % 2 == 0) "A" else "B",
         )
-    }
-    val prCount = session.entries.count { entry ->
-        HistoryStats.entryRecordStatus(entry, session, history) == RecordStatus.NEW_PR
     }
     val durationMinutes = ((session.finishedAt - session.startedAt) / 60_000.0).roundToInt().coerceAtLeast(1)
     AlertDialog(
@@ -1464,12 +1492,7 @@ private fun SessionDetailDialog(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = strings.format("history.session_duration", "minutes" to durationMinutes.toString()) +
-                        if (prCount > 0) {
-                            " · " + strings.format("history.session_pr_count", "count" to prCount.toString())
-                        } else {
-                            ""
-                        },
+                    text = strings.format("history.session_duration", "minutes" to durationMinutes.toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1477,7 +1500,6 @@ private fun SessionDetailDialog(
                 session.entries.forEach { entry ->
                     SessionDetailEntryRow(
                         entry = entry,
-                        status = HistoryStats.entryRecordStatus(entry, session, history),
                         strings = strings,
                         unit = unit,
                     )
@@ -1495,7 +1517,6 @@ private fun SessionDetailDialog(
 @Composable
 private fun SessionDetailEntryRow(
     entry: SessionEntry,
-    status: RecordStatus,
     strings: AppStrings,
     unit: WeightUnit,
 ) {
@@ -1537,20 +1558,6 @@ private fun SessionDetailEntryRow(
                     MaterialTheme.colorScheme.primary
                 },
             )
-            if (status == RecordStatus.NEW_PR) {
-                Text(
-                    text = strings["history.record_pr"],
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                )
-            } else if (status == RecordStatus.FIRST_RECORD) {
-                Text(
-                    text = strings["history.record_first"],
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
         Text(
             text = strings.format(
@@ -1591,28 +1598,11 @@ private fun ExerciseHistoryDialog(
                 ) {
                     items.forEach { item ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = formatDateWithWeekday(item.finishedAt, localeCode),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                when (item.status) {
-                                    RecordStatus.NEW_PR -> Text(
-                                        text = strings["history.pr_badge"],
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    RecordStatus.FIRST_RECORD -> Text(
-                                        text = strings["history.first_badge"],
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    RecordStatus.NONE -> Unit
-                                }
-                            }
+                            Text(
+                                text = formatDateWithWeekday(item.finishedAt, localeCode),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Text(
                                 text = WeightMath.format(item.entry.weightKg, unit) + " · " +
                                     strings.format(

@@ -148,7 +148,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 null
             },
             newAchievements = viewModel.newlyUnlockedAchievements,
-            prExerciseIds = viewModel.summaryPrExerciseIds,
             failureCounts = viewModel.data.progress.mapValues { it.value.consecutiveFailures },
             onDismiss = viewModel::dismissSummary,
         )

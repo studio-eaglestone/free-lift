@@ -610,7 +610,6 @@ fun WorkoutSummaryDialog(
     nextDayTitle: String = "",
     cycleLine: String? = null,
     newAchievements: List<Achievement> = emptyList(),
-    prExerciseIds: Set<String> = emptySet(),
     failureCounts: Map<String, Int> = emptyMap(),
     onDismiss: () -> Unit,
 ) {
@@ -624,7 +623,6 @@ fun WorkoutSummaryDialog(
                         entry = entry,
                         strings = strings,
                         unit = unit,
-                        isPr = entry.exerciseId in prExerciseIds,
                         failureCount = failureCounts[entry.exerciseId] ?: 0,
                     )
                 }
@@ -680,7 +678,6 @@ private fun SummaryEntryRow(
     entry: SessionEntry,
     strings: AppStrings,
     unit: WeightUnit,
-    isPr: Boolean = false,
     failureCount: Int = 0,
 ) {
     val exerciseName = entry.displayName(strings)
@@ -702,15 +699,6 @@ private fun SummaryEntryRow(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            if (isPr) {
-                Text(
-                    text = strings["workout.summary_pr"],
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-            }
             Text(
                 text = strings[statusKey],
                 style = MaterialTheme.typography.labelLarge,

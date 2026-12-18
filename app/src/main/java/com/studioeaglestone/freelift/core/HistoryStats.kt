@@ -1,7 +1,6 @@
 package com.studioeaglestone.freelift.core
 
 import java.util.Calendar
-import kotlin.math.max
 import kotlin.math.min
 
 enum class ChartMetric(val code: String) {
@@ -22,12 +21,6 @@ enum class ChartRange(val code: String, val days: Int?) {
     companion object {
         fun fromCode(code: String?): ChartRange = entries.firstOrNull { it.code == code } ?: TWELVE_WEEKS
     }
-}
-
-enum class RecordStatus {
-    NONE,
-    FIRST_RECORD,
-    NEW_PR,
 }
 
 data class WorkoutSummaryStats(
@@ -58,7 +51,6 @@ data class ExercisePoint(
     val e1rmKg: Double?,
     val volumeKg: Double,
     val success: Boolean,
-    val isPr: Boolean,
     val sessionId: Long,
 ) {
     fun valueFor(metric: ChartMetric): Double? = when (metric) {
@@ -73,7 +65,6 @@ data class ExerciseHistoryItem(
     val finishedAt: Long,
     val dayTitle: String,
     val entry: SessionEntry,
-    val status: RecordStatus,
 )
 
 data class Achievement(
@@ -90,12 +81,10 @@ data class WeeklyReport(
     val lastWeekSessions: Int,
     val thisWeekVolumeKg: Double,
     val lastWeekVolumeKg: Double,
-    val thisWeekPrCount: Int,
-    val lastWeekPrCount: Int,
     val hasLastWeek: Boolean,
 )
 
-/** Pure calculations for history graphs, attendance, PRs and achievements. */
+/** Pure calculations for history graphs, attendance and achievements. */
 object HistoryStats {
 
     fun summary(data: AppData, now: Long): WorkoutSummaryStats {
@@ -222,12 +211,10 @@ object HistoryStats {
         now: Long,
     ): List<ExercisePoint> {
         val sorted = data.history.sortedBy { it.finishedAt }
-        var bestWeight: Double? = null
         val merged = LinkedHashMap<Long, ExercisePoint>()
         for (session in sorted) {
             val entry = session.entries.firstOrNull { it.exerciseId == exerciseId } ?: continue
             val success = isSuccess(entry)
-            val status = recordStatus(entry, bestWeight)
             val volume = entryVolumeKg(entry)
             val e1rm = if (success) estimateOneRepMax(entry.weightKg, entry.targetReps) else null
             val day = startOfDay(session.finishedAt)
@@ -239,7 +226,6 @@ object HistoryStats {
                     e1rmKg = e1rm,
                     volumeKg = volume,
                     success = success,
-                    isPr = status == RecordStatus.NEW_PR,
                     sessionId = session.id,
                 )
             } else {
@@ -249,14 +235,10 @@ object HistoryStats {
                     e1rmKg = e1rm ?: previous.e1rmKg,
                     volumeKg = previous.volumeKg + volume,
                     success = previous.success || success,
-                    isPr = previous.isPr || status == RecordStatus.NEW_PR,
                     sessionId = session.id,
                 )
             }
             merged[day] = point
-            if (success) {
-                bestWeight = max(bestWeight ?: entry.weightKg, entry.weightKg)
-            }
         }
         val cutoff = range.days?.let { addDays(startOfDay(now), -(it - 1)) }
         return merged.values
@@ -264,72 +246,26 @@ object HistoryStats {
             .sortedBy { it.time }
     }
 
-    fun recordStatus(entry: SessionEntry, priorBestKg: Double?): RecordStatus {
-        if (!isSuccess(entry)) return RecordStatus.NONE
-        if (priorBestKg == null) return RecordStatus.FIRST_RECORD
-        return if (entry.weightKg > priorBestKg) RecordStatus.NEW_PR else RecordStatus.NONE
-    }
-
-    fun entryRecordStatus(
-        entry: SessionEntry,
-        session: WorkoutSession,
-        history: List<WorkoutSession>,
-    ): RecordStatus {
-        val prior = history.filter { it.id != session.id && it.finishedAt <= session.finishedAt }
-        var best: Double? = null
-        for (other in prior.sortedBy { it.finishedAt }) {
-            other.entries.filter { it.exerciseId == entry.exerciseId }.forEach { candidate ->
-                if (isSuccess(candidate)) {
-                    best = max(best ?: candidate.weightKg, candidate.weightKg)
-                }
-            }
-        }
-        return recordStatus(entry, best)
-    }
-
     fun exerciseHistory(
         data: AppData,
         exerciseId: String,
-    ): List<ExerciseHistoryItem> {
-        var best: Double? = null
-        val items = mutableListOf<ExerciseHistoryItem>()
-        for (session in data.history.sortedBy { it.finishedAt }) {
-            val entry = session.entries.firstOrNull { it.exerciseId == exerciseId } ?: continue
-            val status = recordStatus(entry, best)
-            items += ExerciseHistoryItem(
+    ): List<ExerciseHistoryItem> = data.history
+        .sortedBy { it.finishedAt }
+        .mapNotNull { session ->
+            val entry = session.entries.firstOrNull { it.exerciseId == exerciseId } ?: return@mapNotNull null
+            ExerciseHistoryItem(
                 sessionId = session.id,
                 finishedAt = session.finishedAt,
                 dayTitle = session.dayTitle,
                 entry = entry,
-                status = status,
             )
-            if (isSuccess(entry)) {
-                best = max(best ?: entry.weightKg, entry.weightKg)
-            }
         }
-        return items.asReversed()
-    }
+        .asReversed()
 
     fun weeklyReport(data: AppData, now: Long): WeeklyReport {
         val thisStart = startOfWeek(now)
         val thisEnd = addDays(thisStart, 7)
         val lastStart = addDays(thisStart, -7)
-        var best = mutableMapOf<String, Double>()
-        var thisPrs = 0
-        var lastPrs = 0
-        for (session in data.history.sortedBy { it.finishedAt }) {
-            val inThisWeek = session.finishedAt >= thisStart && session.finishedAt < thisEnd
-            val inLastWeek = session.finishedAt >= lastStart && session.finishedAt < thisStart
-            for (entry in session.entries) {
-                if (!isSuccess(entry)) continue
-                val prior = best[entry.exerciseId]
-                if (prior != null && entry.weightKg > prior) {
-                    if (inThisWeek) thisPrs += 1
-                    if (inLastWeek) lastPrs += 1
-                }
-                best[entry.exerciseId] = max(prior ?: entry.weightKg, entry.weightKg)
-            }
-        }
         val thisSessions = data.history.filter { it.finishedAt >= thisStart && it.finishedAt < thisEnd }
         val lastSessions = data.history.filter { it.finishedAt >= lastStart && it.finishedAt < thisStart }
         return WeeklyReport(
@@ -337,30 +273,13 @@ object HistoryStats {
             lastWeekSessions = lastSessions.size,
             thisWeekVolumeKg = thisSessions.sumOf { session -> session.entries.sumOf { entryVolumeKg(it) } },
             lastWeekVolumeKg = lastSessions.sumOf { session -> session.entries.sumOf { entryVolumeKg(it) } },
-            thisWeekPrCount = thisPrs,
-            lastWeekPrCount = lastPrs,
             hasLastWeek = lastSessions.isNotEmpty(),
         )
-    }
-
-    fun totalPrCount(data: AppData): Int {
-        var count = 0
-        val best = mutableMapOf<String, Double>()
-        for (session in data.history.sortedBy { it.finishedAt }) {
-            for (entry in session.entries) {
-                if (!isSuccess(entry)) continue
-                val prior = best[entry.exerciseId]
-                if (prior != null && entry.weightKg > prior) count += 1
-                best[entry.exerciseId] = max(prior ?: entry.weightKg, entry.weightKg)
-            }
-        }
-        return count
     }
 
     fun achievements(data: AppData, now: Long): List<Achievement> {
         val sessions = data.history.size
         val streak = weeklyStreak(data, now)
-        val prs = totalPrCount(data)
         val volume = data.history.sumOf { session -> session.entries.sumOf { entryVolumeKg(it) } }
         val goalReached = data.goalWeightsKg.any { (id, target) ->
             target > 0.0 && currentWeightKg(data, id) >= target
@@ -373,8 +292,6 @@ object HistoryStats {
             achievement("sessions_100", "history.badge_sessions_100_title", "history.badge_sessions_100_desc", sessions, 100),
             achievement("streak_4", "history.badge_streak_4_title", "history.badge_streak_4_desc", streak, 4),
             achievement("streak_12", "history.badge_streak_12_title", "history.badge_streak_12_desc", streak, 12),
-            achievement("pr_first", "history.badge_pr_first_title", "history.badge_pr_first_desc", prs, 1),
-            achievement("pr_10", "history.badge_pr_10_title", "history.badge_pr_10_desc", prs, 10),
             achievement("volume_1t", "history.badge_volume_1t_title", "history.badge_volume_1t_desc", if (volume >= 1_000.0) 1 else 0, 1),
             achievement("volume_10t", "history.badge_volume_10t_title", "history.badge_volume_10t_desc", if (volume >= 10_000.0) 1 else 0, 1),
             achievement("goal_reached", "history.badge_goal_title", "history.badge_goal_desc", if (goalReached) 1 else 0, 1),

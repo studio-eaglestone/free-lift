@@ -18,7 +18,6 @@ import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
-import com.studioeaglestone.freelift.core.RecordStatus
 import com.studioeaglestone.freelift.core.RestTimerRules
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.TemplateError
@@ -66,8 +65,6 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     var lastFinishedSession: WorkoutSession? by mutableStateOf(null)
         private set
     var newlyUnlockedAchievements: List<Achievement> by mutableStateOf(emptyList())
-        private set
-    var summaryPrExerciseIds: Set<String> by mutableStateOf(emptySet())
         private set
 
     private var restJob: Job? = null
@@ -196,7 +193,6 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         stopRestTimer()
         lastFinishedSession = null
         newlyUnlockedAchievements = emptyList()
-        summaryPrExerciseIds = emptySet()
         settingsStore.clear()
         settings = UserSettings()
         update(AppData())
@@ -241,14 +237,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         if (finished == data) return
         stopRestTimer()
         update(finished)
-        val session = finished.history.first()
-        lastFinishedSession = session
-        summaryPrExerciseIds = session.entries
-            .filter { entry ->
-                HistoryStats.entryRecordStatus(entry, session, finished.history) == RecordStatus.NEW_PR
-            }
-            .map { it.exerciseId }
-            .toSet()
+        lastFinishedSession = finished.history.first()
         newlyUnlockedAchievements = HistoryStats.achievements(finished, finishedAt)
             .filter { it.unlocked && it.id !in finished.seenAchievements }
         syncReminder()
@@ -261,7 +250,6 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             update(data.copy(seenAchievements = data.seenAchievements + unlockedIds))
         }
         newlyUnlockedAchievements = emptyList()
-        summaryPrExerciseIds = emptySet()
     }
 
     fun setGoalWeightKg(exerciseId: String, targetKg: Double?) {
@@ -325,7 +313,6 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         stopRestTimer()
         lastFinishedSession = null
         newlyUnlockedAchievements = emptyList()
-        summaryPrExerciseIds = emptySet()
         update(normalizeActiveProgram(CycleMath.ensureCycle(decoded, now())))
         syncReminder()
         return true

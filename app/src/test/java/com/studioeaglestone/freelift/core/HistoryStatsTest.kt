@@ -117,14 +117,11 @@ class HistoryStatsTest {
         val points = HistoryStats.points(data, "squat", ChartRange.ALL, at(2026, Calendar.DECEMBER, 19, 12))
 
         assertEquals(3, points.size)
-        assertTrue(points[0].isPr)
         assertEquals(22.5, points[0].weightKg, 0.001)
         assertEquals(22.5 * (1 + 5.0 / 30.0), points[0].e1rmKg!!, 0.001)
         assertEquals((20.0 + 22.5) * 25, points[0].volumeKg, 0.001)
-        assertFalse(points[1].isPr)
         assertEquals(22.5, points[1].weightKg, 0.001)
         assertTrue(points[1].success)
-        assertFalse(points[2].isPr)
         assertFalse(points[2].success)
         assertNull(points[2].e1rmKg)
         val failedDay = HistoryStats.points(
@@ -137,7 +134,6 @@ class HistoryStatsTest {
         ).single()
         assertFalse(failedDay.success)
         assertNull(failedDay.e1rmKg)
-        assertFalse(failedDay.isPr)
     }
 
     @Test
@@ -156,42 +152,7 @@ class HistoryStatsTest {
     }
 
     @Test
-    fun `record status distinguishes first record pr same weight and failure`() {
-        val first = entry(20.0, 5, 5, failed = false)
-        val next = entry(22.5, 5, 5, failed = false)
-        val same = entry(22.5, 5, 5, failed = false)
-        val failed = entry(25.0, 5, 5, failed = true)
-
-        assertEquals(RecordStatus.FIRST_RECORD, HistoryStats.recordStatus(first, null))
-        assertEquals(RecordStatus.NEW_PR, HistoryStats.recordStatus(next, 20.0))
-        assertEquals(RecordStatus.NONE, HistoryStats.recordStatus(same, 22.5))
-        assertEquals(RecordStatus.NONE, HistoryStats.recordStatus(failed, 20.0))
-    }
-
-    @Test
-    fun `entry record status only compares earlier sessions`() {
-        val earlier = session(at(2026, Calendar.DECEMBER, 1, 10), 20.0, 5, 5)
-        val current = session(at(2026, Calendar.DECEMBER, 8, 10), 22.5, 5, 5)
-        val later = session(at(2026, Calendar.DECEMBER, 15, 10), 30.0, 5, 5)
-        val history = listOf(later, current, earlier)
-
-        val currentEntry = current.entries.first()
-        assertEquals(
-            RecordStatus.NEW_PR,
-            HistoryStats.entryRecordStatus(currentEntry, current, history),
-        )
-        assertEquals(
-            RecordStatus.FIRST_RECORD,
-            HistoryStats.entryRecordStatus(earlier.entries.first(), earlier, history),
-        )
-        assertEquals(
-            RecordStatus.NEW_PR,
-            HistoryStats.entryRecordStatus(later.entries.first(), later, history),
-        )
-    }
-
-    @Test
-    fun `exercise history returns latest first with status`() {
+    fun `exercise history returns latest first`() {
         val data = AppData(
             history = listOf(
                 session(at(2026, Calendar.DECEMBER, 15, 10), 25.0, 5, 5),
@@ -204,9 +165,8 @@ class HistoryStatsTest {
 
         assertEquals(3, items.size)
         assertEquals(25.0, items[0].entry.weightKg, 0.001)
-        assertEquals(RecordStatus.NEW_PR, items[0].status)
-        assertEquals(RecordStatus.NEW_PR, items[1].status)
-        assertEquals(RecordStatus.FIRST_RECORD, items[2].status)
+        assertEquals(22.5, items[1].entry.weightKg, 0.001)
+        assertEquals(20.0, items[2].entry.weightKg, 0.001)
     }
 
     @Test
@@ -226,8 +186,6 @@ class HistoryStatsTest {
         assertTrue(report.hasLastWeek)
         assertEquals(1, report.thisWeekSessions)
         assertEquals(2, report.lastWeekSessions)
-        assertEquals(1, report.thisWeekPrCount)
-        assertEquals(1, report.lastWeekPrCount)
         assertEquals(25.0 * 25, report.thisWeekVolumeKg, 0.001)
         assertEquals(22.5 * 25 * 2, report.lastWeekVolumeKg, 0.001)
     }
@@ -247,11 +205,11 @@ class HistoryStatsTest {
         val achievements = HistoryStats.achievements(data, now).associateBy { it.id }
 
         assertTrue(achievements.getValue("first_workout").unlocked)
-        assertTrue(achievements.getValue("pr_first").unlocked)
-        assertFalse(achievements.getValue("pr_10").unlocked)
+        assertFalse(achievements.containsKey("pr_first"))
+        assertFalse(achievements.containsKey("pr_10"))
         assertEquals(2, achievements.getValue("sessions_10").progress)
         assertTrue(achievements.getValue("goal_reached").unlocked)
-        assertTrue(HistoryStats.unlockedAchievementIds(data, now).containsAll(setOf("first_workout", "pr_first", "goal_reached")))
+        assertTrue(HistoryStats.unlockedAchievementIds(data, now).containsAll(setOf("first_workout", "goal_reached")))
     }
 
     @Test
@@ -298,21 +256,6 @@ class HistoryStatsTest {
                 exerciseNameKey = "exercise.squat",
             ),
         ),
-    )
-
-    private fun entry(
-        weightKg: Double,
-        completedSets: Int,
-        targetSets: Int,
-        failed: Boolean,
-    ): SessionEntry = SessionEntry(
-        exerciseId = "squat",
-        weightKg = weightKg,
-        completedSets = completedSets,
-        targetSets = targetSets,
-        targetReps = 5,
-        failed = failed,
-        nextWeightKg = weightKg,
     )
 
     private fun at(year: Int, month: Int, day: Int, hour: Int): Long =
