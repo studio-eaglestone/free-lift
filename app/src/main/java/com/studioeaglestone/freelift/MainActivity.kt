@@ -60,7 +60,6 @@ private enum class AppTab(val labelKey: String, val icon: ImageVector) {
 @Composable
 private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val viewModel: FreeLiftViewModel = viewModel()
-    val packs = remember { languageRepository.packs }
     var locale by rememberSaveable { mutableStateOf(languageRepository.initialLocale()) }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     val strings = remember(locale) { languageRepository.stringsFor(locale) }
@@ -107,12 +106,9 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
         }
     }
 
-    val finishedSession = viewModel.lastFinishedSessionId?.let { id ->
-        viewModel.data.history.firstOrNull { it.id == id }
-    }
-    if (finishedSession != null) {
+    viewModel.lastFinishedSession?.let { session ->
         WorkoutSummaryDialog(
-            session = finishedSession,
+            session = session,
             strings = strings,
             unit = viewModel.settings.unit,
             onDismiss = viewModel::dismissSummary,

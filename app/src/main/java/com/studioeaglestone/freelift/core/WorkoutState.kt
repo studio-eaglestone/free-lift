@@ -42,3 +42,6 @@ data class AppData(
             Exercises.all.associate { it.id to ExerciseProgress(it.defaultWeightKg) }
     }
 }
+
+fun AppData.weightFor(exercise: Exercise): Double =
+    progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg

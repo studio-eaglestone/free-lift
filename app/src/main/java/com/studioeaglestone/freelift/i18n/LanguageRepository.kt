@@ -30,28 +30,24 @@ class LanguageRepository(context: Context) {
         val current = packs[locale]
             ?: packs[AppStrings.FALLBACK_LOCALE]
             ?: packs.values.firstOrNull()
-            ?: LanguagePack(locale, locale, 1, emptyMap())
+            ?: LanguagePack(locale, locale, emptyMap())
         return AppStrings(packs, current)
     }
 
-    private fun loadPacks(): Map<String, LanguagePack> {
-        val assets = appContext.assets
-        val files = assets.list("")
-            ?.filter { it.endsWith(".json") }
-            ?.sorted()
+    private fun loadPacks(): Map<String, LanguagePack> =
+        appContext.assets.list("")
             .orEmpty()
-
-        return files.mapNotNull { fileName ->
-            runCatching {
-                val json = assets.open(fileName)
-                    .bufferedReader(Charsets.UTF_8)
-                    .use { it.readText() }
-                parseLanguagePack(json)
-            }.getOrNull()
-        }
+            .filter { it.endsWith(".json") }
+            .mapNotNull { fileName ->
+                runCatching {
+                    val json = appContext.assets.open(fileName)
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                    parseLanguagePack(json)
+                }.getOrNull()
+            }
             .filter { it.locale.isNotBlank() }
             .associateBy { it.locale }
-    }
 
     private companion object {
         const val PREFS_NAME = "language_prefs"

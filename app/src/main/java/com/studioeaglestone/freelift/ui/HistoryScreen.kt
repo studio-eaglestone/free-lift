@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.text.DateFormat
@@ -67,7 +68,7 @@ fun HistoryScreen(
 private fun SessionCard(
     session: WorkoutSession,
     strings: AppStrings,
-    unit: com.studioeaglestone.freelift.core.WeightUnit,
+    unit: WeightUnit,
 ) {
     val dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
     val totalDisplay = session.entries.sumOf { entry ->
@@ -107,11 +108,7 @@ private fun SessionCard(
                         Text(
                             text = strings.format(
                                 "history.sets_summary",
-                                "sets" to entry.completedSets.toString(),
-                            ) + " · " + strings.format(
-                                "workout.sets_format",
-                                "sets" to entry.targetSets.toString(),
-                                "reps" to entry.targetReps.toString(),
+                                "sets" to "${entry.completedSets}/${entry.targetSets}",
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

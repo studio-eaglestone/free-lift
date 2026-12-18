@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +27,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,12 +38,13 @@ import com.studioeaglestone.freelift.core.ActiveWorkout
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PlateCalculator
-import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.SessionEntry
+import com.studioeaglestone.freelift.core.StrongLifts5x5
 import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
 
@@ -59,7 +58,7 @@ fun WorkoutScreen(
     val unit = viewModel.settings.unit
     val active = data.activeWorkout
     val day = active?.programDay ?: data.nextDay
-    val exercises = viewModel.exercises.exercisesFor(day)
+    val exercises = StrongLifts5x5.exercisesFor(day)
 
     var warmupExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -97,7 +96,7 @@ fun WorkoutScreen(
                 exercises.forEach { exercise ->
                     PreviewExerciseCard(
                         exercise = exercise,
-                        weightKg = data.progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg,
+                        weightKg = data.weightFor(exercise),
                         unit = unit,
                         strings = strings,
                     )
@@ -119,7 +118,7 @@ fun WorkoutScreen(
                     ExerciseCard(
                         exercise = exercise,
                         activeWorkout = active,
-                        weightKg = data.progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg,
+                        weightKg = data.weightFor(exercise),
                         isCurrent = exercise.id == currentExercise?.id,
                         unit = unit,
                         strings = strings,
@@ -164,12 +163,12 @@ fun WorkoutScreen(
         }
     }
 
-    warmupExerciseId?.let { exerciseId ->
-        val exercise = Exercises.byId(exerciseId)
-        val weightKg = data.progress[exerciseId]?.weightKg ?: exercise?.defaultWeightKg ?: 0.0
+    warmupExerciseId?.let { id ->
+        val exercise = Exercises.byId(id) ?: return@let
+        val weightKg = data.weightFor(exercise)
         AlertDialog(
             onDismissRequest = { warmupExerciseId = null },
-            title = { Text("${strings["workout.warmup_calculator"]} · ${exercise?.let { strings[it.nameKey] }.orEmpty()}") },
+            title = { Text("${strings["workout.warmup_calculator"]} · ${strings[exercise.nameKey]}") },
             text = {
                 val warmups = WarmupCalculator.calculate(weightKg, unit)
                 if (warmups.isEmpty()) {
@@ -190,12 +189,12 @@ fun WorkoutScreen(
         )
     }
 
-    plateExerciseId?.let { exerciseId ->
-        val exercise = Exercises.byId(exerciseId)
-        val weightKg = data.progress[exerciseId]?.weightKg ?: exercise?.defaultWeightKg ?: 0.0
+    plateExerciseId?.let { id ->
+        val exercise = Exercises.byId(id) ?: return@let
+        val weightKg = data.weightFor(exercise)
         AlertDialog(
             onDismissRequest = { plateExerciseId = null },
-            title = { Text("${strings["workout.plate_calculator"]} · ${exercise?.let { strings[it.nameKey] }.orEmpty()}") },
+            title = { Text("${strings["workout.plate_calculator"]} · ${strings[exercise.nameKey]}") },
             text = {
                 val result = PlateCalculator.calculate(weightKg, unit)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -283,11 +282,7 @@ private fun PreviewExerciseCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = strings.format(
-                        "workout.sets_format",
-                        "sets" to exercise.sets.toString(),
-                        "reps" to exercise.reps.toString(),
-                    ),
+                    text = setsLabel(exercise, strings),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -343,11 +338,7 @@ private fun ExerciseCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = strings.format(
-                            "workout.sets_format",
-                            "sets" to exercise.sets.toString(),
-                            "reps" to exercise.reps.toString(),
-                        ),
+                        text = setsLabel(exercise, strings),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -380,11 +371,7 @@ private fun ExerciseCard(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalSquareButton(
-                    label = "−",
-                    enabled = isCurrent,
-                    onClick = { onAdjustWeight(-1) },
-                )
+                SquareButton(label = "−", enabled = isCurrent, onClick = { onAdjustWeight(-1) })
                 Text(
                     text = WeightMath.format(weightKg, unit),
                     style = MaterialTheme.typography.headlineSmall,
@@ -392,11 +379,7 @@ private fun ExerciseCard(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                FilledTonalSquareButton(
-                    label = "+",
-                    enabled = isCurrent,
-                    onClick = { onAdjustWeight(1) },
-                )
+                SquareButton(label = "+", enabled = isCurrent, onClick = { onAdjustWeight(1) })
             }
 
             if (failed) {
@@ -418,13 +401,11 @@ private fun ExerciseCard(
                         Text(strings["workout.complete_set"])
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onToggleFailed,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
-                    }
+                OutlinedButton(
+                    onClick = onToggleFailed,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -446,27 +427,35 @@ private fun ExerciseCard(
 }
 
 @Composable
+private fun setsLabel(exercise: Exercise, strings: AppStrings): String =
+    strings.format(
+        "workout.sets_format",
+        "sets" to exercise.sets.toString(),
+        "reps" to exercise.reps.toString(),
+    )
+
+@Composable
 private fun SetCircle(
     index: Int,
     done: Boolean,
     current: Boolean,
     onClick: () -> Unit,
 ) {
-    val borderColor = when {
-        done || current -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant
-    }
+    val accent = MaterialTheme.colorScheme.primary
     Surface(
         onClick = onClick,
         enabled = current,
         shape = CircleShape,
-        color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        color = if (done) accent else MaterialTheme.colorScheme.surface,
         contentColor = when {
             done -> MaterialTheme.colorScheme.onPrimary
-            current -> MaterialTheme.colorScheme.primary
+            current -> accent
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
-        border = BorderStroke(2.dp, borderColor),
+        border = BorderStroke(
+            width = 2.dp,
+            color = if (done || current) accent else MaterialTheme.colorScheme.outlineVariant,
+        ),
         modifier = Modifier.size(40.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -480,7 +469,7 @@ private fun SetCircle(
 }
 
 @Composable
-private fun FilledTonalSquareButton(
+private fun SquareButton(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,

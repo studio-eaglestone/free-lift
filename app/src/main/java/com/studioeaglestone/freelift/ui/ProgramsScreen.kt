@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.StrongLifts5x5
 import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
 
 @Composable
@@ -28,8 +29,8 @@ fun ProgramsScreen(
     strings: AppStrings,
     modifier: Modifier = Modifier,
 ) {
+    val data = viewModel.data
     val unit = viewModel.settings.unit
-    val progress = viewModel.data.progress
 
     Column(
         modifier = modifier
@@ -98,10 +99,7 @@ fun ProgramsScreen(
                                 )
                             }
                             Text(
-                                text = WeightMath.format(
-                                    progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg,
-                                    unit,
-                                ),
+                                text = WeightMath.format(data.weightFor(exercise), unit),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )

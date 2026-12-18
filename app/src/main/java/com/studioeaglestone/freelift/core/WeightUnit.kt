@@ -17,10 +17,12 @@ enum class WeightUnit(val code: String) {
 object WeightMath {
     private const val KG_PER_LB = 0.45359237
     private const val KG_STEP = 2.5
+    private const val KG_BAR = 20.0
     private const val LB_STEP = 5.0
+    private const val LB_BAR = 45.0
 
     fun barKg(unit: WeightUnit): Double =
-        if (unit == WeightUnit.KG) 20.0 else LB_STEP_REFERENCE * KG_PER_LB
+        if (unit == WeightUnit.KG) KG_BAR else LB_BAR * KG_PER_LB
 
     fun incrementKg(unit: WeightUnit): Double =
         if (unit == WeightUnit.KG) KG_STEP else LB_STEP * KG_PER_LB
@@ -50,6 +52,4 @@ object WeightMath {
     }
 
     fun format(kg: Double, unit: WeightUnit): String = "${formatValue(kg, unit)} ${unit.code}"
-
-    private const val LB_STEP_REFERENCE = 45.0
 }

@@ -6,131 +6,126 @@ import org.json.JSONObject
 /** Encodes and decodes workout data for storage and JSON backups. */
 object AppDataCodec {
 
-    fun encode(data: AppData): String {
-        val root = JSONObject()
-        root.put("nextDay", data.nextDay.code)
+    fun encode(data: AppData): String = JSONObject().apply {
+        put("nextDay", data.nextDay.code)
 
-        val progressObj = JSONObject()
-        for ((id, progress) in data.progress) {
-            progressObj.put(
-                id,
-                JSONObject()
-                    .put("weightKg", progress.weightKg)
-                    .put("consecutiveFailures", progress.consecutiveFailures),
-            )
-        }
-        root.put("progress", progressObj)
+        put("progress", JSONObject().apply {
+            for ((id, progress) in data.progress) {
+                put(
+                    id,
+                    JSONObject()
+                        .put("weightKg", progress.weightKg)
+                        .put("consecutiveFailures", progress.consecutiveFailures),
+                )
+            }
+        })
 
         data.activeWorkout?.let { active ->
-            val completed = JSONObject()
-            for ((id, sets) in active.completedSets) completed.put(id, sets)
-            root.put(
+            put(
                 "activeWorkout",
                 JSONObject()
                     .put("programDay", active.programDay.code)
                     .put("startedAt", active.startedAt)
-                    .put("completedSets", completed)
+                    .put("completedSets", JSONObject().apply {
+                        for ((id, sets) in active.completedSets) put(id, sets)
+                    })
                     .put("failedExercises", JSONArray(active.failedExercises.toList())),
             )
         }
 
-        val historyArray = JSONArray()
-        for (session in data.history) {
-            val entriesArray = JSONArray()
-            for (entry in session.entries) {
-                entriesArray.put(
+        put("history", JSONArray().apply {
+            for (session in data.history) {
+                put(
                     JSONObject()
-                        .put("exerciseId", entry.exerciseId)
-                        .put("weightKg", entry.weightKg)
-                        .put("completedSets", entry.completedSets)
-                        .put("targetSets", entry.targetSets)
-                        .put("targetReps", entry.targetReps)
-                        .put("failed", entry.failed)
-                        .put("nextWeightKg", entry.nextWeightKg)
-                        .put("deloaded", entry.deloaded),
+                        .put("id", session.id)
+                        .put("programDay", session.programDay.code)
+                        .put("startedAt", session.startedAt)
+                        .put("finishedAt", session.finishedAt)
+                        .put("entries", JSONArray().apply {
+                            for (entry in session.entries) {
+                                put(
+                                    JSONObject()
+                                        .put("exerciseId", entry.exerciseId)
+                                        .put("weightKg", entry.weightKg)
+                                        .put("completedSets", entry.completedSets)
+                                        .put("targetSets", entry.targetSets)
+                                        .put("targetReps", entry.targetReps)
+                                        .put("failed", entry.failed)
+                                        .put("nextWeightKg", entry.nextWeightKg)
+                                        .put("deloaded", entry.deloaded),
+                                )
+                            }
+                        }),
                 )
             }
-            historyArray.put(
-                JSONObject()
-                    .put("id", session.id)
-                    .put("programDay", session.programDay.code)
-                    .put("startedAt", session.startedAt)
-                    .put("finishedAt", session.finishedAt)
-                    .put("entries", entriesArray),
-            )
-        }
-        root.put("history", historyArray)
-
-        return root.toString()
-    }
+        })
+    }.toString()
 
     fun decode(json: String): AppData {
         val root = JSONObject(json)
 
-        val progress = mutableMapOf<String, ExerciseProgress>()
-        root.optJSONObject("progress")?.let { progressObj ->
-            for (id in progressObj.keys()) {
-                val obj = progressObj.optJSONObject(id) ?: continue
-                progress[id] = ExerciseProgress(
-                    weightKg = obj.optDouble("weightKg", 0.0),
-                    consecutiveFailures = obj.optInt("consecutiveFailures", 0),
-                )
-            }
-        }
-
-        val nextDay = ProgramDay.fromCode(root.optString("nextDay"))
-        val base = AppData(
-            nextDay = nextDay,
-            progress = progress.ifEmpty { AppData.defaultProgress() },
-        )
-
-        val active = root.optJSONObject("activeWorkout")?.let { obj ->
-            val completed = mutableMapOf<String, Int>()
-            obj.optJSONObject("completedSets")?.let { setsObj ->
-                for (key in setsObj.keys()) completed[key] = setsObj.optInt(key, 0)
-            }
-            val failed = mutableSetOf<String>()
-            obj.optJSONArray("failedExercises")?.let { array ->
-                for (index in 0 until array.length()) failed += array.optString(index)
-            }
-            ActiveWorkout(
-                programDay = ProgramDay.fromCode(obj.optString("programDay")),
-                startedAt = obj.optLong("startedAt", 0L),
-                completedSets = completed,
-                failedExercises = failed,
+        val progress = root.optJSONObject("progress").parseObjectMap { _, item ->
+            ExerciseProgress(
+                weightKg = item.optDouble("weightKg", 0.0),
+                consecutiveFailures = item.optInt("consecutiveFailures", 0),
             )
         }
 
-        val history = mutableListOf<WorkoutSession>()
-        root.optJSONArray("history")?.let { array ->
-            for (index in 0 until array.length()) {
-                val sessionObj = array.optJSONObject(index) ?: continue
-                val entries = mutableListOf<SessionEntry>()
-                sessionObj.optJSONArray("entries")?.let { entriesArray ->
-                    for (entryIndex in 0 until entriesArray.length()) {
-                        val entry = entriesArray.optJSONObject(entryIndex) ?: continue
-                        entries += SessionEntry(
-                            exerciseId = entry.optString("exerciseId"),
-                            weightKg = entry.optDouble("weightKg", 0.0),
-                            completedSets = entry.optInt("completedSets", 0),
-                            targetSets = entry.optInt("targetSets", 0),
-                            targetReps = entry.optInt("targetReps", 0),
-                            failed = entry.optBoolean("failed", false),
-                            nextWeightKg = entry.optDouble("nextWeightKg", 0.0),
-                            deloaded = entry.optBoolean("deloaded", false),
-                        )
-                    }
-                }
-                history += WorkoutSession(
-                    id = sessionObj.optLong("id", 0L),
-                    programDay = ProgramDay.fromCode(sessionObj.optString("programDay")),
-                    startedAt = sessionObj.optLong("startedAt", 0L),
-                    finishedAt = sessionObj.optLong("finishedAt", 0L),
-                    entries = entries,
-                )
-            }
+        val active = root.optJSONObject("activeWorkout")?.let { obj ->
+            ActiveWorkout(
+                programDay = ProgramDay.fromCode(obj.optString("programDay")),
+                startedAt = obj.optLong("startedAt", 0L),
+                completedSets = obj.optJSONObject("completedSets").parseIntMap(),
+                failedExercises = obj.optJSONArray("failedExercises").toStringSet(),
+            )
         }
 
-        return base.copy(activeWorkout = active, history = history)
+        val history = root.optJSONArray("history").orEmptyObjects().map { session ->
+            WorkoutSession(
+                id = session.optLong("id", 0L),
+                programDay = ProgramDay.fromCode(session.optString("programDay")),
+                startedAt = session.optLong("startedAt", 0L),
+                finishedAt = session.optLong("finishedAt", 0L),
+                entries = session.optJSONArray("entries").orEmptyObjects().map { entry ->
+                    SessionEntry(
+                        exerciseId = entry.optString("exerciseId"),
+                        weightKg = entry.optDouble("weightKg", 0.0),
+                        completedSets = entry.optInt("completedSets", 0),
+                        targetSets = entry.optInt("targetSets", 0),
+                        targetReps = entry.optInt("targetReps", 0),
+                        failed = entry.optBoolean("failed", false),
+                        nextWeightKg = entry.optDouble("nextWeightKg", 0.0),
+                        deloaded = entry.optBoolean("deloaded", false),
+                    )
+                },
+            )
+        }
+
+        return AppData(
+            nextDay = ProgramDay.fromCode(root.optString("nextDay")),
+            progress = progress.ifEmpty { AppData.defaultProgress() },
+            activeWorkout = active,
+            history = history,
+        )
     }
+}
+
+private fun <T> JSONObject?.parseObjectMap(transform: (String, JSONObject) -> T): Map<String, T> {
+    if (this == null) return emptyMap()
+    return keys().asSequence().mapNotNull { key ->
+        optJSONObject(key)?.let { key to transform(key, it) }
+    }.toMap()
+}
+
+private fun JSONObject?.parseIntMap(): Map<String, Int> {
+    if (this == null) return emptyMap()
+    return keys().asSequence().associateWith { key -> optInt(key, 0) }
+}
+
+private fun JSONArray?.orEmptyObjects(): List<JSONObject> =
+    if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+
+private fun JSONArray?.toStringSet(): Set<String> {
+    if (this == null) return emptySet()
+    return (0 until length()).map { optString(it) }.filterTo(mutableSetOf()) { it.isNotEmpty() }
 }

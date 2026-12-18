@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 import com.studioeaglestone.freelift.i18n.LanguageRepository
@@ -123,7 +124,7 @@ fun SettingsScreen(
 
         SectionHeader(title = strings["settings.weights"], description = strings["settings.weights_description"])
         Exercises.all.forEach { exercise ->
-            val weightKg = viewModel.data.progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg
+            val weightKg = viewModel.data.weightFor(exercise)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

@@ -15,9 +15,7 @@ class WorkoutEngine(private val program: WorkoutProgram = StrongLifts5x5) {
     fun completeSet(data: AppData, exerciseId: String, now: Long): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated
-        val exercise = Exercises.byId(exerciseId) ?: return updated
-        if (exercise !in exercisesFor(active.programDay)) return updated
-
+        val exercise = currentExercise(active, exerciseId) ?: return updated
         val done = active.completedSets[exerciseId] ?: 0
         if (done >= exercise.sets) return updated
 
@@ -28,8 +26,7 @@ class WorkoutEngine(private val program: WorkoutProgram = StrongLifts5x5) {
     fun toggleFailed(data: AppData, exerciseId: String, now: Long): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated
-        val exercise = Exercises.byId(exerciseId) ?: return updated
-        if (exercise !in exercisesFor(active.programDay)) return updated
+        currentExercise(active, exerciseId) ?: return updated
 
         val newFailed = if (exerciseId in active.failedExercises) {
             active.failedExercises - exerciseId
@@ -41,46 +38,23 @@ class WorkoutEngine(private val program: WorkoutProgram = StrongLifts5x5) {
 
     fun adjustWeight(data: AppData, exerciseId: String, deltaKg: Double, unit: WeightUnit): AppData {
         val exercise = Exercises.byId(exerciseId) ?: return data
-        val current = data.progress[exerciseId]?.weightKg ?: exercise.defaultWeightKg
         val minimum = WeightMath.barKg(unit)
-        val next = WeightMath.roundToIncrement(max(minimum, current + deltaKg), unit)
+        val next = WeightMath.roundToIncrement(max(minimum, data.weightFor(exercise) + deltaKg), unit)
         val progress = data.progress + (exerciseId to ExerciseProgress(next, 0))
         return data.copy(progress = progress)
     }
 
     fun finishWorkout(data: AppData, now: Long, unit: WeightUnit): AppData {
         val active = data.activeWorkout ?: return data
-        val exercises = exercisesFor(active.programDay)
         val progress = data.progress.toMutableMap()
 
-        val entries = exercises.map { exercise ->
+        val entries = exercisesFor(active.programDay).map { exercise ->
             val current = progress[exercise.id] ?: ExerciseProgress(exercise.defaultWeightKg)
             val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
             val failed = exercise.id in active.failedExercises || completed < exercise.sets
+            val (next, deloaded) = advance(current, failed, unit)
+            progress[exercise.id] = next
 
-            var nextWeight = current.weightKg
-            var failures = current.consecutiveFailures
-            var deloaded = false
-
-            if (failed) {
-                failures += 1
-                if (failures >= MAX_CONSECUTIVE_FAILURES) {
-                    nextWeight = WeightMath.roundToIncrement(
-                        max(WeightMath.barKg(unit), current.weightKg * DELOAD_FACTOR),
-                        unit,
-                    )
-                    failures = 0
-                    deloaded = true
-                }
-            } else {
-                nextWeight = WeightMath.roundToIncrement(
-                    current.weightKg + WeightMath.incrementKg(unit),
-                    unit,
-                )
-                failures = 0
-            }
-
-            progress[exercise.id] = ExerciseProgress(nextWeight, failures)
             SessionEntry(
                 exerciseId = exercise.id,
                 weightKg = current.weightKg,
@@ -88,7 +62,7 @@ class WorkoutEngine(private val program: WorkoutProgram = StrongLifts5x5) {
                 targetSets = exercise.sets,
                 targetReps = exercise.reps,
                 failed = failed,
-                nextWeightKg = nextWeight,
+                nextWeightKg = next.weightKg,
                 deloaded = deloaded,
             )
         }
@@ -107,6 +81,31 @@ class WorkoutEngine(private val program: WorkoutProgram = StrongLifts5x5) {
             activeWorkout = null,
             history = listOf(session) + data.history,
         )
+    }
+
+    private fun currentExercise(active: ActiveWorkout, exerciseId: String): Exercise? =
+        Exercises.byId(exerciseId)?.takeIf { it in exercisesFor(active.programDay) }
+
+    private fun advance(
+        current: ExerciseProgress,
+        failed: Boolean,
+        unit: WeightUnit,
+    ): Pair<ExerciseProgress, Boolean> {
+        if (!failed) {
+            val next = WeightMath.roundToIncrement(current.weightKg + WeightMath.incrementKg(unit), unit)
+            return ExerciseProgress(next) to false
+        }
+
+        val failures = current.consecutiveFailures + 1
+        if (failures < MAX_CONSECUTIVE_FAILURES) {
+            return ExerciseProgress(current.weightKg, failures) to false
+        }
+
+        val next = WeightMath.roundToIncrement(
+            max(WeightMath.barKg(unit), current.weightKg * DELOAD_FACTOR),
+            unit,
+        )
+        return ExerciseProgress(next) to true
     }
 
     companion object {

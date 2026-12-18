@@ -14,8 +14,7 @@ data class UserSettings(
 }
 
 class SettingsStore(context: Context) {
-    private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun load(): UserSettings = UserSettings(
         unit = WeightUnit.fromCode(prefs.getString(KEY_UNIT, null)),

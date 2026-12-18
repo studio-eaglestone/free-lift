@@ -1,28 +1,18 @@
 {
   "locale": "en",
   "name": "English",
-  "version": 2,
   "strings": {
     "app_name": "FreeLift",
     "common": {
-      "ok": "OK",
       "cancel": "Cancel",
-      "save": "Save",
-      "delete": "Delete",
       "close": "Close",
-      "done": "Done",
-      "next": "Next",
-      "back": "Back",
-      "skip": "Skip"
+      "done": "Done"
     },
     "nav": {
       "workout": "Workout",
       "history": "History",
       "programs": "Programs",
       "settings": "Settings"
-    },
-    "home": {
-      "tagline": "A free, ad-free strength training log."
     },
     "exercise": {
       "squat": "Squat",
@@ -35,11 +25,9 @@
       "stronglifts_5x5": "StrongLifts 5×5",
       "description": "Three workouts a week, alternating workout A and B.",
       "day_a": "Workout A",
-      "day_b": "Workout B",
-      "exercises": "Exercises"
+      "day_b": "Workout B"
     },
     "settings": {
-      "title": "Settings",
       "language": "Language",
       "language_description": "Choose the language for the app.",
       "units": "Weight unit",
@@ -57,22 +45,16 @@
       "export_success": "Backup saved.",
       "export_failed": "Could not save the backup.",
       "import_success": "Backup loaded.",
-      "import_failed": "Could not read the backup file.",
-      "language_change_restart": "The screen reloads after you change the language."
+      "import_failed": "Could not read the backup file."
     },
     "workout": {
-      "title": "Workout",
       "start": "Start workout",
       "finish": "Finish workout",
-      "set": "Set",
-      "reps": "Reps",
-      "weight": "Weight",
       "today": "Today's workout",
       "in_progress": "Workout in progress",
       "preview": "Today is {day}.",
       "sets_format": "{sets} sets × {reps} reps",
       "set_progress": "{done}/{total} sets",
-      "rest_timer": "Rest timer",
       "rest_skip": "Skip rest",
       "rest_remaining": "Rest remaining",
       "rest_add": "+15s",
@@ -96,31 +78,17 @@
       "summary_increased": "Increased",
       "summary_failed": "Failed",
       "summary_deloaded": "Deload",
-      "next_weight": "Next weight: {weight}",
-      "decrease_weight": "Decrease weight",
-      "increase_weight": "Increase weight"
+      "next_weight": "Next weight: {weight}"
     },
     "programs": {
-      "title": "Programs",
-      "select": "Select program",
-      "builtin": "Built-in programs",
-      "custom": "My programs",
-      "start_weight": "Starting weight",
-      "increment": "Increment"
+      "builtin": "Built-in programs"
     },
     "history": {
-      "title": "History",
       "empty": "No workouts yet.",
       "export_json": "Export JSON",
-      "import_csv": "Import CSV",
       "total_volume": "Total volume",
       "sets_summary": "{sets} sets",
       "day_format": "Workout {day}"
-    },
-    "sync": {
-      "sign_in_google": "Sign in with Google",
-      "sign_out": "Sign out",
-      "last_synced": "Last synced"
     }
   }
 }

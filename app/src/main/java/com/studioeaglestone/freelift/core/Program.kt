@@ -32,7 +32,6 @@ enum class ProgramDay(val code: String) {
 }
 
 data class WorkoutProgram(
-    val id: String,
     val nameKey: String,
     val dayA: List<Exercise>,
     val dayB: List<Exercise>,
@@ -41,7 +40,6 @@ data class WorkoutProgram(
 }
 
 val StrongLifts5x5: WorkoutProgram = WorkoutProgram(
-    id = "stronglifts_5x5",
     nameKey = "program.stronglifts_5x5",
     dayA = listOf(Exercises.Squat, Exercises.BenchPress, Exercises.BarbellRow),
     dayB = listOf(Exercises.Squat, Exercises.OverheadPress, Exercises.Deadlift),

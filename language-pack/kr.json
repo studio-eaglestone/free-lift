@@ -1,28 +1,18 @@
 {
   "locale": "kr",
   "name": "한국어",
-  "version": 2,
   "strings": {
     "app_name": "FreeLift",
     "common": {
-      "ok": "확인",
       "cancel": "취소",
-      "save": "저장",
-      "delete": "삭제",
       "close": "닫기",
-      "done": "완료",
-      "next": "다음",
-      "back": "뒤로",
-      "skip": "건너뛰기"
+      "done": "완료"
     },
     "nav": {
       "workout": "운동",
       "history": "기록",
       "programs": "프로그램",
       "settings": "설정"
-    },
-    "home": {
-      "tagline": "구독·광고·잠금 없는 무료 근력운동 기록 앱."
     },
     "exercise": {
       "squat": "스쿼트",
@@ -35,11 +25,9 @@
       "stronglifts_5x5": "StrongLifts 5×5",
       "description": "주 3회, 운동 A와 B를 번갈아 진행합니다.",
       "day_a": "운동 A",
-      "day_b": "운동 B",
-      "exercises": "운동 구성"
+      "day_b": "운동 B"
     },
     "settings": {
-      "title": "설정",
       "language": "언어",
       "language_description": "앱에서 사용할 언어를 선택합니다.",
       "units": "무게 단위",
@@ -57,22 +45,16 @@
       "export_success": "백업 파일을 저장했습니다.",
       "export_failed": "백업 파일을 저장하지 못했습니다.",
       "import_success": "백업을 불러왔습니다.",
-      "import_failed": "백업 파일을 읽지 못했습니다.",
-      "language_change_restart": "언어를 바꾸면 화면을 다시 불러옵니다."
+      "import_failed": "백업 파일을 읽지 못했습니다."
     },
     "workout": {
-      "title": "운동",
       "start": "운동 시작",
       "finish": "운동 종료",
-      "set": "세트",
-      "reps": "횟수",
-      "weight": "무게",
       "today": "오늘의 운동",
       "in_progress": "운동 진행 중",
       "preview": "오늘은 {day}입니다.",
       "sets_format": "{sets}세트 × {reps}회",
       "set_progress": "{done}/{total} 세트",
-      "rest_timer": "휴식 타이머",
       "rest_skip": "휴식 건너뛰기",
       "rest_remaining": "남은 휴식",
       "rest_add": "+15초",
@@ -96,31 +78,17 @@
       "summary_increased": "증량",
       "summary_failed": "실패",
       "summary_deloaded": "디로드",
-      "next_weight": "다음 무게: {weight}",
-      "decrease_weight": "무게 줄이기",
-      "increase_weight": "무게 늘리기"
+      "next_weight": "다음 무게: {weight}"
     },
     "programs": {
-      "title": "프로그램",
-      "select": "프로그램 선택",
-      "builtin": "기본 프로그램",
-      "custom": "내 프로그램",
-      "start_weight": "시작 무게",
-      "increment": "증량폭"
+      "builtin": "기본 프로그램"
     },
     "history": {
-      "title": "기록",
       "empty": "아직 기록이 없습니다.",
       "export_json": "JSON 내보내기",
-      "import_csv": "CSV 가져오기",
       "total_volume": "총 볼륨",
       "sets_summary": "{sets}세트",
       "day_format": "운동 {day}"
-    },
-    "sync": {
-      "sign_in_google": "Google로 로그인",
-      "sign_out": "로그아웃",
-      "last_synced": "마지막 동기화"
     }
   }
 }

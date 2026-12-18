@@ -11,6 +11,7 @@ import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
+import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.data.AppDataStore
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
@@ -29,27 +30,25 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         private set
     var restRemainingSeconds: Int? by mutableStateOf(null)
         private set
-    var lastFinishedSessionId: Long? by mutableStateOf(null)
+    var lastFinishedSession: WorkoutSession? by mutableStateOf(null)
         private set
-
-    val exercises = engine
 
     private var restJob: Job? = null
 
     fun startWorkout() {
-        update(engine.startWorkout(data, System.currentTimeMillis()))
+        update(engine.startWorkout(data, now()))
     }
 
     fun completeSet(exerciseId: String) {
         val before = data.activeWorkout?.completedSets?.get(exerciseId) ?: 0
-        val updated = engine.completeSet(data, exerciseId, System.currentTimeMillis())
+        val updated = engine.completeSet(data, exerciseId, now())
         val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
         update(updated)
         if (after > before) startRestTimer()
     }
 
     fun toggleFailed(exerciseId: String) {
-        update(engine.toggleFailed(data, exerciseId, System.currentTimeMillis()))
+        update(engine.toggleFailed(data, exerciseId, now()))
     }
 
     fun adjustWeight(exerciseId: String, direction: Int) {
@@ -58,15 +57,15 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun finishWorkout() {
-        val finished = engine.finishWorkout(data, System.currentTimeMillis(), settings.unit)
+        val finished = engine.finishWorkout(data, now(), settings.unit)
         if (finished == data) return
         stopRestTimer()
         update(finished)
-        lastFinishedSessionId = finished.history.firstOrNull()?.id
+        lastFinishedSession = finished.history.first()
     }
 
     fun dismissSummary() {
-        lastFinishedSessionId = null
+        lastFinishedSession = null
     }
 
     fun setUnit(unit: WeightUnit) {
@@ -93,10 +92,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun importJson(json: String): Boolean {
         val decoded = runCatching { AppDataCodec.decode(json) }.getOrNull() ?: return false
         stopRestTimer()
-        lastFinishedSessionId = null
+        lastFinishedSession = null
         update(decoded)
         return true
     }
+
+    private fun now(): Long = System.currentTimeMillis()
 
     private fun update(newData: AppData) {
         data = newData
@@ -107,13 +108,14 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         restJob?.cancel()
         restRemainingSeconds = settings.restSeconds
         restJob = viewModelScope.launch {
-            var remaining = settings.restSeconds
-            while (remaining > 0) {
+            while (true) {
+                val remaining = restRemainingSeconds ?: break
+                if (remaining <= 0) break
                 delay(1_000L)
-                remaining -= 1
-                restRemainingSeconds = remaining
+                restRemainingSeconds = ((restRemainingSeconds ?: 1) - 1).coerceAtLeast(0)
             }
             restRemainingSeconds = null
+            restJob = null
         }
     }
 
