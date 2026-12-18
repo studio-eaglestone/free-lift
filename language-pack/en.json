@@ -1,0 +1,70 @@
+{
+  "locale": "en",
+  "name": "English",
+  "version": 1,
+  "strings": {
+    "app_name": "FreeLift",
+    "common": {
+      "ok": "OK",
+      "cancel": "Cancel",
+      "save": "Save",
+      "delete": "Delete",
+      "close": "Close",
+      "done": "Done",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip"
+    },
+    "nav": {
+      "workout": "Workout",
+      "history": "History",
+      "programs": "Programs",
+      "settings": "Settings"
+    },
+    "home": {
+      "tagline": "A free, ad-free strength training log."
+    },
+    "settings": {
+      "title": "Settings",
+      "language": "Language",
+      "language_description": "Choose the language for the app.",
+      "units": "Weight unit",
+      "units_kg": "kg",
+      "units_lb": "lb",
+      "language_change_restart": "The screen reloads after you change the language."
+    },
+    "workout": {
+      "title": "Workout",
+      "start": "Start workout",
+      "finish": "Finish workout",
+      "set": "Set",
+      "reps": "Reps",
+      "weight": "Weight",
+      "rest_timer": "Rest timer",
+      "rest_skip": "Skip rest",
+      "warmup_calculator": "Warmup calculator",
+      "plate_calculator": "Plate calculator",
+      "complete_set": "Complete set",
+      "failed_set": "Mark as failed"
+    },
+    "programs": {
+      "title": "Programs",
+      "select": "Select program",
+      "builtin": "Built-in programs",
+      "custom": "My programs",
+      "start_weight": "Starting weight",
+      "increment": "Increment"
+    },
+    "history": {
+      "title": "History",
+      "empty": "No workouts yet.",
+      "export_json": "Export JSON",
+      "import_csv": "Import CSV"
+    },
+    "sync": {
+      "sign_in_google": "Sign in with Google",
+      "sign_out": "Sign out",
+      "last_synced": "Last synced"
+    }
+  }
+}
