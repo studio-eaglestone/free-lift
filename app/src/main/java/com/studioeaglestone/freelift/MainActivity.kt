@@ -36,6 +36,7 @@ import com.studioeaglestone.freelift.ui.ProgramsScreen
 import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
 import com.studioeaglestone.freelift.ui.WorkoutSummaryDialog
+import com.studioeaglestone.freelift.ui.cycleSummaryLine
 import com.studioeaglestone.freelift.ui.theme.FreeLiftTheme
 
 class MainActivity : ComponentActivity() {
@@ -134,6 +135,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             session = session,
             strings = strings,
             unit = viewModel.settings.unit,
+            cycleLine = cycleSummaryLine(viewModel.data, strings, System.currentTimeMillis()),
             onDismiss = viewModel::dismissSummary,
         )
     }

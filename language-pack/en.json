@@ -102,6 +102,33 @@
       "sets_summary": "{sets} sets",
       "day_format": "Workout {day}"
     },
+    "week": {
+      "this_week": "This week",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun",
+      "summary_a11y": "{done} of {target} workouts done this week",
+      "day_a11y": "{weekday} {day}",
+      "day_done_a11y": "{weekday} {day}, workout done",
+      "day_today_a11y": "{weekday} {day}, today",
+      "day_in_progress_a11y": "{weekday} {day}, workout in progress"
+    },
+    "cycle": {
+      "block_title": "12-week starter block",
+      "sessions_format": "{done} / {total} workouts",
+      "this_week_format": "This week {done}/{target}",
+      "remaining_format": "{sessions} left · about {days} days",
+      "start_date_format": "Started {date}",
+      "goal_toggle": "Show goal if all sets succeed",
+      "goal_hint": "Maximum goal if every workout succeeds.",
+      "goal_format": "Start {start} → Goal {goal}",
+      "active_summary": "{done}/{total} workouts · {remaining}",
+      "complete": "You finished the 12-week block."
+    },
     "onboarding": {
       "welcome_value": "Free, ad-free\nStrongLifts 5×5 logging.",
       "preview_title": "Today's {day}",
@@ -149,7 +176,11 @@
       "invalid_weight": "Enter a weight of at least the bar weight.",
       "result_tip": "If the first workout feels too easy, add weight next time.",
       "safety_note": "Talk to a doctor before you start if you have pain or a health condition.",
-      "confirm": "Start with these weights"
+      "confirm": "Start with these weights",
+      "cycle_title": "How it works",
+      "cycle_rest": "3 times a week · at least one rest day between workouts",
+      "cycle_two_week": "Week 1  Mon A · Wed B · Fri A\nWeek 2  Mon B · Wed A · Fri B",
+      "cycle_goal": "Alternate A and B. Aim for 12 weeks (36 workouts). Weight goes up when you succeed."
     }
   }
 }

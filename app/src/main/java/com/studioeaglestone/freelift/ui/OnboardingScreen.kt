@@ -370,6 +370,7 @@ fun OnboardingScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        CycleInfoCard(strings = strings)
                     }
                 }
             }

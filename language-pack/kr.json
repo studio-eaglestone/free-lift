@@ -102,6 +102,33 @@
       "sets_summary": "{sets}세트",
       "day_format": "운동 {day}"
     },
+    "week": {
+      "this_week": "이번 주",
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토",
+      "sun": "일",
+      "summary_a11y": "이번 주 {target}회 중 {done}회 완료",
+      "day_a11y": "{day}일 {weekday}",
+      "day_done_a11y": "{day}일 {weekday}, 운동 완료",
+      "day_today_a11y": "{day}일 {weekday}, 오늘",
+      "day_in_progress_a11y": "{day}일 {weekday}, 운동 중"
+    },
+    "cycle": {
+      "block_title": "12주 시작 블록",
+      "sessions_format": "{done} / {total}회",
+      "this_week_format": "이번 주 {done}/{target}회",
+      "remaining_format": "남은 {sessions}회 · 약 {days}일",
+      "start_date_format": "시작 {date}",
+      "goal_toggle": "모두 성공 시 목표 보기",
+      "goal_hint": "모든 운동을 성공하면 도달하는 최대 목표예요.",
+      "goal_format": "시작 {start} → 목표 {goal}",
+      "active_summary": "{done}/{total}회 · {remaining}",
+      "complete": "12주 블록을 마쳤어요."
+    },
     "onboarding": {
       "welcome_value": "무료로, 광고 없이,\nStrongLifts 5×5 기록.",
       "preview_title": "오늘의 {day}",
@@ -149,7 +176,11 @@
       "invalid_weight": "바 무게 이상으로 입력하세요.",
       "result_tip": "첫 운동이 너무 쉬우면 다음 운동에 무게를 올리면 됩니다.",
       "safety_note": "통증이나 질환이 있으면 운동 전에 의사와 상담하세요.",
-      "confirm": "이 무게로 시작"
+      "confirm": "이 무게로 시작",
+      "cycle_title": "이렇게 진행해요",
+      "cycle_rest": "주 3회 · 운동 사이 하루 이상 휴식",
+      "cycle_two_week": "주 1  월 A · 수 B · 금 A\n주 2  월 B · 수 A · 금 B",
+      "cycle_goal": "A와 B를 번갈아 해요. 12주(36회) 목표로 시작하고, 성공하면 무게가 자동으로 올라요."
     }
   }
 }

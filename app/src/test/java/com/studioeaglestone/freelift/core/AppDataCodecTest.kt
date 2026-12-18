@@ -46,6 +46,21 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps program cycle`() {
+        val cycle = ProgramCycle(
+            startedAt = 1_234_000L,
+            startDay = ProgramDay.B,
+            startWeightsKg = mapOf("squat" to 20.0, "bench" to 17.5, "row" to 27.5, "ohp" to 17.5, "deadlift" to 37.5),
+            targetSessions = 36,
+        )
+        val data = AppData(cycle = cycle, onboardingDone = true)
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(cycle, decoded.cycle)
+    }
+
+    @Test
     fun `decoding empty json falls back to defaults`() {
         val decoded = AppDataCodec.decode("{}")
 
@@ -55,6 +70,7 @@ class AppDataCodecTest {
         assertEquals(0, decoded.history.size)
         assertNull(decoded.profile)
         assertEquals(false, decoded.onboardingDone)
+        assertNull(decoded.cycle)
     }
 
     private fun activeWorkout(data: AppData): ActiveWorkout? = data.activeWorkout

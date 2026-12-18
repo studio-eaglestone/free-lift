@@ -8,8 +8,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
+import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -42,11 +44,21 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         val progress = Exercises.all.associate { exercise ->
             exercise.id to ExerciseProgress(weightsKg[exercise.id] ?: exercise.defaultWeightKg)
         }
-        update(data.copy(profile = profile, onboardingDone = true, progress = progress))
+        val startWeights = Exercises.all.associate { exercise ->
+            exercise.id to (weightsKg[exercise.id] ?: exercise.defaultWeightKg)
+        }
+        update(
+            data.copy(
+                profile = profile,
+                onboardingDone = true,
+                progress = progress,
+                cycle = CycleMath.newCycle(now(), startDay = ProgramDay.A, startWeightsKg = startWeights),
+            ),
+        )
     }
 
     fun skipOnboarding() {
-        update(data.copy(onboardingDone = true))
+        update(CycleMath.ensureCycle(data.copy(onboardingDone = true), now()))
     }
 
     fun resetAll() {
@@ -115,17 +127,20 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         val decoded = runCatching { AppDataCodec.decode(json) }.getOrNull() ?: return false
         stopRestTimer()
         lastFinishedSession = null
-        update(decoded)
+        update(CycleMath.ensureCycle(decoded, now()))
         return true
     }
 
     private fun loadData(): AppData {
         val stored = dataStore.load()
-        if (stored.onboardingDone || stored.profile != null) return stored
         val hasRecords = stored.history.isNotEmpty() || stored.activeWorkout != null
-        if (!hasRecords) return stored
-        val migrated = stored.copy(onboardingDone = true)
-        dataStore.save(migrated)
+        val withOnboarding = if (!stored.onboardingDone && stored.profile == null && hasRecords) {
+            stored.copy(onboardingDone = true)
+        } else {
+            stored
+        }
+        val migrated = CycleMath.ensureCycle(withOnboarding, now())
+        if (migrated != stored) dataStore.save(migrated)
         return migrated
     }
 

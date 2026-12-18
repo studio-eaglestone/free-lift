@@ -67,6 +67,7 @@ fun WorkoutScreen(
     val allSetsDone = active != null && exercises.all { exercise ->
         (active.completedSets[exercise.id] ?: 0) >= exercise.sets
     }
+    val now = System.currentTimeMillis()
 
     Box(modifier = modifier) {
         Column(
@@ -77,8 +78,15 @@ fun WorkoutScreen(
                 .padding(bottom = if (viewModel.restRemainingSeconds != null) 88.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (active == null) {
+                WeekStrip(data = data, strings = strings, now = now)
+                CycleCard(data = data, unit = unit, strings = strings, now = now)
+            } else {
+                WeekStrip(data = data, strings = strings, now = now, compact = true)
+            }
+
             Text(
-                text = strings["workout.today"],
+                text = if (active == null) strings["workout.today"] else strings["workout.in_progress"],
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -86,11 +94,18 @@ fun WorkoutScreen(
                 text = if (active == null) {
                     strings.format("workout.preview", "day" to workoutDayLabel(day, strings))
                 } else {
-                    "${strings["workout.in_progress"]} · ${workoutDayLabel(day, strings)}"
+                    workoutDayLabel(day, strings)
                 },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
+            if (active != null) {
+                Text(
+                    text = cycleActiveSummary(data, strings, now),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (active == null) {
                 exercises.forEach { exercise ->
@@ -532,6 +547,7 @@ fun WorkoutSummaryDialog(
     session: WorkoutSession,
     strings: AppStrings,
     unit: WeightUnit,
+    cycleLine: String? = null,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -551,6 +567,14 @@ fun WorkoutSummaryDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (cycleLine != null) {
+                    Text(
+                        text = cycleLine,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
         },
         confirmButton = {

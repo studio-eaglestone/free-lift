@@ -31,6 +31,13 @@ data class WorkoutSession(
     val entries: List<SessionEntry>,
 )
 
+data class ProgramCycle(
+    val startedAt: Long,
+    val startDay: ProgramDay,
+    val startWeightsKg: Map<String, Double>,
+    val targetSessions: Int = CycleMath.TARGET_SESSIONS,
+)
+
 data class AppData(
     val nextDay: ProgramDay = ProgramDay.A,
     val progress: Map<String, ExerciseProgress> = defaultProgress(),
@@ -38,6 +45,7 @@ data class AppData(
     val history: List<WorkoutSession> = emptyList(),
     val profile: UserProfile? = null,
     val onboardingDone: Boolean = false,
+    val cycle: ProgramCycle? = null,
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =

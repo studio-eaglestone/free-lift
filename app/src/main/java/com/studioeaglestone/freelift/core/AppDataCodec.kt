@@ -49,6 +49,19 @@ object AppDataCodec {
             )
         }
 
+        data.cycle?.let { cycle ->
+            put(
+                "cycle",
+                JSONObject()
+                    .put("startedAt", cycle.startedAt)
+                    .put("startDay", cycle.startDay.code)
+                    .put("targetSessions", cycle.targetSessions)
+                    .put("startWeightsKg", JSONObject().apply {
+                        for ((id, weightKg) in cycle.startWeightsKg) put(id, weightKg)
+                    }),
+            )
+        }
+
         put("history", JSONArray().apply {
             for (session in data.history) {
                 put(
@@ -128,6 +141,15 @@ object AppDataCodec {
             )
         }
 
+        val cycle = root.optJSONObject("cycle")?.let { obj ->
+            ProgramCycle(
+                startedAt = obj.optLong("startedAt", 0L),
+                startDay = ProgramDay.fromCode(obj.optString("startDay")),
+                startWeightsKg = obj.optJSONObject("startWeightsKg").parseDoubleMap(),
+                targetSessions = obj.optInt("targetSessions", CycleMath.TARGET_SESSIONS),
+            )
+        }
+
         return AppData(
             nextDay = ProgramDay.fromCode(root.optString("nextDay")),
             progress = progress.ifEmpty { AppData.defaultProgress() },
@@ -135,6 +157,7 @@ object AppDataCodec {
             history = history,
             profile = profile,
             onboardingDone = root.optBoolean("onboardingDone", false),
+            cycle = cycle,
         )
     }
 }
