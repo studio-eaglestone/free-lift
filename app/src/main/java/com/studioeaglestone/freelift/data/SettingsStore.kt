@@ -29,6 +29,10 @@ class SettingsStore(context: Context) {
         prefs.edit().putInt(KEY_REST_SECONDS, seconds).apply()
     }
 
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "settings_prefs"
         const val KEY_UNIT = "unit"

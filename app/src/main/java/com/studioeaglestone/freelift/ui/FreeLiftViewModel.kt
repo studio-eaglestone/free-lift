@@ -49,6 +49,14 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         update(data.copy(onboardingDone = true))
     }
 
+    fun resetAll() {
+        stopRestTimer()
+        lastFinishedSession = null
+        settingsStore.clear()
+        settings = UserSettings()
+        update(AppData())
+    }
+
     fun startWorkout() {
         update(engine.startWorkout(data, now()))
     }

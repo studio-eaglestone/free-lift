@@ -45,7 +45,19 @@
       "export_success": "Backup saved.",
       "export_failed": "Could not save the backup.",
       "import_success": "Backup loaded.",
-      "import_failed": "Could not read the backup file."
+      "import_failed": "Could not read the backup file.",
+      "reset": "Reset app data",
+      "reset_description": "Delete all records, profile, weights and settings, and start the setup wizard again.",
+      "reset_confirm_title": "Reset everything?",
+      "reset_confirm_message": "This deletes all workout records, weights, profile and settings.",
+      "reset_yes": "Yes, continue",
+      "reset_warning_title": "This cannot be undone",
+      "reset_warning_message": "All data will be erased permanently. The setup wizard will start again.",
+      "reset_continue": "I understand, continue",
+      "reset_final_title": "Final confirmation",
+      "reset_final_message": "Wait for the countdown, then tap Reset to erase all data.",
+      "reset_final_button": "Reset",
+      "reset_final_button_countdown": "Reset ({seconds})"
     },
     "workout": {
       "start": "Start workout",

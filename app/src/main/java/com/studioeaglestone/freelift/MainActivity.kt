@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +65,10 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     var locale by rememberSaveable { mutableStateOf(languageRepository.initialLocale()) }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     val strings = remember(locale) { languageRepository.stringsFor(locale) }
+
+    LaunchedEffect(viewModel.data.onboardingDone) {
+        if (viewModel.data.onboardingDone) tab = AppTab.Workout
+    }
 
     if (!viewModel.data.onboardingDone) {
         OnboardingScreen(viewModel = viewModel, strings = strings, modifier = Modifier.fillMaxSize())

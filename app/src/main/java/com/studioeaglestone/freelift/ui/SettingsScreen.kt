@@ -13,15 +13,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +44,7 @@ import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 import com.studioeaglestone.freelift.i18n.LanguageRepository
+import kotlinx.coroutines.delay
 
 @Composable
 fun SettingsScreen(
@@ -52,6 +58,18 @@ fun SettingsScreen(
     val context = LocalContext.current
     val packs = remember { languageRepository.packs }
     var backupMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var resetStep by rememberSaveable { mutableIntStateOf(0) }
+    var resetCountdown by remember { mutableIntStateOf(5) }
+
+    LaunchedEffect(resetStep) {
+        if (resetStep == 3) {
+            resetCountdown = 5
+            while (resetCountdown > 0) {
+                delay(1_000L)
+                resetCountdown -= 1
+            }
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -181,6 +199,86 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.reset"], description = strings["settings.reset_description"])
+        OutlinedButton(
+            onClick = { resetStep = 1 },
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(strings["settings.reset"])
+        }
+    }
+
+    if (resetStep == 1) {
+        AlertDialog(
+            onDismissRequest = { resetStep = 0 },
+            title = { Text(strings["settings.reset_confirm_title"]) },
+            text = { Text(strings["settings.reset_confirm_message"]) },
+            confirmButton = {
+                TextButton(onClick = { resetStep = 2 }) {
+                    Text(strings["settings.reset_yes"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { resetStep = 0 }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
+    }
+
+    if (resetStep == 2) {
+        AlertDialog(
+            onDismissRequest = { resetStep = 0 },
+            title = { Text(strings["settings.reset_warning_title"]) },
+            text = { Text(strings["settings.reset_warning_message"]) },
+            confirmButton = {
+                TextButton(onClick = { resetStep = 3 }) {
+                    Text(strings["settings.reset_continue"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { resetStep = 0 }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
+    }
+
+    if (resetStep == 3) {
+        AlertDialog(
+            onDismissRequest = { resetStep = 0 },
+            title = { Text(strings["settings.reset_final_title"]) },
+            text = { Text(strings["settings.reset_final_message"]) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        resetStep = 0
+                        viewModel.resetAll()
+                    },
+                    enabled = resetCountdown == 0,
+                ) {
+                    Text(
+                        if (resetCountdown > 0) {
+                            strings.format(
+                                "settings.reset_final_button_countdown",
+                                "seconds" to resetCountdown.toString(),
+                            )
+                        } else {
+                            strings["settings.reset_final_button"]
+                        },
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { resetStep = 0 }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
     }
 }
 
