@@ -6,22 +6,24 @@ import org.junit.Test
 
 class AppDataCodecTest {
 
+    private val program = TestTemplates.load()
+
     @Test
     fun `round trip keeps active workout, progress, and history`() {
         val engine = WorkoutEngine()
         var data = AppData()
         data = engine.startWorkout(data, now = 1_000L)
-        repeat(5) { data = engine.completeSet(data, "squat", now = 1_000L) }
-        repeat(5) { data = engine.completeSet(data, "bench", now = 1_000L) }
-        repeat(5) { data = engine.completeSet(data, "row", now = 1_000L) }
-        data = engine.finishWorkout(data, now = 2_000L, unit = WeightUnit.KG)
+        repeat(5) { data = engine.completeSet(data, "squat", now = 1_000L, program = program) }
+        repeat(5) { data = engine.completeSet(data, "bench", now = 1_000L, program = program) }
+        repeat(5) { data = engine.completeSet(data, "row", now = 1_000L, program = program) }
+        data = engine.finishWorkout(data, now = 2_000L, unit = WeightUnit.KG, program = program)
         data = engine.startWorkout(data, now = 3_000L)
-        data = engine.completeSet(data, "squat", now = 3_000L)
-        data = engine.toggleFailed(data, "ohp", now = 3_000L)
+        data = engine.completeSet(data, "squat", now = 3_000L, program = program)
+        data = engine.toggleFailed(data, "ohp", now = 3_000L, program = program)
 
         val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
 
-        assertEquals(ProgramDay.B, decoded.nextDay)
+        assertEquals(1, decoded.nextDayIndex)
         assertEquals(data.progress, decoded.progress)
         assertEquals(activeWorkout(data), activeWorkout(decoded))
         assertEquals(data.history, decoded.history)
@@ -61,10 +63,50 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps active program and custom programs`() {
+        val text = "name: Mine\n## Day 1\nPlank / 3x30 / 0kg\n"
+        val data = AppData(
+            activeProgramId = "custom-1",
+            customPrograms = mapOf("custom-1" to text),
+            nextDayIndex = 2,
+            onboardingDone = true,
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals("custom-1", decoded.activeProgramId)
+        assertEquals(mapOf("custom-1" to text), decoded.customPrograms)
+        assertEquals(2, decoded.nextDayIndex)
+    }
+
+    @Test
+    fun `decoding legacy nextDay and programDay still works`() {
+        val legacy = """
+            {
+              "nextDay": "B",
+              "onboardingDone": true,
+              "activeWorkout": { "programDay": "B", "startedAt": 1000 },
+              "history": [
+                { "id": 5, "programDay": "A", "startedAt": 1, "finishedAt": 2, "entries": [] }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = AppDataCodec.decode(legacy)
+
+        assertEquals(1, decoded.nextDayIndex)
+        assertEquals(1, decoded.activeWorkout?.dayIndex)
+        assertEquals(0, decoded.history.first().dayIndex)
+        assertEquals(DEFAULT_PROGRAM_ID, decoded.activeProgramId)
+    }
+
+    @Test
     fun `decoding empty json falls back to defaults`() {
         val decoded = AppDataCodec.decode("{}")
 
-        assertEquals(ProgramDay.A, decoded.nextDay)
+        assertEquals(0, decoded.nextDayIndex)
+        assertEquals(DEFAULT_PROGRAM_ID, decoded.activeProgramId)
+        assertEquals(emptyMap<String, String>(), decoded.customPrograms)
         assertEquals(AppData.defaultProgress(), decoded.progress)
         assertNull(decoded.activeWorkout)
         assertEquals(0, decoded.history.size)

@@ -100,7 +100,7 @@ class CycleMathTest {
         val data = AppData(
             cycle = CycleMath.newCycle(cycleStart, ProgramDay.A, sampleStartWeights()),
             history = listOf(monday),
-            activeWorkout = ActiveWorkout(programDay = ProgramDay.B, startedAt = at(2026, Calendar.DECEMBER, 18, 9)),
+            activeWorkout = ActiveWorkout(dayIndex = 1, startedAt = at(2026, Calendar.DECEMBER, 18, 9)),
         )
 
         val days = CycleMath.weekDays(data, now)
@@ -146,7 +146,8 @@ class CycleMathTest {
     fun `ensure cycle uses the oldest session for existing records`() {
         val oldest = WorkoutSession(
             id = 1_000L,
-            programDay = ProgramDay.B,
+            dayIndex = 1,
+            dayTitle = "운동 B",
             startedAt = 1_000L,
             finishedAt = 2_000L,
             entries = listOf(
@@ -154,9 +155,9 @@ class CycleMathTest {
                 SessionEntry("bench", 25.0, 5, 5, 5, false, 27.5),
             ),
         )
-        val newer = oldest.copy(id = 3_000L, programDay = ProgramDay.A, startedAt = 3_000L, finishedAt = 4_000L)
+        val newer = oldest.copy(id = 3_000L, dayIndex = 0, dayTitle = "운동 A", startedAt = 3_000L, finishedAt = 4_000L)
         val data = AppData(
-            nextDay = ProgramDay.B,
+            nextDayIndex = 1,
             history = listOf(newer, oldest),
             onboardingDone = true,
         )
@@ -169,14 +170,14 @@ class CycleMathTest {
         assertEquals(36, cycle?.targetSessions)
         assertEquals(30.0, cycle?.startWeightsKg?.get("squat"))
         assertEquals(25.0, cycle?.startWeightsKg?.get("bench"))
-        assertEquals(data.nextDay, migrated.nextDay)
+        assertEquals(data.nextDayIndex, migrated.nextDayIndex)
         assertEquals(data.history, migrated.history)
     }
 
     @Test
     fun `ensure cycle fills a cycle for onboarding done users without history`() {
         val data = AppData(
-            nextDay = ProgramDay.B,
+            nextDayIndex = 1,
             progress = AppData.defaultProgress() + ("squat" to ExerciseProgress(40.0)),
             onboardingDone = true,
         )
@@ -206,7 +207,8 @@ class CycleMathTest {
 
     private fun session(finishedAt: Long): WorkoutSession = WorkoutSession(
         id = finishedAt,
-        programDay = ProgramDay.A,
+        dayIndex = 0,
+        dayTitle = "운동 A",
         startedAt = finishedAt - 3_600_000L,
         finishedAt = finishedAt,
         entries = emptyList(),

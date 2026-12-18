@@ -85,7 +85,12 @@ private fun SessionCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = strings.format("history.day_format", "day" to session.programDay.code),
+                    text = session.dayTitle.ifBlank {
+                        strings.format(
+                            "history.day_format",
+                            "day" to if (session.dayIndex % 2 == 0) "A" else "B",
+                        )
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
@@ -98,7 +103,10 @@ private fun SessionCard(
             }
 
             session.entries.forEach { entry ->
-                val exerciseName = Exercises.byId(entry.exerciseId)?.let { strings[it.nameKey] } ?: entry.exerciseId
+                val exerciseName = entry.exerciseNameKey?.let { strings[it] }
+                    ?: entry.exerciseName.ifBlank {
+                        Exercises.byId(entry.exerciseId)?.nameKey?.let { strings[it] } ?: entry.exerciseId
+                    }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

@@ -6,7 +6,8 @@
     "common": {
       "cancel": "Cancel",
       "close": "Close",
-      "done": "Done"
+      "done": "Done",
+      "back": "Back"
     },
     "nav": {
       "workout": "Workout",
@@ -98,7 +99,28 @@
       "next_weight": "Next weight: {weight}"
     },
     "programs": {
-      "builtin": "Built-in programs"
+      "builtin": "Built-in programs",
+      "current": "Current program",
+      "current_badge": "Active",
+      "next_badge": "Next workout",
+      "browse": "Find another program",
+      "create": "Create a program",
+      "edit": "Edit",
+      "copy_edit": "Copy and edit",
+      "delete": "Delete",
+      "delete_confirm_title": "Delete this program?",
+      "delete_confirm_text": "\"{name}\" will be deleted. Your workout history stays.",
+      "search_hint": "Search programs or exercises",
+      "my_programs": "My programs",
+      "no_results": "No matching program found.",
+      "start": "Start this program",
+      "already_active": "This is your current program.",
+      "locked_active_workout": "You cannot change programs during a workout. Finish the workout first.",
+      "day_count": "{count} days",
+      "editor_title": "Edit program",
+      "errors_title": "Please fix these lines",
+      "save": "Save",
+      "save_and_start": "Save and start"
     },
     "history": {
       "empty": "No workouts yet.",
@@ -186,6 +208,29 @@
       "cycle_rest": "3 times a week · at least one rest day between workouts",
       "cycle_two_week": "Week 1  Mon A · Wed B · Fri A\nWeek 2  Mon B · Wed A · Fri B",
       "cycle_goal": "Alternate A and B. Aim for 12 weeks (36 workouts). Weight goes up when you succeed."
+    },
+    "editor": {
+      "help_button": "Syntax help",
+      "help_title": "Template syntax",
+      "help": "name: Program name\ndescription: Korean description | English description\n// Write both languages as \"Korean | English\". Lines starting with # are comments.\n\n## Workout A | 운동 A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPlank / 3x30 / 0kg / +0kg / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight in kg or lb: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercises: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (Korean names also work)\n- Any other name becomes your own custom exercise.",
+      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30 / 0kg / +0kg / 60s\n\n## Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg"
+    },
+    "template": {
+      "error_line": "Line {line}: {message}",
+      "error": {
+        "day_title": "Day title is empty.",
+        "unknown_line": "Cannot understand this line: {text}",
+        "missing_name": "Program name (name:) is missing.",
+        "duplicate_exercise": "The same exercise appears twice on one day: {name}",
+        "no_days": "There are no days (##).",
+        "empty_day": "Day \"{day}\" has no exercises.",
+        "exercise_format": "Use \"name / sets x reps / weight\" for an exercise: {text}",
+        "too_many_fields": "Too many fields: {text}",
+        "sets_reps": "Write sets x reps like \"5x5\": {text}",
+        "weight": "Write weight like \"20kg\": {text}",
+        "increment": "Write increment like \"+2.5kg\": {text}",
+        "rest": "Write rest like \"180s\" or \"3m\": {text}"
+      }
     }
   }
 }

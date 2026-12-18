@@ -9,16 +9,23 @@ import androidx.lifecycle.viewModelScope
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.ProgramDay
+import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
+import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
+import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.data.AppDataStore
+import com.studioeaglestone.freelift.data.ProgramTemplateRepository
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
@@ -26,11 +33,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+data class ProgramSaveResult(
+    val id: String?,
+    val errors: List<TemplateError>,
+) {
+    val success: Boolean get() = id != null
+}
+
 class FreeLiftViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
+    private val templateRepository = ProgramTemplateRepository(application)
     private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
+
+    private var activeLocale: String = "kr"
 
     var data: AppData by mutableStateOf(loadData())
         private set
@@ -50,6 +67,30 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         restoreRestTimer()
     }
 
+    fun setLocale(locale: String) {
+        activeLocale = locale
+    }
+
+    fun availablePrograms(locale: String): List<ProgramSummary> =
+        templateRepository.summaries(data.customPrograms, locale)
+
+    fun program(id: String, locale: String): WorkoutProgram? {
+        val text = data.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
+        return ProgramTemplateParser.parse(id, text, locale).program
+    }
+
+    fun activeProgram(locale: String = activeLocale): WorkoutProgram {
+        return program(data.activeProgramId, locale)
+            ?: program(DEFAULT_PROGRAM_ID, locale)
+            ?: WorkoutProgram(id = DEFAULT_PROGRAM_ID, name = "StrongLifts 5×5", description = "", days = emptyList())
+    }
+
+    fun baseProgram(id: String, locale: String): WorkoutProgram =
+        program(id, locale) ?: activeProgram(locale)
+
+    fun templateText(id: String): String? =
+        data.customPrograms[id] ?: templateRepository.builtInTexts[id]
+
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
             exercise.id to ExerciseProgress(weightsKg[exercise.id] ?: exercise.defaultWeightKg)
@@ -62,6 +103,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 profile = profile,
                 onboardingDone = true,
                 progress = progress,
+                nextDayIndex = 0,
+                activeProgramId = DEFAULT_PROGRAM_ID,
                 cycle = CycleMath.newCycle(now(), startDay = ProgramDay.A, startWeightsKg = startWeights),
             ),
         )
@@ -69,6 +112,42 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun skipOnboarding() {
         update(CycleMath.ensureCycle(data.copy(onboardingDone = true), now()))
+    }
+
+    fun saveCustomProgram(existingId: String?, text: String, locale: String): ProgramSaveResult {
+        val id = existingId?.takeIf { data.customPrograms.containsKey(it) } ?: "custom-${now()}"
+        val result = ProgramTemplateParser.parse(id, text, locale)
+        if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
+        update(data.copy(customPrograms = data.customPrograms + (id to text)))
+        return ProgramSaveResult(id = id, errors = emptyList())
+    }
+
+    fun deleteCustomProgram(id: String) {
+        if (id !in data.customPrograms) return
+        val wasActive = data.activeProgramId == id
+        update(
+            data.copy(
+                customPrograms = data.customPrograms - id,
+                activeProgramId = if (wasActive) DEFAULT_PROGRAM_ID else data.activeProgramId,
+                nextDayIndex = if (wasActive) 0 else data.nextDayIndex,
+            ),
+        )
+    }
+
+    fun activateProgram(id: String, locale: String): Boolean {
+        if (data.activeWorkout != null) return false
+        val parsed = program(id, locale) ?: return false
+        val progress = data.progress + parsed.allExercises()
+            .filter { it.id !in data.progress }
+            .associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
+        update(
+            data.copy(
+                activeProgramId = id,
+                nextDayIndex = 0,
+                progress = progress,
+            ),
+        )
+        return true
     }
 
     fun resetAll() {
@@ -84,28 +163,35 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun completeSet(exerciseId: String) {
+        val program = activeProgram()
         val before = data.activeWorkout?.completedSets?.get(exerciseId) ?: 0
-        val updated = engine.completeSet(data, exerciseId, now())
+        val updated = engine.completeSet(data, exerciseId, now(), program)
         val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
         update(updated)
         if (after > before) {
-            val afterFailed = exerciseId in (updated.activeWorkout?.failedExercises ?: emptySet())
-            val seconds = RestTimerRules.durationSeconds(settings.restSeconds, afterFailed)
+            val active = updated.activeWorkout
+            val exercise = program.exercisesFor(active?.dayIndex ?: 0).firstOrNull { it.id == exerciseId }
+            val afterFailed = exerciseId in (active?.failedExercises ?: emptySet())
+            val baseRest = exercise?.restSeconds ?: settings.restSeconds
+            val seconds = RestTimerRules.durationSeconds(baseRest, afterFailed)
             startRestTimer(seconds, afterFailed)
         }
     }
 
     fun toggleFailed(exerciseId: String) {
-        update(engine.toggleFailed(data, exerciseId, now()))
+        update(engine.toggleFailed(data, exerciseId, now(), activeProgram()))
     }
 
     fun adjustWeight(exerciseId: String, direction: Int) {
+        val exercise: Exercise = activeProgram().allExercises().firstOrNull { it.id == exerciseId }
+            ?: Exercises.byId(exerciseId)
+            ?: return
         val delta = direction * WeightMath.incrementKg(settings.unit)
-        update(engine.adjustWeight(data, exerciseId, delta, settings.unit))
+        update(engine.adjustWeight(data, exercise, delta, settings.unit))
     }
 
     fun finishWorkout() {
-        val finished = engine.finishWorkout(data, now(), settings.unit)
+        val finished = engine.finishWorkout(data, now(), settings.unit, activeProgram())
         if (finished == data) return
         stopRestTimer()
         update(finished)
@@ -149,7 +235,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         val decoded = runCatching { AppDataCodec.decode(json) }.getOrNull() ?: return false
         stopRestTimer()
         lastFinishedSession = null
-        update(CycleMath.ensureCycle(decoded, now()))
+        update(normalizeActiveProgram(CycleMath.ensureCycle(decoded, now())))
         return true
     }
 
@@ -161,9 +247,25 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         } else {
             stored
         }
-        val migrated = CycleMath.ensureCycle(withOnboarding, now())
+        val migrated = normalizeActiveProgram(CycleMath.ensureCycle(withOnboarding, now()))
         if (migrated != stored) dataStore.save(migrated)
         return migrated
+    }
+
+    private fun normalizeActiveProgram(source: AppData): AppData {
+        val parsed = programFor(source, source.activeProgramId, activeLocale)
+        if (parsed == null) {
+            return source.copy(activeProgramId = DEFAULT_PROGRAM_ID, nextDayIndex = 0)
+        }
+        if (parsed.days.isNotEmpty() && source.nextDayIndex !in parsed.days.indices) {
+            return source.copy(nextDayIndex = 0)
+        }
+        return source
+    }
+
+    private fun programFor(source: AppData, id: String, locale: String): WorkoutProgram? {
+        val text = source.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
+        return ProgramTemplateParser.parse(id, text, locale).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

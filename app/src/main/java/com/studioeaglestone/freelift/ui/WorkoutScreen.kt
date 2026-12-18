@@ -36,11 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.ActiveWorkout
 import com.studioeaglestone.freelift.core.CycleMath
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
-import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PlateCalculator
 import com.studioeaglestone.freelift.core.SessionEntry
-import com.studioeaglestone.freelift.core.StrongLifts5x5
 import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -59,8 +58,12 @@ fun WorkoutScreen(
     val data = viewModel.data
     val unit = viewModel.settings.unit
     val active = data.activeWorkout
-    val day = active?.programDay ?: data.nextDay
-    val exercises = StrongLifts5x5.exercisesFor(day)
+    val program = viewModel.program(data.activeProgramId, strings.current.locale)
+        ?: viewModel.activeProgram(strings.current.locale)
+    val dayIndex = active?.dayIndex ?: data.nextDayIndex
+    val dayTitle = program.dayTitle(dayIndex)
+    val exercises = program.exercisesFor(dayIndex)
+    val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
 
     var warmupExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -98,9 +101,11 @@ fun WorkoutScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (active == null) {
-                WeekStrip(data = data, strings = strings, now = now)
-                CycleCard(data = data, unit = unit, strings = strings, now = now)
-            } else {
+                if (showCycle) {
+                    WeekStrip(data = data, strings = strings, now = now)
+                    CycleCard(data = data, unit = unit, strings = strings, now = now)
+                }
+            } else if (showCycle) {
                 WeekStrip(data = data, strings = strings, now = now, compact = true)
             }
 
@@ -114,10 +119,10 @@ fun WorkoutScreen(
                     strings.format(
                         "workout.next_date",
                         "date" to nextDateLabel,
-                        "day" to workoutDayLabel(day, strings),
+                        "day" to dayTitle,
                     )
                 } else {
-                    workoutDayLabel(day, strings)
+                    dayTitle
                 },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
@@ -129,7 +134,7 @@ fun WorkoutScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (active != null) {
+            if (active != null && showCycle) {
                 Text(
                     text = cycleActiveSummary(data, strings, now),
                     style = MaterialTheme.typography.bodyMedium,
@@ -210,11 +215,11 @@ fun WorkoutScreen(
     }
 
     warmupExerciseId?.let { id ->
-        val exercise = Exercises.byId(id) ?: return@let
+        val exercise = program.allExercises().firstOrNull { it.id == id } ?: return@let
         val weightKg = data.weightFor(exercise)
         AlertDialog(
             onDismissRequest = { warmupExerciseId = null },
-            title = { Text("${strings["workout.warmup_calculator"]} · ${strings[exercise.nameKey]}") },
+            title = { Text("${strings["workout.warmup_calculator"]} · ${exercise.displayName(strings)}") },
             text = {
                 val warmups = WarmupCalculator.calculate(weightKg, unit)
                 if (warmups.isEmpty()) {
@@ -236,11 +241,11 @@ fun WorkoutScreen(
     }
 
     plateExerciseId?.let { id ->
-        val exercise = Exercises.byId(id) ?: return@let
+        val exercise = program.allExercises().firstOrNull { it.id == id } ?: return@let
         val weightKg = data.weightFor(exercise)
         AlertDialog(
             onDismissRequest = { plateExerciseId = null },
-            title = { Text("${strings["workout.plate_calculator"]} · ${strings[exercise.nameKey]}") },
+            title = { Text("${strings["workout.plate_calculator"]} · ${exercise.displayName(strings)}") },
             text = {
                 val result = PlateCalculator.calculate(weightKg, unit)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -323,7 +328,7 @@ private fun PreviewExerciseCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = strings[exercise.nameKey],
+                    text = exercise.displayName(strings),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -379,7 +384,7 @@ private fun ExerciseCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = strings[exercise.nameKey],
+                        text = exercise.displayName(strings),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -579,6 +584,7 @@ fun WorkoutSummaryDialog(
     session: WorkoutSession,
     strings: AppStrings,
     unit: WeightUnit,
+    nextDayTitle: String = "",
     cycleLine: String? = null,
     onDismiss: () -> Unit,
 ) {
@@ -594,7 +600,9 @@ fun WorkoutSummaryDialog(
                 Text(
                     text = strings.format(
                         "workout.summary_next_day",
-                        "day" to workoutDayLabel(session.programDay.next(), strings),
+                        "day" to nextDayTitle.ifBlank {
+                            if (session.dayIndex % 2 == 0) "B" else "A"
+                        },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -623,7 +631,7 @@ private fun SummaryEntryRow(
     strings: AppStrings,
     unit: WeightUnit,
 ) {
-    val exerciseName = Exercises.byId(entry.exerciseId)?.let { strings[it.nameKey] } ?: entry.exerciseId
+    val exerciseName = entry.displayName(strings)
     val statusKey = when {
         entry.deloaded -> "workout.summary_deloaded"
         entry.failed -> "workout.summary_failed"

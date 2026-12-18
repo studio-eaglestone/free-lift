@@ -308,7 +308,7 @@ fun CycleCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = strings[exercise.nameKey],
+                            text = exercise.displayName(strings),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(0.38f),

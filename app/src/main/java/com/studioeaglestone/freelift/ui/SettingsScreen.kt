@@ -57,6 +57,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val packs = remember { languageRepository.packs }
+    val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
+    val weightExercises = activeProgram?.allExercises().orEmpty().ifEmpty { Exercises.all }
     var backupMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var resetStep by rememberSaveable { mutableIntStateOf(0) }
     var resetCountdown by remember { mutableIntStateOf(5) }
@@ -141,14 +143,14 @@ fun SettingsScreen(
         HorizontalDivider()
 
         SectionHeader(title = strings["settings.weights"], description = strings["settings.weights_description"])
-        Exercises.all.forEach { exercise ->
+        weightExercises.forEach { exercise ->
             val weightKg = viewModel.data.weightFor(exercise)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = strings[exercise.nameKey],
+                    text = exercise.displayName(strings),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f),
                 )

@@ -1,0 +1,14 @@
+// Starting Strength
+name: Starting Strength
+description: 주 3회, 운동 A와 B를 번갈아 진행합니다. 하루 이상 휴식하세요. | Three workouts a week, alternating A and B with at least one rest day.
+
+# Week 1
+## 운동 A | Workout A
+Squat / 3x5 / 20kg
+Bench Press / 3x5 / 20kg
+Deadlift / 1x5 / 40kg
+
+## 운동 B | Workout B
+Squat / 3x5 / 20kg
+Overhead Press / 3x5 / 20kg
+파워 클린 | Power Clean / 5x3 / 20kg

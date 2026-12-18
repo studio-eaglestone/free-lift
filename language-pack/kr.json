@@ -6,7 +6,8 @@
     "common": {
       "cancel": "취소",
       "close": "닫기",
-      "done": "완료"
+      "done": "완료",
+      "back": "뒤로"
     },
     "nav": {
       "workout": "운동",
@@ -98,7 +99,28 @@
       "next_weight": "다음 무게: {weight}"
     },
     "programs": {
-      "builtin": "기본 프로그램"
+      "builtin": "기본 프로그램",
+      "current": "현재 진행 중인 프로그램",
+      "current_badge": "진행 중",
+      "next_badge": "다음 운동",
+      "browse": "다른 프로그램 찾기",
+      "create": "새 프로그램 만들기",
+      "edit": "편집",
+      "copy_edit": "복사해서 편집",
+      "delete": "삭제",
+      "delete_confirm_title": "프로그램을 삭제할까요?",
+      "delete_confirm_text": "\"{name}\" 프로그램을 삭제합니다. 운동 기록은 그대로 남아요.",
+      "search_hint": "프로그램, 운동 이름 검색",
+      "my_programs": "내 프로그램",
+      "no_results": "찾는 프로그램이 없어요.",
+      "start": "이 프로그램으로 시작",
+      "already_active": "지금 진행 중인 프로그램이에요.",
+      "locked_active_workout": "운동 중에는 프로그램을 바꿀 수 없어요. 운동을 마친 뒤 다시 해 주세요.",
+      "day_count": "날짜 {count}개",
+      "editor_title": "프로그램 편집",
+      "errors_title": "고칠 곳이 있어요",
+      "save": "저장",
+      "save_and_start": "저장하고 시작"
     },
     "history": {
       "empty": "아직 기록이 없습니다.",
@@ -186,6 +208,29 @@
       "cycle_rest": "주 3회 · 운동 사이 하루 이상 휴식",
       "cycle_two_week": "주 1  월 A · 수 B · 금 A\n주 2  월 B · 수 A · 금 B",
       "cycle_goal": "A와 B를 번갈아 해요. 12주(36회) 목표로 시작하고, 성공하면 무게가 자동으로 올라요."
+    },
+    "editor": {
+      "help_button": "문법 보기",
+      "help_title": "템플릿 문법",
+      "help": "name: 프로그램 이름\ndescription: 한국어 설명 | English description\n// 두 언어는 \"한국어 | English\" 순서로 쓰고, # 줄은 주석이에요.\n\n## 운동 A | Workout A\n운동 이름 / 세트x횟수 / 시작 무게 / 증량 / 휴식\n\n예)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPlank / 3x30 / 0kg / +0kg / 60s\n\n- 날짜는 ## 로 시작하고 원하는 만큼 추가할 수 있어요.\n- 무게는 kg 또는 lb: 20kg, 45lb\n- 증량은 +2.5kg, +0kg, +5lb (생략하면 기본 증량)\n- 휴식은 180s 또는 3m (생략하면 설정의 기본 휴식)\n- 내장 운동: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (한국어 이름도 가능)\n- 다른 이름은 내 운동으로 추가돼요.",
+      "sample": "name: 나만의 프로그램\ndescription: 주 3회 하는 내 운동 | My three-day-a-week workout\n\n## 운동 A | Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30 / 0kg / +0kg / 60s\n\n## 운동 B | Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg"
+    },
+    "template": {
+      "error_line": "{line}번째 줄: {message}",
+      "error": {
+        "day_title": "날짜 이름이 비어 있어요.",
+        "unknown_line": "알아볼 수 없는 줄이에요: {text}",
+        "missing_name": "프로그램 이름(name:)이 없어요.",
+        "duplicate_exercise": "같은 날에 같은 운동이 두 번 있어요: {name}",
+        "no_days": "날짜(##)가 하나도 없어요.",
+        "empty_day": "날짜 \"{day}\"에 운동이 없어요.",
+        "exercise_format": "운동 형식은 \"이름 / 세트x횟수 / 무게\"예요: {text}",
+        "too_many_fields": "항목이 너무 많아요: {text}",
+        "sets_reps": "세트x횟수를 \"5x5\"처럼 적어 주세요: {text}",
+        "weight": "무게는 \"20kg\"처럼 적어 주세요: {text}",
+        "increment": "증량은 \"+2.5kg\"처럼 적어 주세요: {text}",
+        "rest": "휴식은 \"180s\" 또는 \"3m\"처럼 적어 주세요: {text}"
+      }
     }
   }
 }

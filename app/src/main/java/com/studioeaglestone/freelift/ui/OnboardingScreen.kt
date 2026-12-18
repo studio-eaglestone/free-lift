@@ -43,9 +43,10 @@ import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.Experience
 import com.studioeaglestone.freelift.core.Sex
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.StartingWeightCalculator
-import com.studioeaglestone.freelift.core.StrongLifts5x5
 import com.studioeaglestone.freelift.core.UserProfile
+import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.i18n.AppStrings
@@ -92,6 +93,7 @@ fun OnboardingScreen(
     if (step == STEP_WELCOME) {
         WelcomeStep(
             strings = strings,
+            previewProgram = viewModel.program(DEFAULT_PROGRAM_ID, strings.current.locale),
             languages = languages,
             currentLocale = currentLocale,
             onSelectLocale = onSelectLocale,
@@ -235,7 +237,7 @@ fun OnboardingScreen(
                                 onValueChange = { input ->
                                     recentTexts = recentTexts + (exercise.id to filterDecimalInput(input))
                                 },
-                                label = { Text(strings[exercise.nameKey]) },
+                                label = { Text(exercise.displayName(strings)) },
                                 suffix = { Text(unit.code) },
                                 isError = !recentValid(text),
                                 supportingText = if (!recentValid(text)) {
@@ -422,6 +424,7 @@ fun OnboardingScreen(
 @Composable
 private fun WelcomeStep(
     strings: AppStrings,
+    previewProgram: WorkoutProgram?,
     languages: List<LanguagePack>,
     currentLocale: String,
     onSelectLocale: (String) -> Unit,
@@ -469,7 +472,7 @@ private fun WelcomeStep(
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
             )
-            WorkoutPreviewCard(strings)
+            WorkoutPreviewCard(program = previewProgram, strings = strings)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FeatureLine(strings["onboarding.feature_logging"])
                 FeatureLine(strings["onboarding.feature_calculators"])
@@ -516,7 +519,9 @@ private fun WelcomeStep(
 }
 
 @Composable
-private fun WorkoutPreviewCard(strings: AppStrings) {
+private fun WorkoutPreviewCard(program: WorkoutProgram?, strings: AppStrings) {
+    val dayTitle = program?.dayTitle(0).orEmpty()
+    val previewExercises = program?.exercisesFor(0).orEmpty()
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -528,17 +533,17 @@ private fun WorkoutPreviewCard(strings: AppStrings) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = strings.format("onboarding.preview_title", "day" to strings["program.day_a"]),
+                text = strings.format("onboarding.preview_title", "day" to dayTitle),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            StrongLifts5x5.dayA.forEach { exercise ->
+            previewExercises.forEach { exercise ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = strings[exercise.nameKey],
+                        text = exercise.displayName(strings),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f),
                     )
@@ -701,7 +706,7 @@ private fun ResultCard(
         ) {
             Column {
                 Text(
-                    text = strings[exercise.nameKey],
+                    text = exercise.displayName(strings),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )

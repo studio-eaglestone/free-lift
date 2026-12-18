@@ -20,8 +20,9 @@ android {
 
     sourceSets {
         getByName("main") {
-            // Link /language-pack/*.json into the APK assets (single source of truth).
+            // Link language packs and program templates into the APK assets.
             assets.srcDir(rootProject.file("language-pack"))
+            assets.srcDir(rootProject.file("workout-template"))
         }
     }
 
@@ -56,6 +57,7 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     systemProperty("languagePackDir", rootProject.file("language-pack").absolutePath)
+    systemProperty("workoutTemplateDir", rootProject.file("workout-template").absolutePath)
 }
 
 dependencies {

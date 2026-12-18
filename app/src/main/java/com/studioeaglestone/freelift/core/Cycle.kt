@@ -89,7 +89,8 @@ object CycleMath {
         if (!hasUser) return data
         val oldest = data.history.minByOrNull { it.finishedAt }
         val startedAt = oldest?.startedAt ?: now
-        val startDay = oldest?.programDay ?: data.nextDay
+        val startDayIndex = oldest?.dayIndex ?: data.nextDayIndex
+        val startDay = if (startDayIndex % 2 == 0) ProgramDay.A else ProgramDay.B
         val startWeights = if (oldest != null) {
             Exercises.all.associate { exercise ->
                 val firstWeight = oldest.entries.firstOrNull { it.exerciseId == exercise.id }?.weightKg

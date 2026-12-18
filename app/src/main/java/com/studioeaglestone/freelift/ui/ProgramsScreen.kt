@@ -5,23 +5,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.studioeaglestone.freelift.core.ProgramDay
-import com.studioeaglestone.freelift.core.StrongLifts5x5
+import androidx.compose.ui.unit.sp
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
+
+private const val MODE_ACTIVE = "active"
+private const val MODE_BROWSE = "browse"
+private const val MODE_DETAIL = "detail"
+private const val MODE_EDITOR = "editor"
 
 @Composable
 fun ProgramsScreen(
@@ -29,17 +53,212 @@ fun ProgramsScreen(
     strings: AppStrings,
     modifier: Modifier = Modifier,
 ) {
+    val locale = strings.current.locale
     val data = viewModel.data
     val unit = viewModel.settings.unit
+    val summaries = viewModel.availablePrograms(locale).filter { it.program != null }
 
+    var mode by rememberSaveable { mutableStateOf(MODE_ACTIVE) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var editorExistingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorReturnMode by rememberSaveable { mutableStateOf(MODE_ACTIVE) }
+    var editorText by rememberSaveable { mutableStateOf("") }
+    var editorErrors by remember { mutableStateOf<List<TemplateError>>(emptyList()) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val openEditor: (String?, String) -> Unit = { existingId, text ->
+        editorExistingId = existingId
+        editorReturnMode = if (mode == MODE_ACTIVE) MODE_ACTIVE else MODE_DETAIL
+        editorText = text
+        editorErrors = emptyList()
+        mode = MODE_EDITOR
+    }
+
+    when (mode) {
+        MODE_BROWSE -> ProgramBrowse(
+            summaries = summaries,
+            query = query,
+            onQueryChange = { query = it },
+            activeProgramId = data.activeProgramId,
+            strings = strings,
+            modifier = modifier,
+            onBack = { mode = MODE_ACTIVE; selectedId = null },
+            onSelect = { id -> selectedId = id; mode = MODE_DETAIL },
+        )
+
+        MODE_DETAIL -> {
+            val summary = summaries.firstOrNull { it.id == selectedId }
+            if (summary == null || summary.program == null) {
+                ProgramBrowse(
+                    summaries = summaries,
+                    query = query,
+                    onQueryChange = { query = it },
+                    activeProgramId = data.activeProgramId,
+                    strings = strings,
+                    modifier = modifier,
+                    onBack = { mode = MODE_ACTIVE; selectedId = null },
+                    onSelect = { id -> selectedId = id },
+                )
+                return
+            }
+            ProgramDetail(
+                summary = summary,
+                program = summary.program,
+                isActive = data.activeProgramId == summary.id,
+                workoutInProgress = data.activeWorkout != null,
+                unit = unit,
+                strings = strings,
+                modifier = modifier,
+                onBack = { mode = MODE_BROWSE },
+                onStart = {
+                    if (viewModel.activateProgram(summary.id, locale)) {
+                        mode = MODE_ACTIVE
+                        selectedId = null
+                    }
+                },
+                onEdit = {
+                    val custom = summary.id in data.customPrograms
+                    openEditor(
+                        if (custom) summary.id else null,
+                        viewModel.templateText(summary.id).orEmpty(),
+                    )
+                },
+                onDelete = { pendingDeleteId = summary.id },
+            )
+        }
+
+        MODE_EDITOR -> ProgramEditor(
+            text = editorText,
+            errors = editorErrors,
+            strings = strings,
+            modifier = modifier,
+            onTextChange = {
+                editorText = it
+                if (editorErrors.isNotEmpty()) editorErrors = emptyList()
+            },
+            onBack = { mode = editorReturnMode },
+            onShowHelp = { showHelp = true },
+            onSave = {
+                val result = viewModel.saveCustomProgram(editorExistingId, editorText, locale)
+                if (result.id != null) {
+                    editorErrors = emptyList()
+                    selectedId = result.id
+                    mode = MODE_DETAIL
+                } else {
+                    editorErrors = result.errors
+                }
+            },
+            onSaveAndStart = {
+                val result = viewModel.saveCustomProgram(editorExistingId, editorText, locale)
+                if (result.id != null) {
+                    editorErrors = emptyList()
+                    viewModel.activateProgram(result.id, locale)
+                    selectedId = result.id
+                    mode = MODE_DETAIL
+                } else {
+                    editorErrors = result.errors
+                }
+            },
+        )
+
+        else -> ProgramActive(
+            data = data,
+            summaries = summaries,
+            program = viewModel.baseProgram(data.activeProgramId, locale),
+            unit = unit,
+            strings = strings,
+            modifier = modifier,
+            onBrowse = { query = ""; mode = MODE_BROWSE },
+            onCreate = { openEditor(null, strings["editor.sample"]) },
+            onEdit = { summary ->
+                val custom = summary.id in data.customPrograms
+                openEditor(
+                    if (custom) summary.id else null,
+                    viewModel.templateText(summary.id).orEmpty(),
+                )
+            },
+            onDelete = { pendingDeleteId = it },
+        )
+    }
+
+    if (showHelp) {
+        AlertDialog(
+            onDismissRequest = { showHelp = false },
+            title = { Text(strings["editor.help_title"]) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = strings["editor.help"],
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHelp = false }) {
+                    Text(strings["common.close"])
+                }
+            },
+        )
+    }
+
+    pendingDeleteId?.let { id ->
+        val name = summaries.firstOrNull { it.id == id }?.name ?: id
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text(strings["programs.delete_confirm_title"]) },
+            text = { Text(strings.format("programs.delete_confirm_text", "name" to name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCustomProgram(id)
+                        pendingDeleteId = null
+                        if (selectedId == id) {
+                            selectedId = null
+                            mode = MODE_ACTIVE
+                        }
+                    },
+                ) {
+                    Text(strings["programs.delete"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ProgramActive(
+    data: com.studioeaglestone.freelift.core.AppData,
+    summaries: List<ProgramSummary>,
+    program: WorkoutProgram,
+    unit: WeightUnit,
+    strings: AppStrings,
+    modifier: Modifier = Modifier,
+    onBrowse: () -> Unit,
+    onCreate: () -> Unit,
+    onEdit: (ProgramSummary) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
+    val isBuiltIn = data.activeProgramId !in data.customPrograms
     Column(
         modifier = modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = strings["programs.builtin"],
+            text = strings["programs.current"],
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -51,20 +270,292 @@ fun ProgramsScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = strings[StrongLifts5x5.nameKey],
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = strings["program.description"],
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = program.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = strings["programs.current_badge"],
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                if (program.description.isNotBlank()) {
+                    Text(
+                        text = program.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (data.activeWorkout != null) {
+                    Text(
+                        text = strings["programs.locked_active_workout"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            activeSummary?.let(onEdit) ?: onCreate()
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings[if (isBuiltIn) "programs.copy_edit" else "programs.edit"])
+                    }
+                    if (!isBuiltIn) {
+                        OutlinedButton(
+                            onClick = { onDelete(data.activeProgramId) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings["programs.delete"])
+                        }
+                    }
+                }
             }
         }
 
-        ProgramDay.entries.forEach { day ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = onBrowse,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+            ) {
+                Text(strings["programs.browse"])
+            }
+            OutlinedButton(
+                onClick = onCreate,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+            ) {
+                Text(strings["programs.create"])
+            }
+        }
+
+        program.days.forEachIndexed { index, day ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = day.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (index == data.nextDayIndex) {
+                            Text(
+                                text = strings["programs.next_badge"],
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    day.exercises.forEach { exercise ->
+                        ProgramExerciseRow(
+                            exercise = exercise,
+                            weightKg = data.weightFor(exercise),
+                            unit = unit,
+                            strings = strings,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgramBrowse(
+    summaries: List<ProgramSummary>,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    activeProgramId: String,
+    strings: AppStrings,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val needle = query.trim()
+    val filtered = summaries.filter { summary ->
+        if (needle.isEmpty()) return@filter true
+        val program = summary.program ?: return@filter false
+        summary.name.contains(needle, ignoreCase = true) ||
+            summary.description.contains(needle, ignoreCase = true) ||
+            program.days.any { day ->
+                day.title.contains(needle, ignoreCase = true) ||
+                    day.exercises.any { it.name.contains(needle, ignoreCase = true) || it.nameKey?.let { strings[it] }?.contains(needle, ignoreCase = true) == true }
+            }
+    }
+    val builtIn = filtered.filter { it.builtIn }
+    val custom = filtered.filter { !it.builtIn }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← ${strings["common.back"]}")
+        }
+        Text(
+            text = strings["programs.browse"],
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text(strings["programs.search_hint"]) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (filtered.isEmpty()) {
+            Text(
+                text = strings["programs.no_results"],
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (builtIn.isNotEmpty()) {
+            Text(
+                text = strings["programs.builtin"],
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            builtIn.forEach { summary ->
+                ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
+            }
+        }
+        if (custom.isNotEmpty()) {
+            Text(
+                text = strings["programs.my_programs"],
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            custom.forEach { summary ->
+                ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgramSummaryCard(
+    summary: ProgramSummary,
+    isActive: Boolean,
+    strings: AppStrings,
+    onSelect: (String) -> Unit,
+) {
+    Card(
+        onClick = { onSelect(summary.id) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = summary.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (isActive) {
+                    Text(
+                        text = strings["programs.current_badge"],
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (summary.description.isNotBlank()) {
+                Text(
+                    text = summary.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = strings.format(
+                    "programs.day_count",
+                    "count" to summary.program?.days?.size.toString(),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgramDetail(
+    summary: ProgramSummary,
+    program: WorkoutProgram,
+    isActive: Boolean,
+    workoutInProgress: Boolean,
+    unit: WeightUnit,
+    strings: AppStrings,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← ${strings["common.back"]}")
+        }
+        Text(
+            text = program.name,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        if (program.description.isNotBlank()) {
+            Text(
+                text = program.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!summary.builtIn) {
+            Text(
+                text = strings["programs.my_programs"],
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        program.days.forEach { day ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -74,39 +565,213 @@ fun ProgramsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = workoutDayLabel(day, strings),
+                        text = day.title,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    StrongLifts5x5.exercisesFor(day).forEach { exercise ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = strings[exercise.nameKey],
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    text = strings.format(
-                                        "workout.sets_format",
-                                        "sets" to exercise.sets.toString(),
-                                        "reps" to exercise.reps.toString(),
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Text(
-                                text = WeightMath.format(data.weightFor(exercise), unit),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
+                    day.exercises.forEach { exercise ->
+                        ProgramExerciseRow(
+                            exercise = exercise,
+                            weightKg = exercise.defaultWeightKg,
+                            unit = unit,
+                            strings = strings,
+                        )
                     }
                 }
             }
         }
+
+        if (workoutInProgress) {
+            Text(
+                text = strings["programs.locked_active_workout"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (isActive) {
+            Text(
+                text = strings["programs.already_active"],
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+            )
+        } else {
+            Button(
+                onClick = onStart,
+                enabled = !workoutInProgress,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+            ) {
+                Text(strings["programs.start"])
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onEdit,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings[if (summary.builtIn) "programs.copy_edit" else "programs.edit"])
+            }
+            if (!summary.builtIn) {
+                OutlinedButton(
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(strings["programs.delete"])
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgramEditor(
+    text: String,
+    errors: List<TemplateError>,
+    strings: AppStrings,
+    modifier: Modifier = Modifier,
+    onTextChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onShowHelp: () -> Unit,
+    onSave: () -> Unit,
+    onSaveAndStart: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← ${strings["common.back"]}")
+            }
+            Text(
+                text = strings["programs.editor_title"],
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onShowHelp) {
+                Text(strings["editor.help_button"])
+            }
+        }
+
+        OutlinedTextField(
+            value = text,
+            onValueChange = onTextChange,
+            textStyle = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 380.dp),
+        )
+
+        if (errors.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = strings["programs.errors_title"],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    errors.forEach { error ->
+                        Text(
+                            text = templateErrorText(error, strings),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onSave,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+            ) {
+                Text(strings["programs.save"])
+            }
+            Button(
+                onClick = onSaveAndStart,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+            ) {
+                Text(strings["programs.save_and_start"])
+            }
+        }
+    }
+}
+
+private fun templateErrorText(error: TemplateError, strings: AppStrings): String {
+    val message = strings.format(
+        error.messageKey,
+        *error.args.map { it.key to it.value }.toTypedArray(),
+    )
+    return strings.format(
+        "template.error_line",
+        "line" to error.line.toString(),
+        "message" to message,
+    )
+}
+
+@Composable
+private fun ProgramExerciseRow(
+    exercise: Exercise,
+    weightKg: Double,
+    unit: WeightUnit,
+    strings: AppStrings,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = exercise.displayName(strings),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = strings.format(
+                    "workout.sets_format",
+                    "sets" to exercise.sets.toString(),
+                    "reps" to exercise.reps.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            text = WeightMath.format(weightKg, unit),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

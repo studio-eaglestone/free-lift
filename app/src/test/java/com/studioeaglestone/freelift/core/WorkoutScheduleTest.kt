@@ -84,7 +84,8 @@ class WorkoutScheduleTest {
 
     private fun session(finishedAt: Long): WorkoutSession = WorkoutSession(
         id = finishedAt,
-        programDay = ProgramDay.A,
+        dayIndex = 0,
+        dayTitle = "운동 A",
         startedAt = finishedAt - 3_600_000L,
         finishedAt = finishedAt,
         entries = emptyList(),

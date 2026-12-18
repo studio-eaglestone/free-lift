@@ -7,8 +7,13 @@ import org.json.JSONObject
 object AppDataCodec {
 
     fun encode(data: AppData): String = JSONObject().apply {
-        put("nextDay", data.nextDay.code)
+        put("nextDayIndex", data.nextDayIndex)
+        put("activeProgramId", data.activeProgramId)
         put("onboardingDone", data.onboardingDone)
+
+        put("customPrograms", JSONObject().apply {
+            for ((id, text) in data.customPrograms) put(id, text)
+        })
 
         data.profile?.let { profile ->
             put(
@@ -40,7 +45,7 @@ object AppDataCodec {
             put(
                 "activeWorkout",
                 JSONObject()
-                    .put("programDay", active.programDay.code)
+                    .put("dayIndex", active.dayIndex)
                     .put("startedAt", active.startedAt)
                     .put("completedSets", JSONObject().apply {
                         for ((id, sets) in active.completedSets) put(id, sets)
@@ -67,22 +72,24 @@ object AppDataCodec {
                 put(
                     JSONObject()
                         .put("id", session.id)
-                        .put("programDay", session.programDay.code)
+                        .put("dayIndex", session.dayIndex)
+                        .put("dayTitle", session.dayTitle)
                         .put("startedAt", session.startedAt)
                         .put("finishedAt", session.finishedAt)
                         .put("entries", JSONArray().apply {
                             for (entry in session.entries) {
-                                put(
-                                    JSONObject()
-                                        .put("exerciseId", entry.exerciseId)
-                                        .put("weightKg", entry.weightKg)
-                                        .put("completedSets", entry.completedSets)
-                                        .put("targetSets", entry.targetSets)
-                                        .put("targetReps", entry.targetReps)
-                                        .put("failed", entry.failed)
-                                        .put("nextWeightKg", entry.nextWeightKg)
-                                        .put("deloaded", entry.deloaded),
-                                )
+                                val json = JSONObject()
+                                    .put("exerciseId", entry.exerciseId)
+                                    .put("weightKg", entry.weightKg)
+                                    .put("completedSets", entry.completedSets)
+                                    .put("targetSets", entry.targetSets)
+                                    .put("targetReps", entry.targetReps)
+                                    .put("failed", entry.failed)
+                                    .put("nextWeightKg", entry.nextWeightKg)
+                                    .put("deloaded", entry.deloaded)
+                                    .put("exerciseName", entry.exerciseName)
+                                entry.exerciseNameKey?.let { json.put("exerciseNameKey", it) }
+                                put(json)
                             }
                         }),
                 )
@@ -101,8 +108,13 @@ object AppDataCodec {
         }
 
         val active = root.optJSONObject("activeWorkout")?.let { obj ->
+            val dayIndex = if (obj.has("dayIndex")) {
+                obj.optInt("dayIndex", 0)
+            } else {
+                legacyDayIndex(obj.optString("programDay"))
+            }
             ActiveWorkout(
-                programDay = ProgramDay.fromCode(obj.optString("programDay")),
+                dayIndex = dayIndex,
                 startedAt = obj.optLong("startedAt", 0L),
                 completedSets = obj.optJSONObject("completedSets").parseIntMap(),
                 failedExercises = obj.optJSONArray("failedExercises").toStringSet(),
@@ -112,7 +124,12 @@ object AppDataCodec {
         val history = root.optJSONArray("history").orEmptyObjects().map { session ->
             WorkoutSession(
                 id = session.optLong("id", 0L),
-                programDay = ProgramDay.fromCode(session.optString("programDay")),
+                dayIndex = if (session.has("dayIndex")) {
+                    session.optInt("dayIndex", 0)
+                } else {
+                    legacyDayIndex(session.optString("programDay"))
+                },
+                dayTitle = session.optString("dayTitle", ""),
                 startedAt = session.optLong("startedAt", 0L),
                 finishedAt = session.optLong("finishedAt", 0L),
                 entries = session.optJSONArray("entries").orEmptyObjects().map { entry ->
@@ -125,6 +142,8 @@ object AppDataCodec {
                         failed = entry.optBoolean("failed", false),
                         nextWeightKg = entry.optDouble("nextWeightKg", 0.0),
                         deloaded = entry.optBoolean("deloaded", false),
+                        exerciseNameKey = entry.optString("exerciseNameKey").takeIf { it.isNotEmpty() },
+                        exerciseName = entry.optString("exerciseName", ""),
                     )
                 },
             )
@@ -150,16 +169,29 @@ object AppDataCodec {
             )
         }
 
+        val nextDayIndex = if (root.has("nextDayIndex")) {
+            root.optInt("nextDayIndex", 0)
+        } else {
+            legacyDayIndex(root.optString("nextDay"))
+        }
+        val activeProgramId = root.optString("activeProgramId", DEFAULT_PROGRAM_ID)
+            .ifBlank { DEFAULT_PROGRAM_ID }
+
         return AppData(
-            nextDay = ProgramDay.fromCode(root.optString("nextDay")),
+            nextDayIndex = nextDayIndex.coerceAtLeast(0),
             progress = progress.ifEmpty { AppData.defaultProgress() },
             activeWorkout = active,
             history = history,
             profile = profile,
             onboardingDone = root.optBoolean("onboardingDone", false),
             cycle = cycle,
+            activeProgramId = activeProgramId,
+            customPrograms = root.optJSONObject("customPrograms").parseStringMap(),
         )
     }
+
+    private fun legacyDayIndex(code: String?): Int =
+        if (ProgramDay.fromCode(code) == ProgramDay.B) 1 else 0
 }
 
 private fun <T> JSONObject?.parseObjectMap(transform: (String, JSONObject) -> T): Map<String, T> {
@@ -177,6 +209,12 @@ private fun JSONObject?.parseIntMap(): Map<String, Int> {
 private fun JSONObject?.parseDoubleMap(): Map<String, Double> {
     if (this == null) return emptyMap()
     return keys().asSequence().associateWith { key -> optDouble(key, 0.0) }
+}
+
+private fun JSONObject?.parseStringMap(): Map<String, String> {
+    if (this == null) return emptyMap()
+    return keys().asSequence().associateWith { key -> optString(key, "") }
+        .filterValues { it.isNotEmpty() }
 }
 
 private fun JSONArray?.orEmptyObjects(): List<JSONObject> =

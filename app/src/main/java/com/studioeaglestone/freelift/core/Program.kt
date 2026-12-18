@@ -1,11 +1,16 @@
 package com.studioeaglestone.freelift.core
 
+const val DEFAULT_PROGRAM_ID = "stronglifts-5x5"
+
 data class Exercise(
     val id: String,
-    val nameKey: String,
+    val nameKey: String?,
     val sets: Int,
     val reps: Int,
     val defaultWeightKg: Double,
+    val name: String = "",
+    val incrementKg: Double? = null,
+    val restSeconds: Int? = null,
 )
 
 object Exercises {
@@ -17,9 +22,62 @@ object Exercises {
 
     val all: List<Exercise> = listOf(Squat, BenchPress, BarbellRow, OverheadPress, Deadlift)
 
+    private val nameAliases: Map<String, Exercise> = mapOf(
+        "squat" to Squat,
+        "back squat" to Squat,
+        "스쿼트" to Squat,
+        "bench press" to BenchPress,
+        "bench" to BenchPress,
+        "벤치프레스" to BenchPress,
+        "벤치 프레스" to BenchPress,
+        "barbell row" to BarbellRow,
+        "bent over row" to BarbellRow,
+        "row" to BarbellRow,
+        "바벨 로우" to BarbellRow,
+        "바벨로우" to BarbellRow,
+        "로우" to BarbellRow,
+        "overhead press" to OverheadPress,
+        "ohp" to OverheadPress,
+        "press" to OverheadPress,
+        "오버헤드 프레스" to OverheadPress,
+        "오버헤드프레스" to OverheadPress,
+        "deadlift" to Deadlift,
+        "데드리프트" to Deadlift,
+    )
+
     fun byId(id: String): Exercise? = all.firstOrNull { it.id == id }
+
+    fun findByName(raw: String): Exercise? {
+        val key = raw.trim().lowercase().replace(Regex("\\s+"), " ")
+        return nameAliases[key]
+    }
 }
 
+data class WorkoutDay(
+    val title: String,
+    val exercises: List<Exercise>,
+)
+
+data class WorkoutProgram(
+    val id: String,
+    val name: String,
+    val description: String,
+    val days: List<WorkoutDay>,
+) {
+    fun exercisesFor(dayIndex: Int): List<Exercise> =
+        days.getOrNull(dayIndex)?.exercises.orEmpty()
+
+    fun dayTitle(dayIndex: Int): String =
+        days.getOrNull(dayIndex)?.title.orEmpty()
+
+    fun nextDayIndex(dayIndex: Int): Int =
+        if (days.isEmpty()) 0 else (dayIndex.coerceAtLeast(0) + 1) % days.size
+
+    fun allExercises(): List<Exercise> =
+        days.flatMap { it.exercises }.distinctBy { it.id }
+}
+
+/** Legacy A/B day marker kept for StrongLifts cycle data and old backups. */
 enum class ProgramDay(val code: String) {
     A("A"),
     B("B");
@@ -30,17 +88,3 @@ enum class ProgramDay(val code: String) {
         fun fromCode(code: String?): ProgramDay = entries.firstOrNull { it.code == code } ?: A
     }
 }
-
-data class WorkoutProgram(
-    val nameKey: String,
-    val dayA: List<Exercise>,
-    val dayB: List<Exercise>,
-) {
-    fun exercisesFor(day: ProgramDay): List<Exercise> = if (day == ProgramDay.A) dayA else dayB
-}
-
-val StrongLifts5x5: WorkoutProgram = WorkoutProgram(
-    nameKey = "program.stronglifts_5x5",
-    dayA = listOf(Exercises.Squat, Exercises.BenchPress, Exercises.BarbellRow),
-    dayB = listOf(Exercises.Squat, Exercises.OverheadPress, Exercises.Deadlift),
-)

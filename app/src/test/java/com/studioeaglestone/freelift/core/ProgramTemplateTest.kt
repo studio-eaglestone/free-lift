@@ -1,0 +1,266 @@
+package com.studioeaglestone.freelift.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class ProgramTemplateTest {
+
+    private fun templateDir(): File =
+        File(System.getProperty("workoutTemplateDir") ?: "workout-template")
+
+    private fun parse(text: String, locale: String = "en"): TemplateParseResult =
+        ProgramTemplateParser.parse("test", text.trimIndent(), locale)
+
+    @Test
+    fun `every built in template file parses in both languages`() {
+        val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
+        assertTrue(files.size >= 3)
+        val ids = files.map { it.name.removeSuffix(".txt") }
+        assertTrue(ids.containsAll(listOf("stronglifts-5x5", "starting-strength", "stronglifts-5x5-plus")))
+
+        for (file in files) {
+            for (locale in listOf("kr", "en")) {
+                val id = file.name.removeSuffix(".txt")
+                val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale)
+                assertTrue("$id ($locale): ${result.errors}", result.isValid)
+                val program = result.program!!
+                assertTrue(program.name.isNotBlank())
+                assertTrue(program.description.isNotBlank())
+                assertTrue(program.days.isNotEmpty())
+                assertTrue(program.days.all { day -> day.title.isNotBlank() && day.exercises.isNotEmpty() })
+            }
+        }
+    }
+
+    @Test
+    fun `stronglifts template matches the original program`() {
+        val program = TestTemplates.load()
+        assertEquals("StrongLifts 5×5", program.name)
+        assertEquals(listOf("운동 A", "운동 B"), program.days.map { it.title })
+        assertEquals(listOf("squat", "bench", "row"), program.days[0].exercises.map { it.id })
+        assertEquals(listOf("squat", "ohp", "deadlift"), program.days[1].exercises.map { it.id })
+
+        val squat = program.days[0].exercises[0]
+        assertEquals(5, squat.sets)
+        assertEquals(5, squat.reps)
+        assertEquals(20.0, squat.defaultWeightKg, 0.001)
+        assertEquals("exercise.squat", squat.nameKey)
+
+        val deadlift = program.days[1].exercises[2]
+        assertEquals(1, deadlift.sets)
+        assertEquals(5, deadlift.reps)
+        assertEquals(40.0, deadlift.defaultWeightKg, 0.001)
+    }
+
+    @Test
+    fun `localized headers and descriptions pick the requested language`() {
+        val text = """
+            name: 나만의 운동 | My Workout
+            description: 한국어 설명 | English description
+            ## 운동 A | Workout A
+            Squat / 5x5 / 20kg
+        """
+        val ko = parse(text, "kr").program!!
+        val en = parse(text, "en").program!!
+
+        assertEquals("나만의 운동", ko.name)
+        assertEquals("한국어 설명", ko.description)
+        assertEquals("운동 A", ko.days.first().title)
+        assertEquals("exercise.squat", ko.days.first().exercises.first().nameKey)
+        assertEquals("squat", ko.days.first().exercises.first().id)
+
+        assertEquals("My Workout", en.name)
+        assertEquals("English description", en.description)
+        assertEquals("Workout A", en.days.first().title)
+    }
+
+    @Test
+    fun `sets weight increment and rest are parsed`() {
+        val result = parse(
+            """
+            name: Detail
+            ## Day 1
+            Squat / 5x5 / 22.5kg / +2.5kg / 180s
+            Bench Press / 5x5 / 45lb / +5lb / 3m
+            Plank / 3x30 / 0kg / +0kg / 60s
+            """,
+        )
+        assertTrue(result.isValid)
+        val exercises = result.program!!.days.first().exercises
+
+        val squat = exercises[0]
+        assertEquals(22.5, squat.defaultWeightKg, 0.001)
+        assertEquals(2.5, squat.incrementKg!!, 0.001)
+        assertEquals(180, squat.restSeconds)
+
+        val bench = exercises[1]
+        assertEquals(WeightMath.toKg(45.0, WeightUnit.LB), bench.defaultWeightKg, 0.001)
+        assertEquals(WeightMath.toKg(5.0, WeightUnit.LB), bench.incrementKg!!, 0.001)
+        assertEquals(180, bench.restSeconds)
+
+        val plank = exercises[2]
+        assertEquals(0.0, plank.defaultWeightKg, 0.001)
+        assertEquals(0.0, plank.incrementKg!!, 0.001)
+        assertEquals(60, plank.restSeconds)
+        assertEquals("custom-plank", plank.id)
+        assertNull(plank.nameKey)
+        assertEquals("Plank", plank.name)
+    }
+
+    @Test
+    fun `custom exercise id and name stay stable across language switches`() {
+        val text = "name: Bilingual\n## 운동 | Day\n플랭크 | Plank / 3x30 / 0kg"
+        val ko = parse(text, "kr").program!!.days.first().exercises.first()
+        val en = parse(text, "en").program!!.days.first().exercises.first()
+
+        assertEquals("custom-plank", ko.id)
+        assertEquals("custom-plank", en.id)
+        assertEquals("플랭크", ko.name)
+        assertEquals("Plank", en.name)
+    }
+
+    @Test
+    fun `unknown exercise gets a custom id`() {
+        val exercise = parse(
+            """
+            name: Custom
+            ## Day 1
+            Landmine Press / 3x8 / 15kg
+            """,
+        ).program!!.days.first().exercises.first()
+
+        assertEquals("custom-landmine-press", exercise.id)
+        assertNull(exercise.nameKey)
+        assertEquals("Landmine Press", exercise.name)
+    }
+
+    @Test
+    fun `comments and week markers are ignored`() {
+        val result = parse(
+            """
+            // comment
+            # Week 1
+            name: Comments
+            ## Day 1
+            // another comment
+            Squat / 5x5 / 20kg
+            """,
+        )
+        assertTrue(result.isValid)
+        assertEquals(1, result.program!!.days.first().exercises.size)
+    }
+
+    @Test
+    fun `duplicate exercise on the same day reports the line`() {
+        val result = parse(
+            """
+            name: Dup
+            ## Day 1
+            Squat / 5x5 / 20kg
+            Squat / 3x5 / 20kg
+            """,
+        )
+        assertFalse(result.isValid)
+        assertNull(result.program)
+        val error = result.errors.single()
+        assertEquals(4, error.line)
+        assertEquals("template.error.duplicate_exercise", error.messageKey)
+    }
+
+    @Test
+    fun `empty day reports an error`() {
+        val result = parse(
+            """
+            name: Empty
+            ## Day 1
+            ## Day 2
+            Squat / 5x5 / 20kg
+            """,
+        )
+        assertFalse(result.isValid)
+        assertEquals("template.error.empty_day", result.errors.first().messageKey)
+        assertEquals(2, result.errors.first().line)
+    }
+
+    @Test
+    fun `missing name and missing days are reported`() {
+        val noName = parse("## Day 1\nSquat / 5x5 / 20kg")
+        assertFalse(noName.isValid)
+        assertTrue(noName.errors.any { it.messageKey == "template.error.missing_name" })
+
+        val noDays = parse("name: Only Name")
+        assertFalse(noDays.isValid)
+        assertTrue(noDays.errors.any { it.messageKey == "template.error.no_days" })
+    }
+
+    @Test
+    fun `invalid exercise lines report specific errors`() {
+        val badFormat = parse("name: Bad\n## Day\nSquat only")
+        assertTrue(badFormat.errors.any { it.messageKey == "template.error.exercise_format" && it.line == 3 })
+
+        val badSets = parse("name: Bad\n## Day\nSquat / five / 20kg")
+        assertTrue(badSets.errors.any { it.messageKey == "template.error.sets_reps" })
+
+        val badWeight = parse("name: Bad\n## Day\nSquat / 5x5 / heavy")
+        assertTrue(badWeight.errors.any { it.messageKey == "template.error.weight" })
+
+        val badIncrement = parse("name: Bad\n## Day\nSquat / 5x5 / 20kg / 2.5kg")
+        assertTrue(badIncrement.errors.any { it.messageKey == "template.error.increment" })
+
+        val badRest = parse("name: Bad\n## Day\nSquat / 5x5 / 20kg / +2.5kg / soon")
+        assertTrue(badRest.errors.any { it.messageKey == "template.error.rest" })
+
+        val unknown = parse("name: Bad\nsomething")
+        assertTrue(unknown.errors.any { it.messageKey == "template.error.unknown_line" })
+
+        val tooMany = parse("name: Bad\n## Day\nSquat / 5x5 / 20kg / +2.5kg / 180s / extra")
+        assertTrue(tooMany.errors.any { it.messageKey == "template.error.too_many_fields" })
+    }
+
+    @Test
+    fun `all template error keys exist in both language packs`() {
+        val keys = listOf(
+            "template.error_line",
+            "template.error.day_title",
+            "template.error.unknown_line",
+            "template.error.missing_name",
+            "template.error.duplicate_exercise",
+            "template.error.no_days",
+            "template.error.empty_day",
+            "template.error.exercise_format",
+            "template.error.too_many_fields",
+            "template.error.sets_reps",
+            "template.error.weight",
+            "template.error.increment",
+            "template.error.rest",
+        )
+        for (locale in listOf("kr", "en")) {
+            val file = File(System.getProperty("languagePackDir") ?: "language-pack", "$locale.json")
+            val strings = parseLanguagePackStrings(file.readText(Charsets.UTF_8))
+            for (key in keys) {
+                assertNotNull("$locale missing $key", strings[key])
+            }
+        }
+    }
+
+    private fun parseLanguagePackStrings(json: String): Map<String, String> {
+        val root = org.json.JSONObject(json).getJSONObject("strings")
+        val result = mutableMapOf<String, String>()
+        fun flatten(obj: org.json.JSONObject, prefix: String) {
+            for (key in obj.keys()) {
+                val path = if (prefix.isEmpty()) key else "$prefix.$key"
+                when (val value = obj.get(key)) {
+                    is org.json.JSONObject -> flatten(value, path)
+                    is String -> result[path] = value
+                }
+            }
+        }
+        flatten(root, "")
+        return result
+    }
+}

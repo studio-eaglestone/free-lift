@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
@@ -67,6 +68,9 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     val strings = remember(locale) { languageRepository.stringsFor(locale) }
 
+    LaunchedEffect(locale) {
+        viewModel.setLocale(locale)
+    }
     LaunchedEffect(viewModel.data.onboardingDone) {
         if (viewModel.data.onboardingDone) tab = AppTab.Workout
     }
@@ -131,11 +135,18 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     }
 
     viewModel.lastFinishedSession?.let { session ->
+        val activeProgram = viewModel.program(viewModel.data.activeProgramId, locale)
+        val nextDayTitle = activeProgram?.dayTitle(viewModel.data.nextDayIndex).orEmpty()
         WorkoutSummaryDialog(
             session = session,
             strings = strings,
             unit = viewModel.settings.unit,
-            cycleLine = cycleSummaryLine(viewModel.data, strings, System.currentTimeMillis()),
+            nextDayTitle = nextDayTitle,
+            cycleLine = if (viewModel.data.activeProgramId == DEFAULT_PROGRAM_ID) {
+                cycleSummaryLine(viewModel.data, strings, System.currentTimeMillis())
+            } else {
+                null
+            },
             onDismiss = viewModel::dismissSummary,
         )
     }

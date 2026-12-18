@@ -6,7 +6,7 @@ data class ExerciseProgress(
 )
 
 data class ActiveWorkout(
-    val programDay: ProgramDay,
+    val dayIndex: Int,
     val startedAt: Long,
     val completedSets: Map<String, Int> = emptyMap(),
     val failedExercises: Set<String> = emptySet(),
@@ -21,11 +21,14 @@ data class SessionEntry(
     val failed: Boolean,
     val nextWeightKg: Double,
     val deloaded: Boolean = false,
+    val exerciseNameKey: String? = null,
+    val exerciseName: String = "",
 )
 
 data class WorkoutSession(
     val id: Long,
-    val programDay: ProgramDay,
+    val dayIndex: Int,
+    val dayTitle: String,
     val startedAt: Long,
     val finishedAt: Long,
     val entries: List<SessionEntry>,
@@ -39,17 +42,19 @@ data class ProgramCycle(
 )
 
 data class AppData(
-    val nextDay: ProgramDay = ProgramDay.A,
+    val nextDayIndex: Int = 0,
     val progress: Map<String, ExerciseProgress> = defaultProgress(),
     val activeWorkout: ActiveWorkout? = null,
     val history: List<WorkoutSession> = emptyList(),
     val profile: UserProfile? = null,
     val onboardingDone: Boolean = false,
     val cycle: ProgramCycle? = null,
+    val activeProgramId: String = DEFAULT_PROGRAM_ID,
+    val customPrograms: Map<String, String> = emptyMap(),
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =
-            Exercises.all.associate { it.id to ExerciseProgress(it.defaultWeightKg) }
+            Exercises.all.associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
     }
 }
 
