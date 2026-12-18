@@ -40,15 +40,16 @@ object WeightMath {
     fun displayWeight(kg: Double, unit: WeightUnit): Double =
         toDisplay(roundToIncrement(kg, unit), unit)
 
-    fun format(kg: Double, unit: WeightUnit): String {
+    fun formatValue(kg: Double, unit: WeightUnit): String {
         val value = displayWeight(kg, unit)
-        val text = if (abs(value - value.roundToInt()) < 1e-6) {
+        return if (abs(value - value.roundToInt()) < 1e-6) {
             value.roundToInt().toString()
         } else {
             String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
         }
-        return "$text ${unit.code}"
     }
+
+    fun format(kg: Double, unit: WeightUnit): String = "${formatValue(kg, unit)} ${unit.code}"
 
     private const val LB_STEP_REFERENCE = 45.0
 }
