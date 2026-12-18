@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ChartMetric
@@ -171,7 +172,6 @@ fun HistoryScreen(
                 history = history,
                 metric = chartMetric,
                 range = chartRange,
-                points = chartPoints,
                 values = chartValues,
                 selectedPointIndex = selectedPointIndex,
                 strings = strings,
@@ -981,7 +981,6 @@ private fun ChartCard(
     history: List<WorkoutSession>,
     metric: ChartMetric,
     range: ChartRange,
-    points: List<ExercisePoint>,
     values: List<Pair<ExercisePoint, Double>>,
     selectedPointIndex: Int?,
     strings: AppStrings,
@@ -1060,23 +1059,38 @@ private fun ChartCard(
                 }
             }
 
-            if (points.size < 2 || values.size < 2) {
+            if (values.isEmpty()) {
                 Text(
-                    text = strings["history.chart_not_enough"],
+                    text = strings["history.chart_no_data"],
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                val single = values.size == 1
                 val minValue = values.minOf { it.second }
                 val maxValue = values.maxOf { it.second }
                 val selected = selectedPointIndex?.takeIf { it in values.indices }
-                ChartSummaryLine(
-                    metric = metric,
-                    values = values,
-                    strings = strings,
-                    unit = unit,
-                    onOpenExerciseHistory = onOpenExerciseHistory,
-                )
+                if (single) {
+                    val pair = values.first()
+                    Text(
+                        text = formatChartValue(metric, pair.second, unit),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = strings["history.chart_single_hint"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    ChartSummaryLine(
+                        metric = metric,
+                        values = values,
+                        strings = strings,
+                        unit = unit,
+                        onOpenExerciseHistory = onOpenExerciseHistory,
+                    )
+                }
                 val primary = MaterialTheme.colorScheme.primary
                 val onSurface = MaterialTheme.colorScheme.onSurface
                 val surface = MaterialTheme.colorScheme.surface
@@ -1085,24 +1099,26 @@ private fun ChartCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(300.dp),
+                        .height(if (single) 200.dp else 300.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(end = 6.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = formatChartValue(metric, maxValue, unit),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = formatChartValue(metric, minValue, unit),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (!single) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(end = 6.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = formatChartValue(metric, maxValue, unit),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = formatChartValue(metric, minValue, unit),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     Canvas(
                         modifier = Modifier
@@ -1163,33 +1179,39 @@ private fun ChartCard(
                                 strokeWidth = 1.dp.toPx(),
                             )
                         }
-                        val path = Path()
-                        values.forEachIndexed { index, pair ->
-                            val x = xFor(index)
-                            val y = yFor(pair.second)
-                            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        if (count > 1) {
+                            val path = Path()
+                            values.forEachIndexed { index, pair ->
+                                val x = xFor(index)
+                                val y = yFor(pair.second)
+                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                            }
+                            drawPath(
+                                path = path,
+                                color = primary,
+                                style = Stroke(
+                                    width = 2.5.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round,
+                                ),
+                            )
                         }
-                        drawPath(
-                            path = path,
-                            color = primary,
-                            style = Stroke(
-                                width = 2.5.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round,
-                            ),
-                        )
                         values.forEachIndexed { index, pair ->
                             val x = xFor(index)
                             val y = yFor(pair.second)
-                            val isSelected = selected == index
+                            val isSelected = selected == index || single
                             if (isSelected) {
                                 drawCircle(
                                     color = selectedColor.copy(alpha = 0.25f),
-                                    radius = 10.dp.toPx(),
+                                    radius = if (single) 14.dp.toPx() else 10.dp.toPx(),
                                     center = Offset(x, y),
                                 )
                             }
-                            val radius = if (isSelected) 6.dp.toPx() else 5.dp.toPx()
+                            val radius = when {
+                                single -> 7.dp.toPx()
+                                isSelected -> 6.dp.toPx()
+                                else -> 5.dp.toPx()
+                            }
                             val success = pair.first.success && pair.first.valueFor(metric) != null
                             if (success) {
                                 drawCircle(
@@ -1213,18 +1235,28 @@ private fun ChartCard(
                         }
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth()) {
+                if (single) {
                     Text(
                         text = formatShortDate(values.first().first.time, strings.current.locale),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(
-                        text = formatShortDate(values.last().first.time, strings.current.locale),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = formatShortDate(values.first().first.time, strings.current.locale),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = formatShortDate(values.last().first.time, strings.current.locale),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 if (selected != null) {
                     val pair = values[selected]

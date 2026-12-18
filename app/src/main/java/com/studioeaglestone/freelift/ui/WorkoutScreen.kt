@@ -82,18 +82,23 @@ fun WorkoutScreen(
     } else {
         formatDateWithWeekday(nextDate, strings.current.locale)
     }
+    val daysUntilNext = WorkoutSchedule.daysUntil(todayStart, nextDate)
     val nextSubline: String? = when {
         active != null -> null
         finishedToday -> {
-            val restDays = WorkoutSchedule.restDaysAfterLast(data, nextDate)
-            when {
-                restDays <= 0 -> strings["workout.rest_after_today_none"]
-                restDays == 1 -> strings["workout.rest_after_today_one"]
-                restDays == 2 -> strings["workout.rest_after_today_two"]
-                else -> strings.format("workout.rest_after_today_days", "days" to restDays.toString())
+            if (daysUntilNext <= 1) {
+                strings["workout.after_done_tomorrow"]
+            } else {
+                strings.format("workout.after_done_days", "days" to daysUntilNext.toString())
             }
         }
-        nextDate > todayStart -> strings["workout.rest_today"]
+        nextDate > todayStart -> {
+            if (daysUntilNext <= 1) {
+                strings["workout.rest_today_tomorrow"]
+            } else {
+                strings.format("workout.rest_today_days", "days" to daysUntilNext.toString())
+            }
+        }
         else -> null
     }
 

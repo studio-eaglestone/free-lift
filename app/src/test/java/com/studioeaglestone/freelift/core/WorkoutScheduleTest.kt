@@ -181,6 +181,15 @@ class WorkoutScheduleTest {
     }
 
     @Test
+    fun `days until counts calendar days between dates`() {
+        val saturday = at(2026, Calendar.DECEMBER, 19, 10)
+        val monday = at(2026, Calendar.DECEMBER, 21, 10)
+
+        assertEquals(2, WorkoutSchedule.daysUntil(saturday, monday))
+        assertEquals(0, WorkoutSchedule.daysUntil(monday, saturday))
+    }
+
+    @Test
     fun `schedule weekly target follows weekdays and interval`() {
         assertEquals(3, WorkoutScheduleSettings().weeklyTarget())
         assertEquals(

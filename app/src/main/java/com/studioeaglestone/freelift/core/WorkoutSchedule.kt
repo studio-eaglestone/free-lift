@@ -119,13 +119,21 @@ object WorkoutSchedule {
         val lastDay = CycleMath.startOfDayMillis(last)
         val nextDay = CycleMath.startOfDayMillis(nextDate)
         if (nextDay <= lastDay) return 0
+        return (daysUntil(lastDay, nextDay) - 1).coerceAtLeast(0)
+    }
+
+    /** Calendar days from [fromDay] to [toDay]. */
+    fun daysUntil(fromDay: Long, toDay: Long): Int {
+        val start = CycleMath.startOfDayMillis(fromDay)
+        val end = CycleMath.startOfDayMillis(toDay)
+        if (end <= start) return 0
         var days = 0
-        var cursor = lastDay
-        while (cursor < nextDay) {
+        var cursor = start
+        while (cursor < end) {
             cursor = addDays(cursor, 1)
             days += 1
         }
-        return (days - 1).coerceAtLeast(0)
+        return days
     }
 
     fun isoWeekday(time: Long): Int {
