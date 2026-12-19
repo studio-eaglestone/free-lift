@@ -97,7 +97,7 @@ This is the first FreeLift pre-release. It includes:
 
 ## Before you update
 
-This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](SECURITY.md).
+This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/SECURITY.md).
 
 ## Not included
 
@@ -111,9 +111,9 @@ This is an early pre-release. Export a JSON backup before you update, and expect
 - [Latest release](https://github.com/studio-eaglestone/free-lift/releases/latest)
 - [GitHub Issues](https://github.com/studio-eaglestone/free-lift/issues)
 - [Wiki user manual](https://github.com/studio-eaglestone/free-lift/wiki)
-- [Full feature list](docs/features.md)
-- [Privacy details](docs/privacy.md)
+- [Full feature list](https://github.com/studio-eaglestone/free-lift/blob/main/docs/features.md)
+- [Privacy details](https://github.com/studio-eaglestone/free-lift/blob/main/docs/privacy.md)
 
 ## License
 
-FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](LICENSE). Copyright (C) 2026 studio-eaglestone.
+FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/LICENSE). Copyright (C) 2026 studio-eaglestone.

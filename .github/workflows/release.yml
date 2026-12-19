@@ -164,6 +164,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Download release files
         uses: actions/download-artifact@v8
         with:
@@ -183,7 +186,14 @@ jobs:
             echo "::error::A GitHub Release already exists for $GITHUB_REF_NAME. Delete it before re-running this workflow."
             exit 1
           fi
-          RELEASE_ARGS=(--repo "$GITHUB_REPOSITORY" --title "FreeLift v${VERSION}" --generate-notes --verify-tag)
+          RELEASE_ARGS=(--repo "$GITHUB_REPOSITORY" --title "FreeLift v${VERSION}" --verify-tag)
+          NOTES_FILE="CHANGELOG-${VERSION%.*}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            echo "Using release notes from $NOTES_FILE"
+            RELEASE_ARGS+=(--notes-file "$NOTES_FILE")
+          else
+            RELEASE_ARGS+=(--generate-notes)
+          fi
           case "$VERSION" in
             0.*) RELEASE_ARGS+=(--prerelease) ;;
           esac

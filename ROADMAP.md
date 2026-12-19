@@ -72,12 +72,12 @@ Done:
 - Added a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, verifies the signature and APK metadata (package, version, and no internet permission), writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed. Tags starting with `v0.` are marked as pre-releases. A manual `workflow_dispatch` run builds and uploads the artifacts without creating a release.
 - Added a concise README install section with the latest release link and the Wiki install guide, a three-screenshot Features gallery, Wiki user manual links, and the Powered by Freebuff footer.
 - Added the English Wiki user manual (Home, Install, User Guide, and FAQ) with current app screenshots.
-- Added `CHANGELOG-0.1.md` with the v0.1.0 pre-release notes.
+- Created the release signing key outside the repository and added the four GitHub Actions signing secrets. A manual `workflow_dispatch` run of the release workflow succeeded.
+- Added `CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
 
 Remaining:
 
-- Create a release signing key and keep the keystore and passwords out of the repository. The `.gitignore` already covers common key and password files.
-- Add GitHub Secrets for the release keystore and passwords (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+- Confirm the release keystore and passwords are backed up in at least two safe places outside the repository.
 - Test the signed release APK on a clean device. Debug and release APKs use different keys, so they cannot overwrite each other; export a JSON backup before removing the debug app.
 - Review `docs/privacy.md` and make sure it matches the current app (no cloud sync, no Health Connect). Decide whether to link the repository document or publish a separate public page. Decide the public contact email.
 - Enable private vulnerability reporting in the GitHub repository settings.

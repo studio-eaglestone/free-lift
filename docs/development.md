@@ -33,9 +33,11 @@ GitHub Actions builds and publishes releases with [`.github/workflows/release.ym
 3. Runs the unit tests and builds the signed release APK with the keystore stored in GitHub Actions secrets.
 4. Verifies the APK signature with `apksigner` and checks the package name, version, and permissions with `aapt2`. The APK must not request `android.permission.INTERNET`.
 5. Writes `FreeLift-v<version>.apk` and `FreeLift-v<version>.apk.sha256`.
-6. A separate release job creates a GitHub Release and attaches both files. Tags starting with `v0.` are marked as pre-releases. If a release already exists for the tag, the job fails with a clear message.
+6. A separate release job creates a GitHub Release and attaches both files. If `CHANGELOG-<major>.<minor>.md` exists (for example `CHANGELOG-0.1.md` for `v0.1.0`), the job uses that file as the release notes. Otherwise, it uses GitHub's generated notes. Tags starting with `v0.` are marked as pre-releases. If a release already exists for the tag, the job fails with a clear message.
 
 Bump `appVersionName` and `appVersionCode` in `app/build.gradle.kts` before you push a tag. The workflow fails if the tag does not match `versionName`.
+
+Add or update `CHANGELOG-<major>.<minor>.md` before you push a tag. Keep links in that file as full URLs so they also work in the GitHub Release body.
 
 To test the release build without publishing, run the workflow manually: GitHub Actions > Release APK > Run workflow. `workflow_dispatch` runs the tests, signing, and checks, then uploads the APK and checksum as workflow artifacts. It does not create a GitHub Release.
 
