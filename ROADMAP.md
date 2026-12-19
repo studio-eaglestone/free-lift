@@ -73,7 +73,8 @@ Done:
 - Added a concise README install section with the latest release link and the Wiki install guide, a three-screenshot Features gallery, Wiki user manual links, and the Powered by Freebuff footer.
 - Added the English Wiki user manual (Home, Install, User Guide, and FAQ) with current app screenshots.
 - Created the release signing key outside the repository and added the four GitHub Actions signing secrets. A manual `workflow_dispatch` run of the release workflow succeeded.
-- Added `CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
+- Added `CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `CHANGELOG-<version>.md` or `CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
+- Added third-party license notices for the included AndroidX and Kotlin libraries in `THIRD_PARTY_NOTICES.md`.
 
 Remaining:
 
@@ -83,7 +84,6 @@ Remaining:
 - Enable private vulnerability reporting in the GitHub repository settings.
 - Add repository topics such as `android`, `strength-training`, `workout-tracker`, `kotlin`, and `jetpack-compose`.
 - Publish the APK and SHA-256 checksum on GitHub Releases when the app is ready.
-- Add third-party license notices for the included libraries.
 - Status: user testing is running on the debug build.
 
 ## 4. Automated checks (CI)

@@ -91,6 +91,7 @@ Korean and English are supported. Language files are in [`language-pack/`](langu
 - [Development](docs/development.md)
 - [Languages](docs/languages.md)
 - [Privacy](docs/privacy.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md)
 
 ## Issues

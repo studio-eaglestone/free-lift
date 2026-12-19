@@ -93,7 +93,7 @@ This is the first FreeLift pre-release. It includes:
 
 - Updated README with a concise install section, latest release link, key screenshots, and Wiki links.
 - English user manual on the GitHub Wiki: Home, Install, User Guide, and FAQ, with current app screenshots.
-- Feature, architecture, storage, development, language, and privacy documents under `docs/`.
+- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `THIRD_PARTY_NOTICES.md`.
 
 ## Before you update
 
