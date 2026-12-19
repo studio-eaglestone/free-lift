@@ -68,13 +68,13 @@ Done:
 - Added a privacy document and a neutral trademark notice to the README.
 - Changed the Korean language code from `kr` to `ko` and migrated saved language settings.
 - Documented the English rule for commit messages and pull requests.
+- Added release signing configuration in `app/build.gradle.kts`. It reads the git-ignored `keystore.properties` file when present.
+- Added a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, verifies the signature and APK metadata (package, version, and no internet permission), writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed. Tags starting with `v0.` are marked as pre-releases. A manual `workflow_dispatch` run builds and uploads the artifacts without creating a release.
 
 Remaining:
 
-- Commit the current work and merge the open pull request into `main`.
-- Create a release signing key and keep the keystore and passwords out of the repository. The `.gitignore` already covers common key and password files. Connect the release signing config in `app/build.gradle.kts`.
+- Create a release signing key and keep the keystore and passwords out of the repository. The `.gitignore` already covers common key and password files.
 - Add GitHub Secrets for the release keystore and passwords (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
-- Add a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed.
 - Test the signed release APK on a clean device. Debug and release APKs use different keys, so they cannot overwrite each other; export a JSON backup before removing the debug app.
 - Add a `CHANGELOG.md` in English and prepare v0.1.0 release notes.
 - Review `docs/privacy.md` and make sure it matches the current app (no cloud sync, no Health Connect). Decide whether to link the repository document or publish a separate public page. Decide the public contact email.

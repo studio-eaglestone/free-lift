@@ -31,7 +31,7 @@ The goal is simple — **let everyone enjoy lifting, for free.**
 
 FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on the device and is not ready for a public release yet.
 
-APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases).
+APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases). GitHub Actions builds, signs, and publishes the APK when a `v*` tag is pushed.
 
 ## Features
 

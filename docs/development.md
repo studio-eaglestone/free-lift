@@ -24,7 +24,61 @@ Build a debug APK:
 
 The debug APK is written to `app/build/outputs/apk/debug/`.
 
-There is no CI workflow yet. Automated checks on pull requests are planned in [ROADMAP.md](../ROADMAP.md) item 4.
+## Release builds
+
+GitHub Actions builds and publishes releases with [`.github/workflows/release.yml`](../.github/workflows/release.yml). Push a tag that matches `versionName` (for example `v0.1.0`) to start a release. The workflow:
+
+1. Reads `versionName` and `versionCode` from Gradle (`:app:printVersion`).
+2. Checks that a tag push matches `versionName`.
+3. Runs the unit tests and builds the signed release APK with the keystore stored in GitHub Actions secrets.
+4. Verifies the APK signature with `apksigner` and checks the package name, version, and permissions with `aapt2`. The APK must not request `android.permission.INTERNET`.
+5. Writes `FreeLift-v<version>.apk` and `FreeLift-v<version>.apk.sha256`.
+6. A separate release job creates a GitHub Release and attaches both files. Tags starting with `v0.` are marked as pre-releases. If a release already exists for the tag, the job fails with a clear message.
+
+Bump `appVersionName` and `appVersionCode` in `app/build.gradle.kts` before you push a tag. The workflow fails if the tag does not match `versionName`.
+
+To test the release build without publishing, run the workflow manually: GitHub Actions > Release APK > Run workflow. `workflow_dispatch` runs the tests, signing, and checks, then uploads the APK and checksum as workflow artifacts. It does not create a GitHub Release.
+
+### Signing key
+
+Create one release keystore and keep it outside the repository. Back it up in at least two safe places. If you lose it, you cannot update the app with the same signing identity.
+
+```bash
+keytool -genkeypair -v \
+  -keystore freelift-release.jks \
+  -alias freelift \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Add these repository secrets in GitHub under Settings > Secrets and variables > Actions:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 of the keystore file (`base64 freelift-release.jks \| tr -d '\n'`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias, for example `freelift` |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+For a local signed release build, create `keystore.properties` in the repository root. It is git-ignored.
+
+```properties
+storeFile=/absolute/path/to/freelift-release.jks
+storePassword=...
+keyAlias=freelift
+keyPassword=...
+```
+
+Then run:
+
+```bash
+./gradlew :app:assembleRelease :app:testDebugUnitTest
+```
+
+The signed APK is written to `app/build/outputs/apk/release/app-release.apk`. Without `keystore.properties`, the release build is unsigned. Debug and release APKs use different signing keys, so they cannot overwrite each other; export a JSON backup before you replace a debug build with a release build.
+
+## Automated checks
+
+Automated checks on pull requests are planned in [ROADMAP.md](../ROADMAP.md) item 4. The release workflow runs `:app:testDebugUnitTest` on tag pushes.
 
 ## Project layout
 
