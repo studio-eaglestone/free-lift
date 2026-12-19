@@ -1,9 +1,28 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val appVersionCode = 1
+val appVersionName = "0.1.0"
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+val releaseSigningReady = keystorePropertiesFile.exists()
+if (releaseSigningReady) {
+    val missingKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+    require(missingKeys.isEmpty()) {
+        "keystore.properties is missing required values: ${missingKeys.joinToString(", ")}"
+    }
 }
 
 android {
@@ -14,8 +33,8 @@ android {
         applicationId = "com.studioeaglestone.freelift"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     sourceSets {
@@ -26,9 +45,23 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -58,6 +91,15 @@ kotlin {
 tasks.withType<Test>().configureEach {
     systemProperty("languagePackDir", rootProject.file("language-pack").absolutePath)
     systemProperty("workoutTemplateDir", rootProject.file("workout-template").absolutePath)
+}
+
+tasks.register("printVersion") {
+    group = "help"
+    description = "Prints versionName and versionCode for release automation."
+    doLast {
+        println("versionName=$appVersionName")
+        println("versionCode=$appVersionCode")
+    }
 }
 
 dependencies {
