@@ -1,0 +1,178 @@
+package com.studioeaglestone.freelift.core
+
+import kotlin.math.max
+
+/** Pure workout logic driven by a parsed workout program. No Android dependencies. */
+class WorkoutEngine {
+
+    fun exercisesFor(program: WorkoutProgram, dayIndex: Int): List<Exercise> =
+        program.exercisesFor(dayIndex)
+
+    fun startWorkout(data: AppData, now: Long): AppData {
+        if (data.activeWorkout != null) return data
+        return data.copy(activeWorkout = ActiveWorkout(dayIndex = data.nextDayIndex, startedAt = now))
+    }
+
+    fun cancelWorkout(data: AppData): AppData {
+        if (data.activeWorkout == null) return data
+        return data.copy(activeWorkout = null)
+    }
+
+    fun completeSet(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
+        val updated = startWorkout(data, now)
+        val active = updated.activeWorkout ?: return updated
+        val exercise = currentExercise(program, active, exerciseId) ?: return updated
+        val done = active.completedSets[exerciseId] ?: 0
+        if (done >= exercise.sets) return updated
+
+        val newSets = active.completedSets + (exerciseId to done + 1)
+        return updated.copy(activeWorkout = active.copy(completedSets = newSets))
+    }
+
+    fun completeWarmupSet(
+        data: AppData,
+        exerciseId: String,
+        now: Long,
+        program: WorkoutProgram,
+        unit: WeightUnit,
+    ): AppData {
+        val updated = startWorkout(data, now)
+        val active = updated.activeWorkout ?: return updated
+        val exercise = currentExercise(program, active, exerciseId) ?: return updated
+        if (exercise.type != ExerciseType.WEIGHT_REPS) return updated
+        val warmups = WarmupCalculator.calculate(data.weightFor(exercise), unit, exercise.id)
+        if (warmups.isEmpty()) return updated
+        val done = active.completedWarmupSets[exerciseId] ?: 0
+        if (done >= warmups.size) return updated
+
+        val newWarmups = active.completedWarmupSets + (exerciseId to done + 1)
+        return updated.copy(activeWorkout = active.copy(completedWarmupSets = newWarmups))
+    }
+
+    fun toggleFailed(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
+        val updated = startWorkout(data, now)
+        val active = updated.activeWorkout ?: return updated
+        currentExercise(program, active, exerciseId) ?: return updated
+
+        val newFailed = if (exerciseId in active.failedExercises) {
+            active.failedExercises - exerciseId
+        } else {
+            active.failedExercises + exerciseId
+        }
+        return updated.copy(activeWorkout = active.copy(failedExercises = newFailed))
+    }
+
+    fun adjustWeight(data: AppData, exercise: Exercise, deltaKg: Double, unit: WeightUnit): AppData {
+        if (exercise.type != ExerciseType.WEIGHT_REPS) return data
+        val minimum = minimumWeightKg(exercise, unit)
+        val next = WeightMath.roundToIncrement(max(minimum, data.weightFor(exercise) + deltaKg), unit)
+        val progress = data.progress + (exercise.id to ExerciseProgress(next, 0))
+        val active = data.activeWorkout?.let { workout ->
+            workout.copy(completedWarmupSets = workout.completedWarmupSets - exercise.id)
+        }
+        return data.copy(progress = progress, activeWorkout = active)
+    }
+
+    fun finishWorkout(data: AppData, now: Long, unit: WeightUnit, program: WorkoutProgram): AppData {
+        val active = data.activeWorkout ?: return data
+        val progress = data.progress.toMutableMap()
+
+        val entries = program.exercisesFor(active.dayIndex).map { exercise ->
+            val current = progress[exercise.id] ?: ExerciseProgress(exercise.defaultWeightKg)
+            val currentTarget = current.targetValue ?: exercise.reps
+            val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
+            val failed = exercise.id in active.failedExercises || completed < exercise.sets
+            val (next, deloaded) = advance(current, failed, unit, exercise)
+            progress[exercise.id] = next
+
+            SessionEntry(
+                exerciseId = exercise.id,
+                weightKg = current.weightKg,
+                completedSets = completed,
+                targetSets = exercise.sets,
+                targetReps = currentTarget,
+                failed = failed,
+                nextWeightKg = next.weightKg,
+                deloaded = deloaded,
+                exerciseNameKey = exercise.nameKey,
+                exerciseName = exercise.name,
+                exerciseType = exercise.type,
+                nextTargetValue = next.targetValue.takeIf { exercise.type != ExerciseType.WEIGHT_REPS },
+            )
+        }
+
+        val session = WorkoutSession(
+            id = now,
+            dayIndex = active.dayIndex,
+            dayTitle = program.dayTitle(active.dayIndex),
+            startedAt = active.startedAt,
+            finishedAt = now,
+            entries = entries,
+        )
+
+        return data.copy(
+            nextDayIndex = program.nextDayIndex(active.dayIndex),
+            progress = progress,
+            activeWorkout = null,
+            history = listOf(session) + data.history,
+        )
+    }
+
+    private fun currentExercise(program: WorkoutProgram, active: ActiveWorkout, exerciseId: String): Exercise? =
+        program.exercisesFor(active.dayIndex).firstOrNull { it.id == exerciseId }
+
+    private fun advance(
+        current: ExerciseProgress,
+        failed: Boolean,
+        unit: WeightUnit,
+        exercise: Exercise,
+    ): Pair<ExerciseProgress, Boolean> {
+        if (exercise.type != ExerciseType.WEIGHT_REPS) {
+            val currentTarget = current.targetValue ?: exercise.reps
+            val failures = if (failed) current.consecutiveFailures + 1 else 0
+            val nextTarget = if (failed) {
+                currentTarget
+            } else {
+                currentTarget + when (exercise.type) {
+                    ExerciseType.REPS -> REPS_INCREMENT
+                    ExerciseType.TIME -> TIME_INCREMENT_SECONDS
+                    ExerciseType.WEIGHT_REPS -> 0
+                }
+            }
+            return ExerciseProgress(current.weightKg, failures, nextTarget) to false
+        }
+        if (!failed) {
+            val stepKg = exercise.incrementKg ?: WeightMath.incrementKg(unit)
+            if (stepKg <= 0.0) return ExerciseProgress(current.weightKg) to false
+            val next = WeightMath.roundToIncrement(current.weightKg + stepKg, unit)
+            return ExerciseProgress(next) to false
+        }
+
+        val failures = current.consecutiveFailures + 1
+        if (failures < MAX_CONSECUTIVE_FAILURES) {
+            return ExerciseProgress(current.weightKg, failures) to false
+        }
+
+        val next = WeightMath.roundToIncrement(
+            max(minimumWeightKg(exercise, unit), current.weightKg * DELOAD_FACTOR),
+            unit,
+        )
+        return ExerciseProgress(next) to true
+    }
+
+    private fun minimumWeightKg(exercise: Exercise, unit: WeightUnit): Double {
+        val builtIn = Exercises.byId(exercise.id) != null
+        return if (builtIn || exercise.defaultWeightKg >= WeightMath.barKg(WeightUnit.KG)) {
+            WeightMath.barKg(unit)
+        } else {
+            0.0
+        }
+    }
+
+    companion object {
+        const val MAX_CONSECUTIVE_FAILURES = 3
+        const val REPS_INCREMENT = 1
+        const val TIME_INCREMENT_SECONDS = 5
+        private const val DELOAD_FACTOR = 0.9
+    }
+}

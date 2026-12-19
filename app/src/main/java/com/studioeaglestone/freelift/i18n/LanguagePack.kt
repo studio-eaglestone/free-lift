@@ -5,7 +5,6 @@ import org.json.JSONObject
 data class LanguagePack(
     val locale: String,
     val name: String,
-    val version: Int,
     val strings: Map<String, String>,
 )
 
@@ -28,7 +27,6 @@ fun parseLanguagePack(json: String): LanguagePack {
     return LanguagePack(
         locale = root.optString("locale"),
         name = root.optString("name"),
-        version = root.optInt("version", 1),
         strings = strings,
     )
 }
@@ -43,7 +41,13 @@ class AppStrings(
             ?: packs[FALLBACK_LOCALE]?.strings?.get(key)
             ?: key
 
+    fun format(key: String, vararg args: Pair<String, String>): String {
+        var text = get(key)
+        for ((name, value) in args) text = text.replace("{$name}", value)
+        return text
+    }
+
     companion object {
-        const val FALLBACK_LOCALE = "kr"
+        const val FALLBACK_LOCALE = "ko"
     }
 }

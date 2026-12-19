@@ -1,0 +1,564 @@
+package com.studioeaglestone.freelift.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.studioeaglestone.freelift.core.AppData
+import com.studioeaglestone.freelift.core.AppDataCodec
+import com.studioeaglestone.freelift.core.CycleMath
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.Achievement
+import com.studioeaglestone.freelift.core.ExerciseProgress
+import com.studioeaglestone.freelift.core.ExerciseType
+import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.HistoryStats
+import com.studioeaglestone.freelift.core.LegacyBrandCleanup
+import com.studioeaglestone.freelift.core.ProgramScriptImport
+import com.studioeaglestone.freelift.core.ProgramDay
+import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.ProgramTemplateParser
+import com.studioeaglestone.freelift.core.RestTimerRules
+import com.studioeaglestone.freelift.core.ScheduleMode
+import com.studioeaglestone.freelift.core.TemplateError
+import com.studioeaglestone.freelift.core.UserProfile
+import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WorkoutEngine
+import com.studioeaglestone.freelift.core.WorkoutImport
+import com.studioeaglestone.freelift.core.WorkoutImportResult
+import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
+import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.data.AppDataStore
+import com.studioeaglestone.freelift.data.ProgramTemplateRepository
+import com.studioeaglestone.freelift.data.ReminderScheduler
+import com.studioeaglestone.freelift.data.RestNotifier
+import com.studioeaglestone.freelift.data.SettingsStore
+import com.studioeaglestone.freelift.data.UserSettings
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+data class ProgramSaveResult(
+    val id: String?,
+    val errors: List<TemplateError>,
+) {
+    val success: Boolean get() = id != null
+}
+
+class FreeLiftViewModel(application: Application) : AndroidViewModel(application) {
+    private val dataStore = AppDataStore(application)
+    private val settingsStore = SettingsStore(application)
+    private val templateRepository = ProgramTemplateRepository(application)
+    private val restNotifier = RestNotifier(application)
+    private val engine = WorkoutEngine()
+
+    private var activeLocale: String = "ko"
+
+    var data: AppData by mutableStateOf(loadData())
+        private set
+    var settings: UserSettings by mutableStateOf(settingsStore.load())
+        private set
+    var restRemainingSeconds: Int? by mutableStateOf(null)
+        private set
+    var restAfterFailed: Boolean by mutableStateOf(false)
+        private set
+    var lastFinishedSession: WorkoutSession? by mutableStateOf(null)
+        private set
+    var newlyUnlockedAchievements: List<Achievement> by mutableStateOf(emptyList())
+        private set
+
+    private var restJob: Job? = null
+    private var restEndAtMillis: Long? = null
+
+    init {
+        restoreRestTimer()
+        syncReminder()
+    }
+
+    fun setLocale(locale: String) {
+        activeLocale = locale
+    }
+
+    fun availablePrograms(locale: String): List<ProgramSummary> =
+        templateRepository.summaries(data.customPrograms, locale)
+
+    fun program(id: String, locale: String): WorkoutProgram? {
+        val text = data.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
+        return ProgramTemplateParser.parse(id, text, locale).program
+    }
+
+    fun activeProgram(locale: String = activeLocale): WorkoutProgram {
+        return program(data.activeProgramId, locale)
+            ?: program(DEFAULT_PROGRAM_ID, locale)
+            ?: WorkoutProgram(id = DEFAULT_PROGRAM_ID, name = "Base 5×5", description = "", days = emptyList())
+    }
+
+    fun baseProgram(id: String, locale: String): WorkoutProgram =
+        program(id, locale) ?: activeProgram(locale)
+
+    fun templateText(id: String): String? =
+        data.customPrograms[id] ?: templateRepository.builtInTexts[id]
+
+    fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
+        val progress = Exercises.all.associate { exercise ->
+            exercise.id to ExerciseProgress(weightsKg[exercise.id] ?: exercise.defaultWeightKg)
+        }
+        val startWeights = Exercises.all.associate { exercise ->
+            exercise.id to (weightsKg[exercise.id] ?: exercise.defaultWeightKg)
+        }
+        update(
+            data.copy(
+                profile = profile,
+                onboardingDone = true,
+                progress = progress,
+                nextDayIndex = 0,
+                activeProgramId = DEFAULT_PROGRAM_ID,
+                cycle = CycleMath.newCycle(now(), startDay = ProgramDay.A, startWeightsKg = startWeights),
+            ),
+        )
+        syncReminder()
+    }
+
+    fun skipOnboarding() {
+        update(CycleMath.ensureCycle(data.copy(onboardingDone = true), now()))
+        syncReminder()
+    }
+
+    fun saveCustomProgram(
+        existingId: String?,
+        text: String,
+        locale: String,
+        programName: String = "",
+    ): ProgramSaveResult {
+        val id = existingId?.takeIf { data.customPrograms.containsKey(it) } ?: "custom-${now()}"
+        val title = LegacyBrandCleanup.cleanText(programName.trim())
+        val scriptDays = ProgramScriptImport.parse(text)
+        val rawSourceText = if (scriptDays != null) {
+            if (title.isEmpty()) {
+                return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.name_required")))
+            }
+            ProgramScriptImport.toFreeLiftTemplate(scriptDays, title, "")
+        } else if (title.isNotEmpty()) {
+            overrideTemplateName(text, title)
+        } else {
+            text
+        }
+        val sourceText = LegacyBrandCleanup.cleanTemplate(rawSourceText)
+        val result = ProgramTemplateParser.parse(id, sourceText, locale)
+        if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
+        val program = result.program ?: return ProgramSaveResult(id = null, errors = result.errors)
+        var updated = data.copy(customPrograms = data.customPrograms + (id to sourceText))
+        val activeWorkout = data.activeWorkout
+        if (scriptDays != null) {
+            val referenceDay = if (activeWorkout != null && data.activeProgramId == id) {
+                activeWorkout.dayIndex
+            } else {
+                0
+            }
+            updated = withScriptWeights(updated, program, scriptDays, referenceDay)
+        }
+        update(updated)
+        return ProgramSaveResult(id = id, errors = emptyList())
+    }
+
+    fun deleteCustomProgram(id: String) {
+        if (id !in data.customPrograms) return
+        val wasActive = data.activeProgramId == id
+        update(
+            data.copy(
+                customPrograms = data.customPrograms - id,
+                activeProgramId = if (wasActive) DEFAULT_PROGRAM_ID else data.activeProgramId,
+                nextDayIndex = if (wasActive) 0 else data.nextDayIndex,
+            ),
+        )
+        syncReminder()
+    }
+
+    fun activateProgram(id: String, locale: String): Boolean {
+        val activeWorkout = data.activeWorkout
+        val hasActiveProgress = activeWorkout != null &&
+            (activeWorkout.completedSets.isNotEmpty() || activeWorkout.failedExercises.isNotEmpty())
+        if (hasActiveProgress) return false
+        val parsed = program(id, locale) ?: return false
+        val progress = data.progress + parsed.allExercises()
+            .filter { it.id !in data.progress }
+            .associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
+        update(
+            data.copy(
+                activeProgramId = id,
+                nextDayIndex = 0,
+                progress = progress,
+                activeWorkout = null,
+            ),
+        )
+        syncReminder()
+        return true
+    }
+
+    private fun overrideTemplateName(text: String, name: String): String {
+        val lines = text.lines().toMutableList()
+        val firstDay = lines.indexOfFirst { it.trim().startsWith("##") }.let { if (it < 0) lines.size else it }
+        val nameIndex = (0 until firstDay).firstOrNull { lines[it].trim().lowercase().startsWith("name:") }
+        if (nameIndex != null) {
+            lines[nameIndex] = "name: $name"
+        } else {
+            lines.add(0, "name: $name")
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun withScriptWeights(
+        source: AppData,
+        program: WorkoutProgram,
+        scriptDays: List<com.studioeaglestone.freelift.core.ProgramScriptDay>,
+        referenceDayIndex: Int,
+    ): AppData {
+        val preferredDay = referenceDayIndex.coerceAtLeast(0)
+        val dayOrder = listOf(preferredDay) + program.days.indices.filter { it != preferredDay }
+        val weightUpdates = mutableMapOf<String, Double>()
+        for (dayIndex in dayOrder) {
+            val scriptDay = scriptDays.getOrNull(dayIndex) ?: continue
+            val programDay = program.days.getOrNull(dayIndex) ?: continue
+            programDay.exercises.forEachIndexed { exerciseIndex, exercise ->
+                if (exercise.type != ExerciseType.WEIGHT_REPS) return@forEachIndexed
+                if (exercise.id in weightUpdates) return@forEachIndexed
+                val scriptExercise = scriptDay.exercises.getOrNull(exerciseIndex) ?: return@forEachIndexed
+                val value = scriptExercise.weightValue ?: return@forEachIndexed
+                val kg = WeightMath.toKg(value, WeightUnit.fromCode(scriptExercise.weightUnit))
+                if (kg > 0.0) weightUpdates[exercise.id] = kg
+            }
+        }
+        val progress = source.progress.toMutableMap()
+        weightUpdates.forEach { (id, kg) ->
+            val current = progress[id] ?: ExerciseProgress(kg)
+            progress[id] = current.copy(weightKg = kg, consecutiveFailures = 0)
+        }
+        return source.copy(progress = progress)
+    }
+
+    fun setScheduleMode(mode: ScheduleMode) {
+        updateSchedule { it.copy(mode = mode) }
+    }
+
+    fun toggleScheduleWeekday(day: Int) {
+        if (day !in 1..7) return
+        updateSchedule { schedule ->
+            val current = schedule.normalizedWeekdays
+            val next = if (day in current) {
+                if (current.size <= 1) current else current - day
+            } else {
+                current + day
+            }
+            schedule.copy(weekdays = next)
+        }
+    }
+
+    fun setScheduleIntervalDays(days: Int) {
+        updateSchedule { it.copy(intervalDays = days.coerceIn(1, 7)) }
+    }
+
+    private fun updateSchedule(transform: (WorkoutScheduleSettings) -> WorkoutScheduleSettings) {
+        update(data.copy(schedule = transform(data.schedule)))
+        syncReminder()
+    }
+
+    fun resetAll() {
+        stopRestTimer()
+        lastFinishedSession = null
+        newlyUnlockedAchievements = emptyList()
+        settingsStore.clear()
+        settings = UserSettings()
+        update(AppData())
+        syncReminder()
+    }
+
+    fun startWorkout() {
+        update(engine.startWorkout(data, now()))
+    }
+
+    fun completeSet(exerciseId: String) {
+        val program = activeProgram()
+        val before = data.activeWorkout?.completedSets?.get(exerciseId) ?: 0
+        val updated = engine.completeSet(data, exerciseId, now(), program)
+        val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
+        update(updated)
+        if (after > before) {
+            val active = updated.activeWorkout
+            val exercise = program.exercisesFor(active?.dayIndex ?: 0).firstOrNull { it.id == exerciseId }
+            val afterFailed = exerciseId in (active?.failedExercises ?: emptySet())
+            val baseRest = exercise?.restSeconds ?: settings.restSeconds
+            val seconds = RestTimerRules.durationSeconds(baseRest, afterFailed)
+            startRestTimer(seconds, afterFailed)
+        }
+    }
+
+    fun completeWarmupSet(exerciseId: String) {
+        val before = data.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
+        val updated = engine.completeWarmupSet(data, exerciseId, now(), activeProgram(), settings.unit)
+        val after = updated.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
+        update(updated)
+        if (after > before) {
+            startRestTimer(RestTimerRules.WARMUP_REST_SECONDS, afterFailed = false)
+        }
+    }
+
+    fun toggleFailed(exerciseId: String) {
+        update(engine.toggleFailed(data, exerciseId, now(), activeProgram()))
+    }
+
+    fun adjustWeight(exerciseId: String, direction: Int) {
+        val exercise: Exercise = activeProgram().allExercises().firstOrNull { it.id == exerciseId }
+            ?: Exercises.byId(exerciseId)
+            ?: return
+        val delta = direction * WeightMath.incrementKg(settings.unit)
+        update(engine.adjustWeight(data, exercise, delta, settings.unit))
+    }
+
+    fun cancelWorkout() {
+        if (data.activeWorkout == null) return
+        stopRestTimer()
+        update(engine.cancelWorkout(data))
+    }
+
+    fun finishWorkout() {
+        val finishedAt = now()
+        val finished = engine.finishWorkout(data, finishedAt, settings.unit, activeProgram())
+        if (finished == data) return
+        stopRestTimer()
+        update(finished)
+        lastFinishedSession = finished.history.first()
+        newlyUnlockedAchievements = HistoryStats.achievements(finished, finishedAt)
+            .filter { it.unlocked && it.id !in finished.seenAchievements }
+        syncReminder()
+    }
+
+    fun dismissSummary() {
+        lastFinishedSession = null
+        val unlockedIds = newlyUnlockedAchievements.map { it.id }.toSet()
+        if (unlockedIds.isNotEmpty()) {
+            update(data.copy(seenAchievements = data.seenAchievements + unlockedIds))
+        }
+        newlyUnlockedAchievements = emptyList()
+    }
+
+    fun setGoalWeightKg(exerciseId: String, targetKg: Double?) {
+        val goals = data.goalWeightsKg.toMutableMap()
+        if (targetKg == null || targetKg <= 0.0) {
+            goals.remove(exerciseId)
+        } else {
+            goals[exerciseId] = WeightMath.roundToIncrement(targetKg, settings.unit)
+        }
+        update(data.copy(goalWeightsKg = goals))
+    }
+
+    fun clearGoal(exerciseId: String) {
+        setGoalWeightKg(exerciseId, null)
+    }
+
+    fun setReminderEnabled(enabled: Boolean) {
+        settingsStore.saveReminderEnabled(enabled)
+        settings = settings.copy(reminderEnabled = enabled)
+        syncReminder()
+    }
+
+    fun setReminderMinuteOfDay(minuteOfDay: Int) {
+        val safeMinute = minuteOfDay.coerceIn(0, 23 * 60 + 59)
+        settingsStore.saveReminderMinute(safeMinute)
+        settings = settings.copy(reminderMinuteOfDay = safeMinute)
+        syncReminder()
+    }
+
+    fun setUnit(unit: WeightUnit) {
+        settingsStore.saveUnit(unit)
+        settings = settings.copy(unit = unit)
+    }
+
+    fun setRestSeconds(seconds: Int) {
+        settingsStore.saveRestSeconds(seconds)
+        settings = settings.copy(restSeconds = seconds)
+    }
+
+    fun setWarmupEnabled(enabled: Boolean) {
+        settingsStore.saveWarmupEnabled(enabled)
+        settings = settings.copy(warmupEnabled = enabled)
+    }
+
+    fun addRestTime(seconds: Int) {
+        val currentEnd = restEndAtMillis ?: return
+        val now = now()
+        val newEnd = maxOf(now, currentEnd) + seconds * 1_000L
+        if (newEnd <= now) {
+            stopRestTimer()
+            return
+        }
+        restEndAtMillis = newEnd
+        settingsStore.saveRestEndAt(newEnd)
+        restRemainingSeconds = RestTimerRules.remainingSeconds(newEnd, now)
+    }
+
+    fun skipRest() {
+        stopRestTimer()
+    }
+
+    fun exportJson(): String = AppDataCodec.encode(data)
+
+    fun importJson(json: String): Boolean {
+        return when (val result = WorkoutImport.classify(json)) {
+            is WorkoutImportResult.Sessions -> importSessions(LegacyBrandCleanup.cleanSessions(result.sessions))
+            WorkoutImportResult.FreeLiftBackup -> importBackup(json)
+            WorkoutImportResult.Invalid -> false
+        }
+    }
+
+    private fun importBackup(json: String): Boolean {
+        val decoded = runCatching { AppDataCodec.decode(json) }.getOrNull() ?: return false
+        stopRestTimer()
+        lastFinishedSession = null
+        newlyUnlockedAchievements = emptyList()
+        update(normalizeActiveProgram(CycleMath.ensureCycle(decoded, now())))
+        syncReminder()
+        return true
+    }
+
+    private fun importSessions(sessions: List<WorkoutSession>): Boolean {
+        if (sessions.isEmpty()) return false
+        stopRestTimer()
+        lastFinishedSession = null
+        newlyUnlockedAchievements = emptyList()
+        val existingIds = data.history.map { it.id }.toSet()
+        val fresh = sessions.filter { it.id !in existingIds }
+        if (fresh.isEmpty()) return true
+        val mergedHistory = (fresh + data.history).sortedByDescending { it.finishedAt }
+        val progress = data.progress.toMutableMap()
+        fresh.sortedBy { it.finishedAt }.forEach { session ->
+            session.entries.forEach { entry ->
+                val current = progress[entry.exerciseId]
+                progress[entry.exerciseId] = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                    (current ?: ExerciseProgress(entry.weightKg)).copy(
+                        weightKg = entry.weightKg,
+                        consecutiveFailures = 0,
+                    )
+                } else {
+                    (current ?: ExerciseProgress(entry.weightKg)).copy(consecutiveFailures = 0)
+                }
+            }
+        }
+        val dayCount = activeProgram().days.size.coerceAtLeast(2)
+        val nextDayIndex = fresh.maxByOrNull { it.finishedAt }
+            ?.let { (it.dayIndex.coerceAtLeast(0) + 1) % dayCount }
+            ?: data.nextDayIndex
+        val updated = data.copy(
+            history = mergedHistory,
+            progress = progress,
+            nextDayIndex = nextDayIndex,
+            onboardingDone = true,
+        )
+        update(normalizeActiveProgram(CycleMath.ensureCycle(updated, now())))
+        syncReminder()
+        return true
+    }
+
+    private fun loadData(): AppData {
+        val stored = LegacyBrandCleanup.cleanData(dataStore.load())
+        val hasRecords = stored.history.isNotEmpty() || stored.activeWorkout != null
+        val withOnboarding = if (!stored.onboardingDone && stored.profile == null && hasRecords) {
+            stored.copy(onboardingDone = true)
+        } else {
+            stored
+        }
+        val migrated = normalizeActiveProgram(CycleMath.ensureCycle(withOnboarding, now()))
+        val normalized = if (migrated.seenAchievements.isEmpty() && migrated.history.isNotEmpty()) {
+            migrated.copy(seenAchievements = HistoryStats.unlockedAchievementIds(migrated, now()))
+        } else {
+            migrated
+        }
+        if (normalized != stored) dataStore.save(normalized)
+        return normalized
+    }
+
+    private fun syncReminder() {
+        ReminderScheduler(getApplication()).sync(data, settings)
+    }
+
+    private fun normalizeActiveProgram(source: AppData): AppData {
+        val parsed = programFor(source, source.activeProgramId, activeLocale)
+        if (parsed == null) {
+            return source.copy(activeProgramId = DEFAULT_PROGRAM_ID, nextDayIndex = 0)
+        }
+        if (parsed.days.isNotEmpty() && source.nextDayIndex !in parsed.days.indices) {
+            return source.copy(nextDayIndex = 0)
+        }
+        return source
+    }
+
+    private fun programFor(source: AppData, id: String, locale: String): WorkoutProgram? {
+        val text = source.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
+        return ProgramTemplateParser.parse(id, text, locale).program
+    }
+
+    private fun now(): Long = System.currentTimeMillis()
+
+    private fun update(newData: AppData) {
+        data = newData
+        dataStore.save(newData)
+    }
+
+    private fun startRestTimer(seconds: Int, afterFailed: Boolean) {
+        restJob?.cancel()
+        val endAt = now() + seconds * 1_000L
+        restEndAtMillis = endAt
+        restAfterFailed = afterFailed
+        settingsStore.saveRestEndAt(endAt)
+        settingsStore.saveRestAfterFailed(afterFailed)
+        restRemainingSeconds = seconds
+        launchRestTicker(endAt)
+    }
+
+    private fun restoreRestTimer() {
+        val endAt = settingsStore.loadRestEndAt() ?: return
+        val remaining = RestTimerRules.remainingSeconds(endAt, now())
+        if (remaining <= 0) {
+            settingsStore.saveRestEndAt(null)
+            settingsStore.saveRestAfterFailed(false)
+            return
+        }
+        restEndAtMillis = endAt
+        restAfterFailed = settingsStore.loadRestAfterFailed()
+        restRemainingSeconds = remaining
+        launchRestTicker(endAt)
+    }
+
+    private fun launchRestTicker(endAt: Long) {
+        restJob?.cancel()
+        restJob = viewModelScope.launch {
+            while (true) {
+                val remaining = RestTimerRules.remainingSeconds(endAt, now())
+                if (remaining <= 0) break
+                restRemainingSeconds = remaining
+                delay(250L)
+            }
+            restRemainingSeconds = null
+            restAfterFailed = false
+            restEndAtMillis = null
+            restJob = null
+            settingsStore.saveRestEndAt(null)
+            settingsStore.saveRestAfterFailed(false)
+            restNotifier.vibrateFinished()
+        }
+    }
+
+    private fun stopRestTimer() {
+        restJob?.cancel()
+        restJob = null
+        restEndAtMillis = null
+        restAfterFailed = false
+        restRemainingSeconds = null
+        settingsStore.saveRestEndAt(null)
+        settingsStore.saveRestAfterFailed(false)
+    }
+}

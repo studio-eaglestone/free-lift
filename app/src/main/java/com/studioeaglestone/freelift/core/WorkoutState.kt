@@ -1,0 +1,77 @@
+package com.studioeaglestone.freelift.core
+
+data class ExerciseProgress(
+    val weightKg: Double,
+    val consecutiveFailures: Int = 0,
+    /** Current target reps or seconds for bodyweight and timed exercises. */
+    val targetValue: Int? = null,
+)
+
+data class ActiveWorkout(
+    val dayIndex: Int,
+    val startedAt: Long,
+    val completedSets: Map<String, Int> = emptyMap(),
+    val failedExercises: Set<String> = emptySet(),
+    /** Completed warm-up sets per exercise. Warm-ups never count as working sets or history. */
+    val completedWarmupSets: Map<String, Int> = emptyMap(),
+)
+
+data class SessionEntry(
+    val exerciseId: String,
+    val weightKg: Double,
+    val completedSets: Int,
+    val targetSets: Int,
+    val targetReps: Int,
+    val failed: Boolean,
+    val nextWeightKg: Double,
+    val deloaded: Boolean = false,
+    val exerciseNameKey: String? = null,
+    val exerciseName: String = "",
+    val exerciseType: ExerciseType = ExerciseType.WEIGHT_REPS,
+    val nextTargetValue: Int? = null,
+)
+
+data class WorkoutSession(
+    val id: Long,
+    val dayIndex: Int,
+    val dayTitle: String,
+    val startedAt: Long,
+    val finishedAt: Long,
+    val entries: List<SessionEntry>,
+)
+
+/** The calendar day a workout belongs to. A session that starts before midnight counts for its start day. */
+fun WorkoutSession.dayAnchorMillis(): Long = if (startedAt > 0L) startedAt else finishedAt
+
+data class ProgramCycle(
+    val startedAt: Long,
+    val startDay: ProgramDay,
+    val startWeightsKg: Map<String, Double>,
+    val targetSessions: Int = CycleMath.TARGET_SESSIONS,
+)
+
+data class AppData(
+    val nextDayIndex: Int = 0,
+    val progress: Map<String, ExerciseProgress> = defaultProgress(),
+    val activeWorkout: ActiveWorkout? = null,
+    val history: List<WorkoutSession> = emptyList(),
+    val profile: UserProfile? = null,
+    val onboardingDone: Boolean = false,
+    val cycle: ProgramCycle? = null,
+    val activeProgramId: String = DEFAULT_PROGRAM_ID,
+    val customPrograms: Map<String, String> = emptyMap(),
+    val schedule: WorkoutScheduleSettings = WorkoutScheduleSettings(),
+    val seenAchievements: Set<String> = emptySet(),
+    val goalWeightsKg: Map<String, Double> = emptyMap(),
+) {
+    companion object {
+        fun defaultProgress(): Map<String, ExerciseProgress> =
+            Exercises.all.associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
+    }
+}
+
+fun AppData.weightFor(exercise: Exercise): Double =
+    progress[exercise.id]?.weightKg ?: exercise.defaultWeightKg
+
+fun AppData.targetFor(exercise: Exercise): Int =
+    progress[exercise.id]?.targetValue ?: exercise.reps

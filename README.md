@@ -1,14 +1,19 @@
 <div align="center">
 
+<img src="assets/logo.png" alt="FreeLift logo" width="140">
+
 # FreeLift
 
-**A free, ad-free strength training logger for StrongLifts-style programs.**
+**Simple 5×5 strength logging. Free for everyone.**
 
-No subscription. No ads. No locked features. Just lift.
+A free, ad-free strength training log for 5×5 and barbell programs.
+No account. No ads. No internet permission.
 
-[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/studio.eagle.stone)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
+[![No internet permission](https://img.shields.io/badge/Internet-no_permission-lightgrey)](docs/privacy.md)
 
-[Status](#status) · [Why](#why-freelift-exists) · [Features](#features) · [Languages](#languages) · [Roadmap](#roadmap) · [Support](#support)
+[Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
 </div>
 
@@ -16,89 +21,60 @@ No subscription. No ads. No locked features. Just lift.
 
 ## Why FreeLift exists
 
-Lifting a barbell should not come with a paywall.
+We believe strength training should be simple and open to everyone.
 
-We got fed up. Almost every popular strength app locks the basics behind a subscription: changing your program, adding an exercise, a rest timer, a plate calculator, progress graphs. The simple act of tracking a workout turned into a monthly bill.
+FreeLift brings the basics together in one free app: your program, your exercises, a rest timer, a plate calculator, and progress graphs. There are no accounts and no ads, and your records stay on your device.
 
-So we are building FreeLift: every feature free, no accounts required, no ads. The goal is simple — **let everyone enjoy lifting, for free.**
+The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
-FreeLift is in the planning stage (v0.1). There is no app code yet.
-
-Design and release documents are kept private during development.
+FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on the device and is not ready for a public release yet.
 
 APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases).
 
 ## Features
 
-- **9 built-in programs**: Stronglifts 5×5, 5×5 Plus, 5×5 Ultra, 5×5 Ultra Max, SL5×5 Intermediate, 5×5 Lite, 5×5 Mini, Madcow 5×5, Quarantine
-- **Set logging**: mark sets done with a round button; automatic weight increases and failure handling
-- **Rest timer**: rest time adapts to easy, normal, and hard sets
-- **Calculators**: warmup calculator, plate calculator, kg/lb switch
-- **Custom programs**: write and save your own program as text, like the Liftosaur planner
-- **Cloud sync**: sign in with Google and sync to a hidden Google Drive app folder
-- **Import your history**: read and write Health Connect, import CSV from other apps
-- **Backup**: local storage and JSON export
+- **Log in one tap:** a big set button, automatic rest timer, and failed-set handling.
+- **Progress that adjusts:** automatic weight increases, deloads, and a 12-week starter block.
+- **See your growth:** weight, e1RM and volume graphs, Big 3 total, weekly report, attendance calendar, streaks, badges, and goal weights.
+- **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
+- **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
+- **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
+- **Your language:** Korean and English.
+- **No internet permission:** nothing leaves your phone.
 
-Everything above is free. Forever.
+[Full feature list](docs/features.md)
 
 ## Languages
 
-All app text lives in JSON language packs, not in code.
-
-```
-language-pack/
-├── kr.json   # Korean
-└── en.json   # English
-```
-
-- Language packs ship with the app. You can add a new language by dropping in a JSON file.
-- You can change the language in Settings.
-- Later, the app will download language packs from the internet, so new languages arrive without an app update.
-- When you add a string, update both `kr.json` and `en.json`. Both files must have the same keys.
-
-Language pack format:
-
-```json
-{
-  "locale": "en",
-  "name": "English",
-  "version": 1,
-  "strings": {
-    "app_name": "FreeLift",
-    "settings_title": "Settings",
-    "settings_language": "Language"
-  }
-}
-```
-
-| Field | Description |
-| --- | --- |
-| `locale` | Language code. Same as the file name (`kr`, `en`) |
-| `name` | Language name shown in the Settings language list |
-| `version` | Language pack version. Increase it when strings change |
-| `strings` | Nested keys and translated text. Same keys in every language pack |
-
-Planned for later:
-
-- Settings shows bundled language packs and downloaded language packs
-- The app downloads language pack JSON files from GitHub Releases
-- A missing key falls back to `kr.json`
-
-## Roadmap
-
-| Stage | Scope |
-| --- | --- |
-| **P0 (MVP)** | StrongLifts 5×5, set logging, auto increase and failure handling, rest timer, warmup and plate calculators, kg/lb, local storage, JSON export, APK on GitHub Releases |
-| **P1** | Google sign-in and Drive sync, the other 8 programs, workout day and rest settings screen, history and stat graphs, language switch in Settings |
-| **P2** | Text program planner, Health Connect, CSV import, program simulator, widget, language pack downloads |
+Korean and English are supported. Language files are in [`language-pack/`](language-pack/).
 
 ## Privacy
 
-- Your data is stored on your device first. The device is the source of truth.
-- Drive sync uses only the hidden app folder (`appDataFolder`).
-- There is no developer server. There are no accounts and no payments.
+- Your data stays on your device. There is no server, account, ads, or analytics.
+- The app has no internet permission.
+- Backup files and imported history are handled only at your request.
+
+[Privacy details](docs/privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
+
+## Docs
+
+- [Features](docs/features.md)
+- [Architecture](docs/architecture.md)
+- [Storage](docs/storage.md)
+- [Development](docs/development.md)
+- [Languages](docs/languages.md)
+- [Privacy](docs/privacy.md)
+- [Roadmap](ROADMAP.md)
+
+## Issues
+
+FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository.
+
+- Bug reports and feature requests are accepted through GitHub Issues.
+- A Discord community is planned for later.
+- Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Support
 
@@ -106,15 +82,14 @@ FreeLift is completely free. If it helps you, buy us a coffee.
 
 [![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/studio.eagle.stone)
 
-- Link: https://buymeacoffee.com/studio.eagle.stone
-- Sponsor button: set in `.github/FUNDING.yml` as `buy_me_a_coffee: studio.eagle.stone`
-
-<img src="assets/bmc_qr.png" alt="Buy Me a Coffee QR code" width="180">
-
 ## Trademark notice
 
-StrongLifts™ is a trademark of Stronglifts Ltd. FreeLift is not affiliated with Stronglifts Ltd. We do not use the StrongLifts name, icon, or logo for the app.
+FreeLift is an independent app. It is not affiliated with or endorsed by any other strength-training app or program. Third-party names and trademarks belong to their respective owners.
 
 ## License
 
-To be decided.
+FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](LICENSE).
+
+Copyright (C) 2026 studio-eaglestone.
+
+The app is free to use for noncommercial purposes. You cannot change the source code, make new works based on it, or redistribute the source code or the app. The official FreeLift app stays free and ad-free.
