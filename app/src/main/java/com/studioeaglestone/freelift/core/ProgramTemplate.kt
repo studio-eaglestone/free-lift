@@ -348,6 +348,6 @@ object ProgramTemplateParser {
         val parts = raw.split('|', limit = 2)
         val ko = parts[0].trim()
         val en = parts[1].trim()
-        return if (locale == "kr") ko.ifEmpty { en } else en.ifEmpty { ko }
+        return if (locale == "ko") ko.ifEmpty { en } else en.ifEmpty { ko }
     }
 }

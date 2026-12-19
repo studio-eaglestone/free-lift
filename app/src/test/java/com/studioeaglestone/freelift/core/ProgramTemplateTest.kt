@@ -24,7 +24,7 @@ class ProgramTemplateTest {
         assertTrue(ids.containsAll(listOf("base-5x5", "beginner-linear-5x5", "base-5x5-plus")))
 
         for (file in files) {
-            for (locale in listOf("kr", "en")) {
+            for (locale in listOf("ko", "en")) {
                 val id = file.name.removeSuffix(".txt")
                 val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale)
                 assertTrue("$id ($locale): ${result.errors}", result.isValid)
@@ -65,7 +65,7 @@ class ProgramTemplateTest {
             ## 운동 A | Workout A
             Squat / 5x5 / 20kg
         """
-        val ko = parse(text, "kr").program!!
+        val ko = parse(text, "ko").program!!
         val en = parse(text, "en").program!!
 
         assertEquals("나만의 운동", ko.name)
@@ -146,7 +146,7 @@ class ProgramTemplateTest {
     @Test
     fun `custom exercise id and name stay stable across language switches`() {
         val text = "name: Bilingual\n## 운동 | Day\n플랭크 | Plank / 3x30 / 0kg"
-        val ko = parse(text, "kr").program!!.days.first().exercises.first()
+        val ko = parse(text, "ko").program!!.days.first().exercises.first()
         val en = parse(text, "en").program!!.days.first().exercises.first()
 
         assertEquals("custom-plank", ko.id)
@@ -324,7 +324,7 @@ class ProgramTemplateTest {
             "template.error.rest",
             "template.error.schedule",
         )
-        for (locale in listOf("kr", "en")) {
+        for (locale in listOf("ko", "en")) {
             val file = File(System.getProperty("languagePackDir") ?: "language-pack", "$locale.json")
             val strings = parseLanguagePackStrings(file.readText(Charsets.UTF_8))
             for (key in keys) {

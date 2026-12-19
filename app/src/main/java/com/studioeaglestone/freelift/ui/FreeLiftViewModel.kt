@@ -56,7 +56,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
 
-    private var activeLocale: String = "kr"
+    private var activeLocale: String = "ko"
 
     var data: AppData by mutableStateOf(loadData())
         private set

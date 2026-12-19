@@ -1842,7 +1842,7 @@ private fun rangeLabelKey(range: ChartRange): String = when (range) {
 }
 
 private fun monthLabel(year: Int, month: Int, localeCode: String): String {
-    val korean = localeCode == "kr"
+    val korean = localeCode == "ko"
     val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
     val pattern = if (korean) "yyyy년 M월" else "MMMM yyyy"
     val calendar = Calendar.getInstance().apply {
@@ -1857,7 +1857,7 @@ private fun monthLabel(year: Int, month: Int, localeCode: String): String {
 
 private fun formatChartDate(millis: Long, localeCode: String, withYear: Boolean): String {
     if (!withYear) return formatShortDate(millis, localeCode)
-    val korean = localeCode == "kr"
+    val korean = localeCode == "ko"
     val pattern = if (korean) "yyyy년 M월 d일" else "MMM d, yyyy"
     val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
     return SimpleDateFormat(pattern, locale).format(Date(millis))

@@ -21,9 +21,9 @@ class LanguagePackTest {
     @Test
     fun `korean and english packs have the same keys`() {
         val packs = loadPacks()
-        assertTrue(packs.containsKey("kr"))
+        assertTrue(packs.containsKey("ko"))
         assertTrue(packs.containsKey("en"))
-        assertEquals(packs.getValue("kr").strings.keys, packs.getValue("en").strings.keys)
+        assertEquals(packs.getValue("ko").strings.keys, packs.getValue("en").strings.keys)
     }
 
     @Test
@@ -40,14 +40,14 @@ class LanguagePackTest {
     fun `missing key falls back to korean`() {
         val packs = loadPacks()
         val strings = AppStrings(packs, packs.getValue("en"))
-        assertEquals(packs.getValue("kr").strings["app_name"], strings["app_name"])
+        assertEquals(packs.getValue("ko").strings["app_name"], strings["app_name"])
         assertEquals("비어있는키", strings["비어있는키"])
     }
 
     @Test
     fun `format replaces placeholders`() {
         val packs = loadPacks()
-        val strings = AppStrings(packs, packs.getValue("kr"))
+        val strings = AppStrings(packs, packs.getValue("ko"))
         val text = strings.format("workout.sets_format", "sets" to "5", "reps" to "5")
         assertTrue(text.contains("5"))
         assertFalse(text.contains("{sets}"))

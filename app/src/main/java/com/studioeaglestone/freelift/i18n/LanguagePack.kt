@@ -48,6 +48,6 @@ class AppStrings(
     }
 
     companion object {
-        const val FALLBACK_LOCALE = "kr"
+        const val FALLBACK_LOCALE = "ko"
     }
 }

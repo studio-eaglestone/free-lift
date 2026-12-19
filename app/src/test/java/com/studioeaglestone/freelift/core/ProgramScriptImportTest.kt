@@ -38,7 +38,7 @@ class ProgramScriptImportTest {
         assertEquals(2, ProgramScriptImport.parse("$script\n⁰")?.size)
 
         val template = ProgramScriptImport.toFreeLiftTemplate(days, "스크립트 프로그램", "설명")
-        val parsed = ProgramTemplateParser.parse("custom-test", template, "kr")
+        val parsed = ProgramTemplateParser.parse("custom-test", template, "ko")
         assertTrue(parsed.errors.toString(), parsed.isValid)
         assertEquals(2, parsed.program!!.days.size)
         assertEquals(listOf("squat", "bench", "row"), parsed.program!!.days[0].exercises.map { it.id })
