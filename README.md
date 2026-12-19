@@ -16,11 +16,11 @@ No subscription. No ads. No locked features. Just lift.
 
 ## Why FreeLift exists
 
-Lifting a barbell should not come with a paywall.
+We believe strength training should be simple and open to everyone.
 
-We got fed up. Almost every popular strength app locks the basics behind a subscription: changing your program, adding an exercise, a rest timer, a plate calculator, progress graphs. The simple act of tracking a workout turned into a monthly bill.
+FreeLift brings the basics together in one free app: your program, your exercises, a rest timer, a plate calculator, and progress graphs. There are no accounts and no ads, and your records stay on your device.
 
-So we are building FreeLift: every feature free, no accounts required, no ads. The goal is simple — **let everyone enjoy lifting, for free.**
+The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
