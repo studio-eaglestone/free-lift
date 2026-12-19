@@ -9,15 +9,23 @@
 A free, ad-free strength training log for 5×5 and barbell programs.
 No account. No ads. No internet permission.
 
+[![Download latest APK](https://img.shields.io/badge/Download-Latest_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/studio-eaglestone/free-lift/releases/latest)
+
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
 [![No internet permission](https://img.shields.io/badge/Internet-no_permission-lightgrey)](docs/privacy.md)
 
-[Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
+[Install](#install) · [User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
 </div>
 
 ---
+
+## Install
+
+**Android 8.0 or newer.** FreeLift is installed directly from GitHub Releases, not an app store.
+
+[Latest APK](https://github.com/studio-eaglestone/free-lift/releases/latest) · [How to install](https://github.com/studio-eaglestone/free-lift/wiki/Install)
 
 ## Why FreeLift exists
 
@@ -29,11 +37,26 @@ The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
-FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on the device and is not ready for a public release yet.
-
-APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases). GitHub Actions builds, signs, and publishes the APK when a `v*` tag is pushed.
+FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on your device. Releases before v1.0 are marked **Pre-release**.
 
 ## Features
+
+<table align="center">
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/01-workout.png" width="220" alt="FreeLift workout screen with a completed set and the rest timer running"><br>
+      <sub>Log sets and start the rest timer</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/02-history.png" width="220" alt="FreeLift progress summary with a 6-week streak, 200 kg Big 3 total, and weekly report"><br>
+      <sub>See your streak, Big 3 total, and weekly volume</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/03-programs.png" width="220" alt="FreeLift program list with built-in 5x5 and split programs"><br>
+      <sub>Start from 5 built-in programs</sub>
+    </td>
+  </tr>
+</table>
 
 - **Log in one tap:** a big set button, automatic rest timer, and failed-set handling.
 - **Progress that adjusts:** automatic weight increases, deloads, and a 12-week starter block.
@@ -60,12 +83,15 @@ Korean and English are supported. Language files are in [`language-pack/`](langu
 
 ## Docs
 
+- [User Manual](https://github.com/studio-eaglestone/free-lift/wiki)
+- [Changelog 0.1](CHANGELOG-0.1.md)
 - [Features](docs/features.md)
 - [Architecture](docs/architecture.md)
 - [Storage](docs/storage.md)
 - [Development](docs/development.md)
 - [Languages](docs/languages.md)
 - [Privacy](docs/privacy.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md)
 
 ## Issues
@@ -93,3 +119,11 @@ FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICEN
 Copyright (C) 2026 studio-eaglestone.
 
 The app is free to use for noncommercial purposes. You cannot change the source code, make new works based on it, or redistribute the source code or the app. The official FreeLift app stays free and ad-free.
+
+---
+
+<div align="center">
+
+Powered by [Freebuff](https://freebuff.com/)
+
+</div>
