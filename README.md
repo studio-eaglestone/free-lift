@@ -48,30 +48,18 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on y
 
 <table align="center">
   <tr>
-    <td align="center" colspan="2">
+    <td align="center">
       <img src="docs/screenshots/01-workout.png" width="220" alt="FreeLift workout screen with a completed set and the rest timer running"><br>
       <sub>Log sets and start the rest timer</sub>
     </td>
-    <td align="center" colspan="2">
+    <td align="center">
       <img src="docs/screenshots/02-history.png" width="220" alt="FreeLift progress summary with a 6-week streak, 200 kg Big 3 total, and weekly report"><br>
       <sub>See your streak, Big 3 total, and weekly volume</sub>
     </td>
-    <td align="center" colspan="2">
+    <td align="center">
       <img src="docs/screenshots/03-programs.png" width="220" alt="FreeLift program list with built-in 5x5 and split programs"><br>
       <sub>Start from 5 built-in programs</sub>
     </td>
-  </tr>
-  <tr>
-    <td></td>
-    <td align="center" colspan="2">
-      <img src="docs/screenshots/04-summary.png" width="220" alt="FreeLift workout complete dialog with increased next weights and the next workout"><br>
-      <sub>Finish with clear next weights</sub>
-    </td>
-    <td align="center" colspan="2">
-      <img src="docs/screenshots/05-settings.png" width="220" alt="FreeLift settings screen with Korean and English language options, kg and lb units, rest time, and warm-up settings"><br>
-      <sub>Korean and English, kg or lb</sub>
-    </td>
-    <td></td>
   </tr>
 </table>
 
