@@ -19,10 +19,10 @@ MainActivity
 | Package | Files | Role |
 | --- | --- | --- |
 | root | `MainActivity.kt` | Entry point, Compose root, top bar, bottom navigation, onboarding gate, summary dialog |
-| `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `LanguagePicker.kt`, `CycleUi.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, shared searchable language picker, Material 3 theme |
-| `core` | `Program.kt`, `ExerciseCatalog.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, workout rules, import, stats, calculations, JSON codec |
+| `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `LanguagePicker.kt`, `CycleUi.kt`, `DateFormatting.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, shared searchable language picker, CLDR date formatting, Material 3 theme |
+| `core` | `Program.kt`, `ExerciseCatalog.kt`, `ExerciseIds.kt`, `LocaleTags.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, locale tags, Unicode IDs, workout rules, import, stats, calculations, JSON codec |
 | `data` | `AppDataStore.kt`, `SettingsStore.kt`, `ProgramTemplateRepository.kt`, `ReminderScheduler.kt`, `WorkoutReminderReceiver.kt`, `ReminderBootReceiver.kt`, `RestNotifier.kt` | SQLite workout store, settings, bundled templates, alarms and notifications |
-| `i18n` | `LanguagePack.kt`, `LanguageRepository.kt` | Language pack parsing, locale selection, string fallback, exercise name/alias catalog |
+| `i18n` | `LanguagePack.kt`, `LanguageRepository.kt` | Language pack parsing, BCP 47 locale selection, English string fallback, exercise name/alias catalog |
 
 ## Data flow
 

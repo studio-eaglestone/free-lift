@@ -1,27 +1,27 @@
 // Base 5×5 Plus
-name: 기본 5×5 Plus | Base 5×5 Plus | 5×5 cơ bản Plus
-description: 주 3회, 운동 A·B·C를 돌아가며 진행합니다. | Three workouts a week, rotating workout A, B and C. | 3 buổi mỗi tuần, xoay vòng buổi A, B và C.
+name: [ko] 기본 5×5 Plus | [en] Base 5×5 Plus | [vi] 5×5 cơ bản Plus
+description: [ko] 주 3회, 운동 A·B·C를 돌아가며 진행합니다. | [en] Three workouts a week, rotating workout A, B and C. | [vi] 3 buổi mỗi tuần, xoay vòng buổi A, B và C.
 schedule: mon,wed,fri
 
 # Week 1
-## 운동 A | Workout A | Buổi A
+## [ko] 운동 A | [en] Workout A | [vi] Buổi A
 squat / 5x5 / 20kg
 bench / 5x5 / 20kg
 row / 5x5 / 30kg
-싯업 | Sit-Up | Gập bụng / 3x8 / bw
+[ko] 싯업 | [en] Sit-Up | [vi] Gập bụng / 3x8 / bw
 
-## 운동 B | Workout B | Buổi B
+## [ko] 운동 B | [en] Workout B | [vi] Buổi B
 deadlift / 1x5 / 40kg
 ohp / 5x5 / 20kg
-딥스 | Dip | Nhúng xà kép / 5x5 / bw
-플랭크 | Plank | Plank / 3x30s / 60s
+[ko] 딥스 | [en] Dip | [vi] Nhúng xà kép / 5x5 / bw
+[ko] 플랭크 | [en] Plank | [vi] Plank / 3x30s / 60s
 
-## 운동 C | Workout C | Buổi C
-인클라인 벤치프레스 | Incline Bench Press | Đẩy ngực ghế dốc lên / 3x8 / 20kg
-풀업 | Pull-Up | Kéo xà / 3x8 / bw
-덤벨 벤치프레스 | Dumbbell Bench Press | Đẩy ngực tạ đơn / 3x8 / 10kg
-덤벨 로우 | Dumbbell Row | Kéo tạ đơn / 3x8 / 10kg
-스컬크러셔 | Skullcrusher | Ép tay sau / 3x8 / 10kg
-바벨 컬 | Barbell Curl | Cuộn tay tạ đòn / 3x8 / 20kg
-카프 레이즈 | Calf Raise | Nâng bắp chân / 3x8 / 20kg
-팔로프 프레스 | Pallof Press | Đẩy Pallof / 3x8 / 10kg
+## [ko] 운동 C | [en] Workout C | [vi] Buổi C
+[ko] 인클라인 벤치프레스 | [en] Incline Bench Press | [vi] Đẩy ngực ghế dốc lên / 3x8 / 20kg
+[ko] 풀업 | [en] Pull-Up | [vi] Kéo xà / 3x8 / bw
+[ko] 덤벨 벤치프레스 | [en] Dumbbell Bench Press | [vi] Đẩy ngực tạ đơn / 3x8 / 10kg
+[ko] 덤벨 로우 | [en] Dumbbell Row | [vi] Kéo tạ đơn / 3x8 / 10kg
+[ko] 스컬크러셔 | [en] Skullcrusher | [vi] Ép tay sau / 3x8 / 10kg
+[ko] 바벨 컬 | [en] Barbell Curl | [vi] Cuộn tay tạ đòn / 3x8 / 20kg
+[ko] 카프 레이즈 | [en] Calf Raise | [vi] Nâng bắp chân / 3x8 / 20kg
+[ko] 팔로프 프레스 | [en] Pallof Press | [vi] Đẩy Pallof / 3x8 / 10kg

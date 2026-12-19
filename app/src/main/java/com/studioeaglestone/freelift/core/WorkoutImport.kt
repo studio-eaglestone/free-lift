@@ -400,8 +400,7 @@ object WorkoutImport {
         )
     }
 
-    private fun slug(raw: String): String =
-        raw.trim().lowercase().replace(Regex("[^a-z0-9가-힣]+"), "-").trim('-').ifEmpty { "exercise" }
+    private fun slug(raw: String): String = ExerciseIds.slug(raw)
 
     /** Parses "5×5" or "5/5/4/5/5" into target sets and target reps. */
     private fun parseSetsReps(raw: String, fallbackSets: Int): Pair<Int, Int> {

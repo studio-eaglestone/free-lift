@@ -23,8 +23,9 @@ class ProgramTemplateTest {
         val ids = files.map { it.name.removeSuffix(".txt") }
         assertTrue(ids.containsAll(listOf("base-5x5", "beginner-linear-5x5", "base-5x5-plus")))
 
+        val locales = (TestLanguagePacks.locales + listOf("ja", "pt-BR")).distinct()
         for (file in files) {
-            for (locale in listOf("ko", "en", "vi")) {
+            for (locale in locales) {
                 val id = file.name.removeSuffix(".txt")
                 val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale, TestExercises.catalog)
                 assertTrue("$id ($locale): ${result.errors}", result.isValid)
@@ -38,10 +39,11 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `built in templates show english and vietnamese text without korean`() {
+    fun `built in templates have no korean text outside korean`() {
         val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
         val hangul = Regex("[\\uAC00-\\uD7A3]")
-        for (locale in listOf("en", "vi")) {
+        val locales = (TestLanguagePacks.nonKoreanLocales + listOf("ja", "fr")).distinct()
+        for (locale in locales) {
             for (file in files) {
                 val id = file.name.removeSuffix(".txt")
                 val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale, TestExercises.catalog).program!!
@@ -103,6 +105,62 @@ class ProgramTemplateTest {
         val fallback = parse("name: 나만의 운동 | My Workout\n## 운동 A | Workout A\nSquat / 5x5 / 20kg", "vi").program!!
         assertEquals("My Workout", fallback.name)
         assertEquals("Workout A", fallback.days.first().title)
+    }
+
+    @Test
+    fun `locale tagged text picks matching base language and english fallback`() {
+        val text = """
+            name: [ko] 나만의 운동 | [en] My Workout | [vi] Chương trình của tôi | [ja] 私のプログラム
+            description: [ko] 한국어 설명 | [en] English description | [vi] Mô tả tiếng Việt | [ja] 説明
+            ## [ko] 운동 A | [en] Workout A | [vi] Buổi A | [ja] ワークアウト A
+            Squat / 5x5 / 20kg
+            [ko] 플랭크 | [en] Plank | [vi] Plank | [ja] プランク / 3x30s / 60s
+        """
+        val ja = parse(text, "ja").program!!
+        assertEquals("私のプログラム", ja.name)
+        assertEquals("説明", ja.description)
+        assertEquals("ワークアウト A", ja.days.first().title)
+        assertEquals("플랭크", parse(text, "ko-KR").program!!.days.first().exercises[1].name)
+        assertEquals("Chương trình của tôi", parse(text, "vi-VN").program!!.name)
+        assertEquals("Buổi A", parse(text, "vi-VN").program!!.days.first().title)
+        assertEquals("My Workout", parse(text, "th-TH").program!!.name)
+        assertEquals("Workout A", parse(text, "th-TH").program!!.days.first().title)
+        assertEquals("custom-plank", ja.days.first().exercises[1].id)
+        assertEquals("プランク", ja.days.first().exercises[1].name)
+
+        val noEnglish = parse(
+            "name: [ja] 日本語 | [fr] Français\n## [ja] 日 | [fr] Jour\nSquat / 5x5 / 20kg",
+            "de",
+        ).program!!
+        assertEquals("日本語", noEnglish.name)
+        assertEquals("日", noEnglish.days.first().title)
+    }
+
+    @Test
+    fun `tagged custom exercises keep stable unicode ids across languages`() {
+        val text = """
+            name: Bilingual
+            ## Day
+            [ko] 플랭크 | [en] Plank / 3x30 / 0kg
+            [ja] スクワット / 5x5 / 20kg
+            [ar] ضغط الصدر / 5x5 / 20kg
+            [ar] ضغط الكتف / 5x5 / 20kg
+        """
+        val ko = parse(text, "ko").program!!.days.first().exercises
+        val en = parse(text, "en").program!!.days.first().exercises
+        val ja = parse(text, "ja").program!!.days.first().exercises
+        assertEquals("custom-plank", ko[0].id)
+        assertEquals("custom-plank", en[0].id)
+        assertEquals("플랭크", ko[0].name)
+        assertEquals("Plank", en[0].name)
+        assertEquals("Plank", ja[0].name)
+        assertEquals("custom-スクワット", ko[1].id)
+        assertEquals("custom-スクワット", en[1].id)
+        assertEquals("custom-スクワット", ja[1].id)
+        assertEquals("スクワット", ja[1].name)
+        assertEquals("custom-ضغط-الصدر", en[2].id)
+        assertEquals("custom-ضغط-الكتف", en[3].id)
+        assertFalse(en[2].id == en[3].id)
     }
 
     @Test
@@ -376,28 +434,11 @@ class ProgramTemplateTest {
             "template.error.rest",
             "template.error.schedule",
         )
-        for (locale in listOf("ko", "en", "vi")) {
-            val file = File(System.getProperty("languagePackDir") ?: "language-pack", "$locale.json")
-            val strings = parseLanguagePackStrings(file.readText(Charsets.UTF_8))
+        for (locale in TestLanguagePacks.locales) {
+            val strings = TestLanguagePacks.packs.getValue(locale).strings
             for (key in keys) {
                 assertNotNull("$locale missing $key", strings[key])
             }
         }
-    }
-
-    private fun parseLanguagePackStrings(json: String): Map<String, String> {
-        val root = org.json.JSONObject(json).getJSONObject("strings")
-        val result = mutableMapOf<String, String>()
-        fun flatten(obj: org.json.JSONObject, prefix: String) {
-            for (key in obj.keys()) {
-                val path = if (prefix.isEmpty()) key else "$prefix.$key"
-                when (val value = obj.get(key)) {
-                    is org.json.JSONObject -> flatten(value, path)
-                    is String -> result[path] = value
-                }
-            }
-        }
-        flatten(root, "")
-        return result
     }
 }

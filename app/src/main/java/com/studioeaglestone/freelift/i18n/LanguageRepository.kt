@@ -1,9 +1,11 @@
 package com.studioeaglestone.freelift.i18n
 
 import android.content.Context
+import android.os.LocaleList
+import android.util.Log
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Exercises
-import java.util.Locale
+import com.studioeaglestone.freelift.core.LocaleTags
 
 class LanguageRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -17,17 +19,16 @@ class LanguageRepository(context: Context) {
         val rawSaved = prefs.getString(KEY_LOCALE, null)
         val saved = rawSaved?.let(::normalizeLocale)
         if (rawSaved != null && saved != null && rawSaved != saved) saveLocale(saved)
-        if (saved != null && packs.containsKey(saved)) return saved
+        val savedPack = saved?.let { LocaleTags.matchLocale(it, packs.keys) }
+        if (savedPack != null) return savedPack
         return systemLocale()
     }
 
     fun systemLocale(): String {
-        val deviceLanguage = Locale.getDefault().language
-        return when {
-            packs.containsKey(deviceLanguage) -> deviceLanguage
-            packs.containsKey(AppStrings.FALLBACK_LOCALE) -> AppStrings.FALLBACK_LOCALE
-            else -> packs.keys.firstOrNull().orEmpty()
+        val deviceTags = LocaleList.getDefault().let { list ->
+            (0 until list.size()).map { index -> list[index].toLanguageTag() }
         }
+        return LocaleTags.resolveLocale(deviceTags, packs.keys, AppStrings.FALLBACK_LOCALE).orEmpty()
     }
 
     fun isFollowingSystem(): Boolean = prefs.getString(KEY_LOCALE, null) == null
@@ -42,9 +43,8 @@ class LanguageRepository(context: Context) {
 
     fun stringsFor(locale: String): AppStrings {
         val normalized = normalizeLocale(locale)
-        val current = packs[normalized]
-            ?: packs[AppStrings.FALLBACK_LOCALE]
-            ?: packs.values.firstOrNull()
+        val resolved = LocaleTags.resolveLocale(listOf(normalized), packs.keys, AppStrings.FALLBACK_LOCALE)
+        val current = resolved?.let { packs[it] }
             ?: LanguagePack(normalized, normalized, emptyMap())
         return AppStrings(packs, current)
     }
@@ -52,22 +52,32 @@ class LanguageRepository(context: Context) {
     private fun normalizeLocale(locale: String): String =
         if (locale == LEGACY_KOREAN_LOCALE) KOREAN_LOCALE else locale
 
-    private fun loadPacks(): Map<String, LanguagePack> =
-        appContext.assets.list("")
-            .orEmpty()
+    private fun loadPacks(): Map<String, LanguagePack> {
+        val result = linkedMapOf<String, LanguagePack>()
+        val fileNames = appContext.assets.list("").orEmpty()
             .filter { it.endsWith(".json") }
-            .mapNotNull { fileName ->
-                runCatching {
-                    val json = appContext.assets.open(fileName)
-                        .bufferedReader(Charsets.UTF_8)
-                        .use { it.readText() }
-                    parseLanguagePack(json)
-                }.getOrNull()
+            .sorted()
+        for (fileName in fileNames) {
+            val pack = runCatching {
+                val json = appContext.assets.open(fileName)
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+                parseLanguagePack(json)
+            }.getOrElse { error ->
+                Log.w(TAG, "Skipping language pack $fileName: ${error.message}")
+                null
+            } ?: continue
+            if (result.containsKey(pack.locale)) {
+                Log.w(TAG, "Skipping language pack $fileName: duplicate locale ${pack.locale}")
+                continue
             }
-            .filter { it.locale.isNotBlank() }
-            .associateBy { it.locale }
+            result[pack.locale] = pack
+        }
+        return result
+    }
 
     private companion object {
+        const val TAG = "LanguageRepository"
         const val PREFS_NAME = "language_prefs"
         const val KEY_LOCALE = "locale"
         const val KOREAN_LOCALE = "ko"

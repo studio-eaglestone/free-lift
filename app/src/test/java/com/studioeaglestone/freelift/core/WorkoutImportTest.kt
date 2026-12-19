@@ -143,6 +143,27 @@ class WorkoutImportTest {
     }
 
     @Test
+    fun `non latin custom exercise names get stable distinct ids`() {
+        val csv = """
+            date,workout_type,exercise,weight_kg,sets,reps,performed_sets_reps,state,notes
+            2026-12-02,A,スクワット,45.0,5,5,5;5;5;5;5,COMPLETED,
+            2026-12-02,A,ベンチプレス,50.0,5,5,5;5;5;5;5,COMPLETED,
+            2026-12-02,A,ضغط الصدر,40.0,5,5,5;5;5;5;5,COMPLETED,
+            2026-12-02,A,ضغط الكتف,35.0,5,5,5;5;5;5;5,COMPLETED,
+        """.trimIndent()
+        val first = WorkoutImport.classify(csv, TestExercises.catalog) as WorkoutImportResult.Sessions
+        val ids = first.sessions[0].entries.map { it.exerciseId }
+        assertEquals(4, ids.toSet().size)
+        assertTrue(ids.contains("imported-スクワット"))
+        assertTrue(ids.contains("imported-ベンチプレス"))
+        assertTrue(ids.contains("imported-ضغط-الصدر"))
+        assertTrue(ids.contains("imported-ضغط-الكتف"))
+
+        val second = WorkoutImport.classify(csv, TestExercises.catalog) as WorkoutImportResult.Sessions
+        assertEquals(ids, second.sessions[0].entries.map { it.exerciseId })
+    }
+
+    @Test
     fun `detects freelift backup and ignores unknown files`() {
         assertTrue(WorkoutImport.classify("""{"onboardingDone":true,"history":[]}""", TestExercises.catalog) is WorkoutImportResult.FreeLiftBackup)
         assertTrue(WorkoutImport.classify("hello,world\n1,2", TestExercises.catalog) is WorkoutImportResult.Invalid)

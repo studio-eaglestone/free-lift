@@ -17,6 +17,7 @@ import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.LegacyBrandCleanup
+import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
@@ -60,7 +61,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
 
-    private var activeLocale: String = "ko"
+    private var activeLocale: String = LocaleTags.FALLBACK
 
     var data: AppData by mutableStateOf(loadData())
         private set

@@ -71,7 +71,7 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on y
 
 ## Languages
 
-Korean, English, and Vietnamese are supported. The language picker can follow the system language or search all languages. Language files are in [`language-pack/`](language-pack/).
+Korean, English, and Vietnamese are supported. The language picker can follow the system language or search all languages. When the phone language is not supported, the app uses English. Language files are in [`language-pack/`](language-pack/); adding a new JSON pack adds a language without code changes.
 
 ## Privacy
 

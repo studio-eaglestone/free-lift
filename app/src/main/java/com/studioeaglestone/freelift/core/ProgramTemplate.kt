@@ -28,10 +28,14 @@ data class ProgramSummary(
  *
  * Format:
  *   name: Program name
- *   description: Korean description | English description | Vietnamese description
+ *   description: [ko] 설명 | [en] Description | [vi] Mô tả
  *   # Week 1
- *   ## Day title (Korean | English | Vietnamese)
- *   Exercise (ID or any language name) / 5x5 / 20kg / +2.5kg / 180s
+ *   ## [ko] 운동 A | [en] Workout A | [vi] Buổi A
+ *   Exercise (ID, any language name, or [ko] 이름 | [en] Name) / 5x5 / 20kg / +2.5kg / 180s
+ *
+ * Text parts are separated by "|" and can start with a BCP 47 locale tag such as [ko], [en],
+ * [pt-BR], or [zh-Hant]. Parsing uses the current locale when present, then English, then the
+ * first non-empty part. Older untagged "Korean | English | Vietnamese" text stays readable.
  */
 object ProgramTemplateParser {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)$")
@@ -39,6 +43,7 @@ object ProgramTemplateParser {
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT = Regex("^\\+\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val REST = Regex("^(\\d+)\\s*(s|sec|m)?$", RegexOption.IGNORE_CASE)
+    private val LOCALE_TAG = Regex("^\\[([A-Za-z0-9_-]+)]\\s*")
 
     private data class DayBuilder(
         val line: Int,
@@ -268,9 +273,7 @@ object ProgramTemplateParser {
             }
         }
 
-        val stableName = rawName.split('|').let { parts ->
-            parts.getOrNull(1)?.trim().takeUnless { it.isNullOrEmpty() } ?: parts.first().trim()
-        }
+        val stableName = stableExerciseName(rawName)
         val builtIn = catalog.find(localizedName) ?: if (rawName != localizedName) catalog.find(rawName) else null
         return if (builtIn != null) {
             builtIn.copy(
@@ -342,19 +345,50 @@ object ProgramTemplateParser {
         return WeightMath.toKg(value, unit)
     }
 
-    private fun customId(name: String): String {
-        val slug = name.lowercase()
-            .map { ch -> if (ch.isLetterOrDigit()) ch else '-' }
-            .joinToString("")
-            .trim('-')
-            .replace(Regex("-+"), "-")
-        return "custom-" + slug.ifEmpty { "exercise" }
+    private fun customId(name: String): String = "custom-" + ExerciseIds.slug(name)
+
+    private fun stableExerciseName(rawName: String): String {
+        val parts = rawName.split('|').map { it.trim() }
+        val tagged = taggedParts(parts)
+        if (tagged.isNotEmpty()) {
+            tagged.firstOrNull { it.first == LocaleTags.FALLBACK }?.let { return it.second }
+            tagged.firstOrNull { LocaleTags.language(it.first) == LocaleTags.FALLBACK }?.let { return it.second }
+            return tagged.first().second
+        }
+        if (parts.size == 1) return parts.first()
+        return parts.getOrNull(1)?.takeUnless { it.isEmpty() } ?: parts.first()
+    }
+
+    private fun taggedParts(parts: List<String>): List<Pair<String, String>> = parts.mapNotNull { part ->
+        val match = LOCALE_TAG.find(part) ?: return@mapNotNull null
+        val tag = LocaleTags.normalize(match.groupValues[1])
+        val text = part.substring(match.range.last + 1).trim()
+        if (tag.isEmpty() || text.isEmpty()) null else tag to text
     }
 
     private fun localized(raw: String, locale: String): String {
-        if (!raw.contains('|')) return raw.trim()
         val parts = raw.split('|').map { it.trim() }
-        val order = when (locale) {
+        if (parts.any { LOCALE_TAG.containsMatchIn(it) }) {
+            val tagged = taggedParts(parts)
+            if (tagged.isEmpty()) return ""
+            val byLocale = linkedMapOf<String, String>()
+            for ((tag, text) in tagged) {
+                if (!byLocale.containsKey(tag)) byLocale[tag] = text
+            }
+            LocaleTags.matchLocale(locale, byLocale.keys)?.let { return byLocale.getValue(it) }
+            LocaleTags.matchLocale(LocaleTags.FALLBACK, byLocale.keys)?.let { return byLocale.getValue(it) }
+            return byLocale.values.first()
+        }
+        if (parts.size == 1) return parts.first()
+        return legacyLocalized(parts, locale)
+    }
+
+    /**
+     * Legacy untagged "Korean | English | Vietnamese" order for older custom programs.
+     * Do not add new languages here: new template text must use [locale] tags.
+     */
+    private fun legacyLocalized(parts: List<String>, locale: String): String {
+        val order = when (LocaleTags.language(locale)) {
             "ko" -> listOf(0, 1, 2)
             "vi" -> listOf(2, 1, 0)
             else -> listOf(1, 0, 2)

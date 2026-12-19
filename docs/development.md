@@ -102,7 +102,8 @@ workout-template/   built-in program templates (bundled as APK assets)
 ## Tests
 
 - `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
-- `app/src/test/.../i18n/LanguagePackTest.kt` checks that all language packs have the same keys, that values are not empty, that missing keys fall back to Korean, that placeholders format correctly, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts across exercises.
+- `app/src/test/.../i18n/LanguagePackTest.kt` discovers every pack in `language-pack/` and checks strict parsing, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts.
+- `LocaleTagsTest` covers BCP 47 matching, `ExerciseIdsTest` covers Unicode IDs, and `ui/DateFormattingTest` covers CLDR skeleton selection with a test seam. Template tests loop over all bundled locales and an unsupported locale to check English fallback.
 
 Run all unit tests with `./gradlew :app:testDebugUnitTest`.
 
