@@ -133,3 +133,11 @@ FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICEN
 Copyright (C) 2026 studio-eaglestone.
 
 The app is free to use for noncommercial purposes. You cannot change the source code, make new works based on it, or redistribute the source code or the app. The official FreeLift app stays free and ad-free.
+
+---
+
+<div align="center">
+
+Powered by [Freebuff](https://freebuff.com/)
+
+</div>
