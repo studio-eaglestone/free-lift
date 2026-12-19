@@ -8,7 +8,7 @@ Status date: 2026-12-19
 
 | # | Item | Priority | Status |
 | --- | --- | --- | --- |
-| 1 | Clean legacy brand text from saved data | High | Planned |
+| 1 | Clean legacy brand text from saved data | High | Done |
 | 2 | Align README with the current app | High | Done |
 | 3 | Release preparation and legal documents | High to medium | Partly done |
 | 4 | Automated checks (CI) | Medium | Planned |
@@ -33,19 +33,17 @@ Only the author can change the code, documentation, or repository. Bug reports a
 
 **Priority:** High
 
-**Status:** Planned
+**Status:** Done
 
-Some existing users have program descriptions and imported backup data that still contain an old third-party app name. The code uses generic labels now, but saved user data is not changed. The test emulator has one example: a program description from an old script still shows the old app name.
+Some existing users have program descriptions and imported backup data that still contain an old third-party app name. The old saved data also showed a Korean-only description in the English UI.
 
-Tasks:
+Done:
 
-- Add a one-time migration on app data load. Replace known legacy brand text in stored program descriptions and related saved fields with generic text.
-- Apply the same cleanup when importing old FreeLift JSON backups and history files from other apps.
-- Keep the original format-detection keys in importers so old files still load.
-- Do not change unrelated user-written text, such as custom exercise names.
-- Add tests for the migration and old backup import.
-
-Done when: old saved data and old backups show generic text, old files still import, and tests cover the migration.
+- `LegacyBrandCleanup` cleans saved custom programs and history day titles on load, on save in the program editor, and on backup or history import. The old generated description becomes a bilingual generic description.
+- Old `workout_data` SharedPreferences data is migrated one time into the new SQLite database (`freelift.db`) and the old value is removed. See [docs/storage.md](docs/storage.md).
+- Old backup format keys are unchanged, so old backups still import.
+- Custom exercise names are left unchanged.
+- Tests cover the cleanup, old backup decode, built-in template language checks, and English language pack text checks.
 
 ## 2. Align README with the current app
 
@@ -73,14 +71,19 @@ Done:
 
 Remaining:
 
-- Create a release signing key. Keep the keystore and passwords out of the repository. The `.gitignore` already covers common key and password files.
-- Bump `versionCode` and `versionName` for each release.
-- Build and check the release build.
+- Commit the current work and merge the open pull request into `main`.
+- Create a release signing key and keep the keystore and passwords out of the repository. The `.gitignore` already covers common key and password files. Connect the release signing config in `app/build.gradle.kts`.
+- Add GitHub Secrets for the release keystore and passwords (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+- Add a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed.
+- Test the signed release APK on a clean device. Debug and release APKs use different keys, so they cannot overwrite each other; export a JSON backup before removing the debug app.
+- Add a `CHANGELOG.md` in English and prepare v0.1.0 release notes.
+- Review `docs/privacy.md` and make sure it matches the current app (no cloud sync, no Health Connect). Decide whether to link the repository document or publish a separate public page. Decide the public contact email.
 - Enable private vulnerability reporting in the GitHub repository settings.
 - Add repository topics such as `android`, `strength-training`, `workout-tracker`, `kotlin`, and `jetpack-compose`.
-- Publish the APK on GitHub Releases when the app is ready.
-- Review the privacy document before the first public release.
+- Publish the APK and SHA-256 checksum on GitHub Releases when the app is ready.
 - Add third-party license notices for the included libraries.
+- Update the README with the release link, release badge, and screenshots.
+- Status: user testing is running on the debug build.
 
 ## 4. Automated checks (CI)
 

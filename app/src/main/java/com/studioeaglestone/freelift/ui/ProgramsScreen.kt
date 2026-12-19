@@ -356,7 +356,7 @@ private fun ProgramActive(
                     .weight(1f)
                     .height(52.dp),
             ) {
-                Text(strings["programs.browse"])
+                Text(strings["programs.browse"], maxLines = 1)
             }
             OutlinedButton(
                 onClick = onCreate,
@@ -364,7 +364,7 @@ private fun ProgramActive(
                     .weight(1f)
                     .height(52.dp),
             ) {
-                Text(strings["programs.create"])
+                Text(strings["programs.create"], maxLines = 1)
             }
         }
 

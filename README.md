@@ -40,7 +40,7 @@ APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone
 - **See your growth:** weight, e1RM and volume graphs, Big 3 total, weekly report, attendance calendar, streaks, badges, and goal weights.
 - **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
 - **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
-- **Keep your data:** local storage, JSON backup export, and history import from CSV or JSON files.
+- **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
 - **Your language:** Korean and English.
 - **No internet permission:** nothing leaves your phone.
 
@@ -62,6 +62,7 @@ Korean and English are supported. Language files are in [`language-pack/`](langu
 
 - [Features](docs/features.md)
 - [Architecture](docs/architecture.md)
+- [Storage](docs/storage.md)
 - [Development](docs/development.md)
 - [Languages](docs/languages.md)
 - [Privacy](docs/privacy.md)

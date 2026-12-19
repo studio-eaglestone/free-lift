@@ -47,7 +47,7 @@ FreeLift is a local, offline strength training log for Android. Every feature is
 
 ## History and progress
 
-- Workout list with search by exercise or date, and a detail view for each session.
+- Workout list shows the latest 20 sessions first and loads older sessions while you scroll, with search by exercise or date and a detail view for each session.
 - Growth graph for each exercise: weight, e1RM, volume, total reps, and total time.
 - Graph ranges: 4 weeks, 6 months, 1 year, and all time. Long ranges are grouped when needed.
 - Big 3 total (squat, bench press, and deadlift).
@@ -67,6 +67,7 @@ FreeLift is a local, offline strength training log for Android. Every feature is
 
 - Export and import FreeLift JSON backups from Settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
+- Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.
 
 ## Languages

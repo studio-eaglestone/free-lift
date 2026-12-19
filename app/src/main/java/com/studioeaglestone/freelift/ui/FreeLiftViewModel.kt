@@ -16,6 +16,7 @@ import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
+import com.studioeaglestone.freelift.core.LegacyBrandCleanup
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
@@ -135,9 +136,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         programName: String = "",
     ): ProgramSaveResult {
         val id = existingId?.takeIf { data.customPrograms.containsKey(it) } ?: "custom-${now()}"
-        val title = programName.trim()
+        val title = LegacyBrandCleanup.cleanText(programName.trim())
         val scriptDays = ProgramScriptImport.parse(text)
-        val sourceText = if (scriptDays != null) {
+        val rawSourceText = if (scriptDays != null) {
             if (title.isEmpty()) {
                 return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.name_required")))
             }
@@ -147,6 +148,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         } else {
             text
         }
+        val sourceText = LegacyBrandCleanup.cleanTemplate(rawSourceText)
         val result = ProgramTemplateParser.parse(id, sourceText, locale)
         if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
         val program = result.program ?: return ProgramSaveResult(id = null, errors = result.errors)
@@ -407,7 +409,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun importJson(json: String): Boolean {
         return when (val result = WorkoutImport.classify(json)) {
-            is WorkoutImportResult.Sessions -> importSessions(result.sessions)
+            is WorkoutImportResult.Sessions -> importSessions(LegacyBrandCleanup.cleanSessions(result.sessions))
             WorkoutImportResult.FreeLiftBackup -> importBackup(json)
             WorkoutImportResult.Invalid -> false
         }
@@ -462,7 +464,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadData(): AppData {
-        val stored = dataStore.load()
+        val stored = LegacyBrandCleanup.cleanData(dataStore.load())
         val hasRecords = stored.history.isNotEmpty() || stored.activeWorkout != null
         val withOnboarding = if (!stored.onboardingDone && stored.profile == null && hasRecords) {
             stored.copy(onboardingDone = true)

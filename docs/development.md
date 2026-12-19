@@ -32,7 +32,7 @@ There is no CI workflow yet. Automated checks on pull requests are planned in [R
 app/src/main/java/com/studioeaglestone/freelift/
 ├── MainActivity.kt
 ├── core/     pure Kotlin game rules, parsers, stats, calculators
-├── data/     SharedPreferences stores, templates, reminders
+├── data/     SQLite data store, settings, templates, reminders
 ├── i18n/     language packs and string lookup
 └── ui/       Compose screens, ViewModel, theme
 language-pack/      ko.json, en.json (bundled as APK assets)
@@ -43,7 +43,7 @@ workout-template/   built-in program templates (bundled as APK assets)
 
 ## Tests
 
-- `app/src/test/.../core/` covers workout rules, program parsing and script import, cycles, history stats, calculators, reminders, rest timer rules, and backup decoding.
+- `app/src/test/.../core/` covers workout rules, program parsing and script import, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup.
 - `app/src/test/.../i18n/LanguagePackTest.kt` checks that all language packs have the same keys, that values are not empty, that missing keys fall back to Korean, and that placeholders format correctly.
 
 Run all unit tests with `./gradlew :app:testDebugUnitTest`.

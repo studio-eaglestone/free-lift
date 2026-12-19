@@ -142,7 +142,7 @@
       "current": "현재 진행 중인 프로그램",
       "current_badge": "진행 중",
       "next_badge": "다음 운동",
-      "browse": "다른 프로그램 찾기",
+      "browse": "프로그램 찾기",
       "create": "새 프로그램 만들기",
       "edit": "편집",
       "copy_edit": "복사해서 편집",
@@ -362,8 +362,8 @@
       "name_required": "프로그램 이름을 입력해 주세요.",
       "help_button": "문법 보기",
       "help_title": "템플릿 문법",
-      "help": "name: 프로그램 이름\ndescription: 한국어 설명 | English description\n// 두 언어는 \"한국어 | English\" 순서로 쓰고, # 줄은 주석이에요.\n\n## 운동 A | Workout A\n운동 이름 / 세트×횟수 / 시작 무게 / 증량 / 휴식\n\n예)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- 날짜는 ## 로 시작하고 원하는 만큼 추가할 수 있어요.\n- 무게: 20kg, 45lb\n- 증량: +2.5kg, +0kg, +5lb (생략하면 기본 증량)\n- 맨몸 운동: 무게 자리에 bw를 쓰고 그다음에 휴식을 적어요. 성공하면 목표 횟수가 1회 늘어요.\n- 시간 운동: 세트를 3x30s처럼 초로 쓰고 그다음에 휴식을 적어요. 성공하면 목표 시간이 5초 늘어요.\n- 휴식: 180s 또는 3m (생략하면 설정의 기본 휴식)\n- 내장 운동: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift (한국어 이름도 가능)\n- 다른 이름은 내 운동으로 추가돼요.\n- 운동 빈도와 웜업 표시는 설정에서 정해요.",
-      "sample": "name: 나만의 프로그램\ndescription: 주 3회 하는 내 운동 | My three-day-a-week workout\n\n## 운동 A | Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## 운동 B | Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
+      "help": "name: 프로그램 이름\ndescription: 한국어 설명 | 영어 설명\n// 두 언어를 함께 쓰려면 \"한국어 | 영어\" 순서로 적으세요. #으로 시작하는 줄은 주석이에요.\n\n## 운동 A\n운동 이름 / 세트x횟수 / 시작 무게 / 증량 / 휴식\n\n예)\n스쿼트 / 5x5 / 20kg / +2.5kg / 180s\n풀업 / 3x8 / bw / 90s\n플랭크 / 3x30s / 60s\n\n- 날짜는 ## 로 시작하고 원하는 만큼 추가할 수 있어요.\n- 무게: 20kg, 45lb\n- 증량: +2.5kg, +0kg, +5lb (생략하면 기본 증량)\n- 맨몸 운동: 무게 자리에 bw를 쓰고 그다음에 휴식을 적어요. 성공하면 목표 횟수가 1회 늘어요.\n- 시간 운동: 세트를 3x30s처럼 초로 쓰고 그다음에 휴식을 적어요. 성공하면 목표 시간이 5초 늘어요.\n- 휴식: 180s 또는 3m (생략하면 설정의 기본 휴식)\n- 내장 운동: 스쿼트, 벤치프레스, 바벨 로우, 오버헤드 프레스, 데드리프트\n- 다른 이름은 내 운동으로 추가돼요.\n- 운동 줄은 한국어로 적고 위의 내장 이름을 쓸 수 있어요.\n- 운동 빈도와 웜업 표시는 설정에서 정해요.",
+      "sample": "name: 나만의 프로그램\ndescription: 주 3회 하는 내 운동\n\n## 운동 A\n스쿼트 / 5x5 / 20kg / +2.5kg / 180s\n벤치프레스 / 5x5 / 20kg\n플랭크 / 3x30s / 60s\n\n## 운동 B\n스쿼트 / 5x5 / 20kg\n오버헤드 프레스 / 5x5 / 20kg\n데드리프트 / 1x5 / 40kg\n풀업 / 3x8 / bw / 90s"
     },
     "template": {
       "error_line": "{line}번째 줄: {message}",

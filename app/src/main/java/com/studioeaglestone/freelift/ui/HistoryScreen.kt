@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,6 +29,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,6 +79,8 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+private const val HISTORY_PAGE_SIZE = 20
+
 @Composable
 fun HistoryScreen(
     viewModel: FreeLiftViewModel,
@@ -84,7 +91,7 @@ fun HistoryScreen(
     val history = data.history
     val unit = viewModel.settings.unit
     val localeCode = strings.current.locale
-    val now = System.currentTimeMillis()
+    val now = remember(data) { System.currentTimeMillis() }
     val program = remember(data.activeProgramId, localeCode, data.customPrograms) {
         viewModel.activeProgram(localeCode)
     }
@@ -114,7 +121,7 @@ fun HistoryScreen(
 
     var goalsDialog by rememberSaveable { mutableStateOf(false) }
     var showGraph by rememberSaveable { mutableStateOf(false) }
-    val historyScroll = rememberScrollState()
+    var visibleSessionCount by rememberSaveable { mutableIntStateOf(HISTORY_PAGE_SIZE) }
     var selectedSession by remember { mutableStateOf<WorkoutSession?>(null) }
     var exerciseHistoryId by remember { mutableStateOf<String?>(null) }
     val todayCal = remember { Calendar.getInstance().apply { timeInMillis = now } }
@@ -127,13 +134,15 @@ fun HistoryScreen(
     var chartRangeCode by rememberSaveable { mutableStateOf(ChartRange.SIX_MONTHS.code) }
     var selectedPointIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    val summary = HistoryStats.summary(data, now)
-    val report = HistoryStats.weeklyReport(data, now)
-    val monthDays = HistoryStats.monthDays(data, year, month, now)
-    val monthCount = monthDays.filter { it.inMonth }.sumOf { it.sessionCount }
-    val exerciseIds = HistoryStats.exerciseIds(data, program)
+    val summary = remember(data, now) { HistoryStats.summary(data, now) }
+    val report = remember(data, now) { HistoryStats.weeklyReport(data, now) }
+    val monthDays = remember(data, year, month, now) { HistoryStats.monthDays(data, year, month, now) }
+    val monthCount = remember(monthDays) { monthDays.filter { it.inMonth }.sumOf { it.sessionCount } }
+    val exerciseIds = remember(data, program) { HistoryStats.exerciseIds(data, program) }
     val selectedExerciseId = chartExerciseId.takeIf { it in exerciseIds } ?: exerciseIds.firstOrNull().orEmpty()
-    val chartExerciseType = HistoryStats.exerciseType(data, selectedExerciseId, program)
+    val chartExerciseType = remember(data, selectedExerciseId, program) {
+        HistoryStats.exerciseType(data, selectedExerciseId, program)
+    }
     val chartMetric = when {
         chartExerciseType == ExerciseType.REPS -> ChartMetric.REPS
         chartExerciseType == ExerciseType.TIME -> ChartMetric.TIME
@@ -141,17 +150,49 @@ fun HistoryScreen(
         else -> ChartMetric.fromCode(chartMetricCode)
     }
     val chartRange = ChartRange.fromCode(chartRangeCode)
-    val chartPoints = HistoryStats.points(data, selectedExerciseId, chartRange, now)
-    val chartAggregated = HistoryStats.isAggregated(data, selectedExerciseId, chartRange, now)
-    val chartValues = chartPoints.mapNotNull { point ->
-        point.valueFor(chartMetric)?.let { value -> point to value }
+    val chartPoints = remember(data, selectedExerciseId, chartRange, now) {
+        HistoryStats.points(data, selectedExerciseId, chartRange, now)
     }
-    val achievements = HistoryStats.achievements(data, now)
-    val goalIds = orderedGoalIds(data.goalWeightsKg.keys, program, history)
-        .filter { id -> HistoryStats.exerciseType(data, id, program) == ExerciseType.WEIGHT_REPS }
+    val chartAggregated = remember(data, selectedExerciseId, chartRange, now) {
+        HistoryStats.isAggregated(data, selectedExerciseId, chartRange, now)
+    }
+    val chartValues = remember(chartPoints, chartMetric) {
+        chartPoints.mapNotNull { point ->
+            point.valueFor(chartMetric)?.let { value -> point to value }
+        }
+    }
+    val achievements = remember(data, now) { HistoryStats.achievements(data, now) }
+    val goalIds = remember(data, program) {
+        orderedGoalIds(data.goalWeightsKg.keys, program, data.history)
+            .filter { id -> HistoryStats.exerciseType(data, id, program) == ExerciseType.WEIGHT_REPS }
+    }
+    val big3TotalKg = remember(data) { HistoryStats.big3TotalKg(data) }
+    val sessionsOnSelected = remember(data, selectedDate) {
+        selectedDate?.let { HistoryStats.sessionsOnDay(data, it) }.orEmpty()
+    }
+    val query = searchQuery.trim()
+    val filteredSessions = remember(history, query, localeCode) {
+        val matches = if (query.isEmpty()) {
+            history
+        } else {
+            history.filter { session ->
+                session.dayTitle.contains(query, ignoreCase = true) ||
+                    formatDateWithWeekday(session.finishedAt, localeCode).contains(query, ignoreCase = true) ||
+                    session.entries.any { entry ->
+                        entry.displayName(strings).contains(query, ignoreCase = true) ||
+                            entry.exerciseId.contains(query, ignoreCase = true)
+                    }
+            }
+        }
+        matches.sortedByDescending { it.finishedAt }
+    }
 
     LaunchedEffect(selectedExerciseId, chartMetric, chartRange) {
         selectedPointIndex = null
+    }
+
+    LaunchedEffect(query) {
+        visibleSessionCount = HISTORY_PAGE_SIZE
     }
 
     BackHandler(enabled = showGraph) { showGraph = false }
@@ -210,114 +251,122 @@ fun HistoryScreen(
         return
     }
 
-    Column(
-        modifier = modifier
-            .verticalScroll(historyScroll)
-            .padding(16.dp),
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeroCard(summary = summary, strings = strings, unit = unit)
+        item(key = "hero") {
+            HeroCard(summary = summary, strings = strings, unit = unit)
+        }
 
-        HistoryStats.big3TotalKg(data)?.let { totalKg ->
-            Big3Card(
-                totalKg = totalKg,
+        big3TotalKg?.let { totalKg ->
+            item(key = "big3") {
+                Big3Card(
+                    totalKg = totalKg,
+                    data = data,
+                    program = program,
+                    strings = strings,
+                    unit = unit,
+                    onOpenGraph = {
+                        chartExerciseId = BIG3_EXERCISE_ID
+                        showGraph = true
+                    },
+                )
+            }
+        }
+
+        item(key = "weekly") {
+            WeeklyReportCard(report = report, strings = strings, unit = unit)
+        }
+
+        item(key = "graph") {
+            GraphPreviewCard(strings = strings, onClick = { showGraph = true })
+        }
+
+        item(key = "goals") {
+            GoalsCard(
+                goalIds = goalIds,
+                goalWeightsKg = data.goalWeightsKg,
                 data = data,
                 program = program,
                 strings = strings,
                 unit = unit,
-                onOpenGraph = {
-                    chartExerciseId = BIG3_EXERCISE_ID
-                    showGraph = true
-                },
+                onManage = { goalsDialog = true },
             )
         }
 
-        WeeklyReportCard(report = report, strings = strings, unit = unit)
-
-        GraphPreviewCard(strings = strings, onClick = { showGraph = true })
-
-        GoalsCard(
-            goalIds = goalIds,
-            goalWeightsKg = data.goalWeightsKg,
-            data = data,
-            program = program,
-            strings = strings,
-            unit = unit,
-            onManage = { goalsDialog = true },
-        )
-
-        CalendarCard(
-            year = year,
-            month = month,
-            monthDays = monthDays,
-            monthCount = monthCount,
-            selectedDate = selectedDate,
-            sessionsOnSelected = selectedDate?.let { HistoryStats.sessionsOnDay(data, it) }.orEmpty(),
-            strings = strings,
-            unit = unit,
-            localeCode = localeCode,
-            onPrevMonth = {
-                val cal = Calendar.getInstance().apply {
-                    set(year, month, 1)
-                    add(Calendar.MONTH, -1)
-                }
-                year = cal.get(Calendar.YEAR)
-                month = cal.get(Calendar.MONTH)
-                selectedDate = null
-            },
-            onNextMonth = {
-                val cal = Calendar.getInstance().apply {
-                    set(year, month, 1)
-                    add(Calendar.MONTH, 1)
-                }
-                year = cal.get(Calendar.YEAR)
-                month = cal.get(Calendar.MONTH)
-                selectedDate = null
-            },
-            onToday = {
-                val cal = Calendar.getInstance().apply { timeInMillis = now }
-                year = cal.get(Calendar.YEAR)
-                month = cal.get(Calendar.MONTH)
-                selectedDate = com.studioeaglestone.freelift.core.CycleMath.startOfDayMillis(now)
-            },
-            onSelectDate = { date -> selectedDate = date },
-            onOpenSession = { session -> selectedSession = session },
-        )
-
-        BadgesCard(achievements = achievements, strings = strings)
-
-        Text(
-            text = strings["history.section_recent"],
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            placeholder = { Text(strings["history.search_hint"]) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        val query = searchQuery.trim()
-        val filteredSessions = history
-            .filter { session ->
-                query.isEmpty() ||
-                    session.dayTitle.contains(query, ignoreCase = true) ||
-                    formatDateWithWeekday(session.finishedAt, localeCode).contains(query, ignoreCase = true) ||
-                    session.entries.any { entry ->
-                        entry.displayName(strings).contains(query, ignoreCase = true) ||
-                            entry.exerciseId.contains(query, ignoreCase = true)
+        item(key = "calendar") {
+            CalendarCard(
+                year = year,
+                month = month,
+                monthDays = monthDays,
+                monthCount = monthCount,
+                selectedDate = selectedDate,
+                sessionsOnSelected = sessionsOnSelected,
+                strings = strings,
+                unit = unit,
+                localeCode = localeCode,
+                onPrevMonth = {
+                    val cal = Calendar.getInstance().apply {
+                        set(year, month, 1)
+                        add(Calendar.MONTH, -1)
                     }
-            }
-            .sortedByDescending { it.finishedAt }
-        if (filteredSessions.isEmpty()) {
-            Text(
-                text = strings["history.search_no_results"],
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    year = cal.get(Calendar.YEAR)
+                    month = cal.get(Calendar.MONTH)
+                    selectedDate = null
+                },
+                onNextMonth = {
+                    val cal = Calendar.getInstance().apply {
+                        set(year, month, 1)
+                        add(Calendar.MONTH, 1)
+                    }
+                    year = cal.get(Calendar.YEAR)
+                    month = cal.get(Calendar.MONTH)
+                    selectedDate = null
+                },
+                onToday = {
+                    val cal = Calendar.getInstance().apply { timeInMillis = now }
+                    year = cal.get(Calendar.YEAR)
+                    month = cal.get(Calendar.MONTH)
+                    selectedDate = com.studioeaglestone.freelift.core.CycleMath.startOfDayMillis(now)
+                },
+                onSelectDate = { date -> selectedDate = date },
+                onOpenSession = { session -> selectedSession = session },
             )
+        }
+
+        item(key = "badges") {
+            BadgesCard(achievements = achievements, strings = strings)
+        }
+
+        item(key = "recent_header") {
+            Text(
+                text = strings["history.section_recent"],
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        item(key = "search") {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(strings["history.search_hint"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (filteredSessions.isEmpty()) {
+            item(key = "search_empty") {
+                Text(
+                    text = strings["history.search_no_results"],
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
-            filteredSessions.forEach { session ->
+            val visibleSessions = filteredSessions.take(visibleSessionCount)
+            items(items = visibleSessions, key = { "session_${it.id}" }) { session ->
                 HistorySessionCard(
                     session = session,
                     strings = strings,
@@ -325,6 +374,27 @@ fun HistoryScreen(
                     localeCode = localeCode,
                     onClick = { selectedSession = session },
                 )
+            }
+            if (visibleSessions.size < filteredSessions.size) {
+                item(key = "load_more") {
+                    LaunchedEffect(filteredSessions.size, visibleSessionCount) {
+                        visibleSessionCount = minOf(
+                            visibleSessionCount + HISTORY_PAGE_SIZE,
+                            filteredSessions.size,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            strokeWidth = 3.dp,
+                        )
+                    }
+                }
             }
         }
     }

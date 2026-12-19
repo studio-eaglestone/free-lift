@@ -38,6 +38,21 @@ class ProgramTemplateTest {
     }
 
     @Test
+    fun `built in templates show english text without korean`() {
+        val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
+        val hangul = Regex("[\\uAC00-\\uD7A3]")
+        for (file in files) {
+            val id = file.name.removeSuffix(".txt")
+            val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), "en").program!!
+            assertFalse("$id name has Korean", hangul.containsMatchIn(program.name))
+            assertFalse("$id description has Korean", hangul.containsMatchIn(program.description))
+            for (day in program.days) {
+                assertFalse("$id day has Korean", hangul.containsMatchIn(day.title))
+            }
+        }
+    }
+
+    @Test
     fun `base template matches the original program`() {
         val program = TestTemplates.load()
         assertEquals("기본 5×5", program.name)

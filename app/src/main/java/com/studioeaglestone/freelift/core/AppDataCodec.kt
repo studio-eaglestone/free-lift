@@ -213,7 +213,7 @@ object AppDataCodec {
             )
         } ?: WorkoutScheduleSettings()
 
-        return AppData(
+        val decoded = AppData(
             nextDayIndex = nextDayIndex.coerceAtLeast(0),
             progress = progress.ifEmpty { AppData.defaultProgress() },
             activeWorkout = active,
@@ -227,6 +227,7 @@ object AppDataCodec {
             seenAchievements = root.optJSONArray("seenAchievements").toStringSet(),
             goalWeightsKg = root.optJSONObject("goalWeightsKg").parseDoubleMap(),
         )
+        return LegacyBrandCleanup.cleanData(decoded)
     }
 
     private fun legacyDayIndex(code: String?): Int =

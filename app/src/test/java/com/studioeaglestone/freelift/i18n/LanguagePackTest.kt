@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.i18n
 
+import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +34,27 @@ class LanguagePackTest {
             for ((key, value) in pack.strings) {
                 assertFalse("empty value: $locale/$key", value.isBlank())
             }
+        }
+    }
+
+    @Test
+    fun `english pack contains no korean text`() {
+        val packs = loadPacks()
+        val hangul = Regex("[\\uAC00-\\uD7A3]")
+        val offenders = packs.getValue("en").strings
+            .filterValues { hangul.containsMatchIn(it) }
+            .keys
+        assertTrue("English pack has Korean text: $offenders", offenders.isEmpty())
+    }
+
+    @Test
+    fun `editor samples are valid programs in their own language`() {
+        val packs = loadPacks()
+        for ((locale, pack) in packs) {
+            val sample = pack.strings.getValue("editor.sample")
+            val parsed = ProgramTemplateParser.parse("custom-sample", sample, locale)
+            assertTrue("$locale sample errors: ${parsed.errors}", parsed.isValid)
+            assertTrue(parsed.program!!.name.isNotBlank())
         }
     }
 
