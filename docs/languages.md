@@ -98,4 +98,4 @@ squat / 5x5 / 20kg
 
 ## Planned
 
-Downloadable language packs and a pack picker that lists bundled and downloaded packs are ideas listed in [ROADMAP.md](../ROADMAP.md) item 7. They are not implemented.
+Downloadable language packs are listed in [ROADMAP.md](../ROADMAP.md) item 7. They are not implemented. The proposed design is in [remote-language-packs.md](remote-language-packs.md): local-first, opt-in downloads from GitHub, a local SQLite cache, and explicit consent before any network use.

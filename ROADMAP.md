@@ -140,7 +140,7 @@ Ideas:
 
 - **Notification reliability:** check the notification permission flow and reminder behavior after reboot and in battery saver mode. Reminder restore after reboot already exists.
 - **Accessibility and large text:** check that workout screens stay usable with large font settings, since users check the app during a workout.
-- **Longer-term features:** home screen widget, Health Connect, and downloadable language packs. Evaluate each against the rule that the app has no developer server. If a feature handles health data, update `SECURITY.md` and the privacy documents at the same time.
+- **Longer-term features:** home screen widget, Health Connect, and downloadable language packs ([design](docs/remote-language-packs.md): local-first, opt-in GitHub downloads with a local SQLite cache, validation, and consent before network use). Evaluate each against the rule that the app has no developer server. Not implemented; downloadable packs will add `INTERNET` and `ACCESS_NETWORK_STATE` and require privacy, README, Wiki, and release-workflow updates. If a feature handles health data, update `SECURITY.md` and the privacy documents at the same time.
 
 ## 8. Feedback policy (issues only)
 
