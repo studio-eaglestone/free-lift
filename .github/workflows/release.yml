@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish this build as a GitHub pre-release'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -158,7 +163,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -182,13 +187,24 @@ jobs:
           APK_NAME="FreeLift-v${VERSION}.apk"
           CHECKSUM_NAME="${APK_NAME}.sha256"
           (cd dist && sha256sum -c "$CHECKSUM_NAME")
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::A GitHub Release already exists for $GITHUB_REF_NAME. Delete it before re-running this workflow."
+          TAG_NAME="v${VERSION}"
+          RELEASE_ARGS=(--repo "$GITHUB_REPOSITORY" --title "FreeLift v${VERSION}")
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            TAG_NAME="$GITHUB_REF_NAME"
+            RELEASE_ARGS+=(--verify-tag)
+          else
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG_NAME" >/dev/null 2>&1; then
+              echo "::error::Tag $TAG_NAME already exists. Delete it or push a new version tag before publishing."
+              exit 1
+            fi
+            RELEASE_ARGS+=(--target "$GITHUB_SHA")
+          fi
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A GitHub Release already exists for $TAG_NAME. Delete it before re-running this workflow."
             exit 1
           fi
-          RELEASE_ARGS=(--repo "$GITHUB_REPOSITORY" --title "FreeLift v${VERSION}" --verify-tag)
           NOTES_FILE="CHANGELOG-${VERSION%.*}.md"
-          if [ -f "$NOTES_FILE" ]; then
+          if [ -s "$NOTES_FILE" ]; then
             echo "Using release notes from $NOTES_FILE"
             RELEASE_ARGS+=(--notes-file "$NOTES_FILE")
           else
@@ -197,6 +213,6 @@ jobs:
           case "$VERSION" in
             0.*) RELEASE_ARGS+=(--prerelease) ;;
           esac
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$TAG_NAME" \
             "dist/$APK_NAME" "dist/$CHECKSUM_NAME" \
             "${RELEASE_ARGS[@]}"
