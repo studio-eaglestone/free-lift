@@ -73,7 +73,6 @@ FreeLift is owned and maintained only by its author. Nobody else can change the 
 
 - Bug reports and feature requests are accepted through GitHub Issues.
 - A Discord community is planned for later.
-- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Support

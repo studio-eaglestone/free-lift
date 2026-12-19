@@ -66,7 +66,7 @@ Follow-up: keep the README and `docs/` in sync with each future pull request. Ad
 Done:
 
 - Added the PolyForm Strict License 1.0.0 `LICENSE`: free to use for noncommercial purposes, no changes, and no redistribution.
-- Added `SECURITY.md` and `CODE_OF_CONDUCT.md`.
+- Added `SECURITY.md`.
 - Added a privacy document and a neutral trademark notice to the README.
 - Changed the Korean language code from `kr` to `ko` and migrated saved language settings.
 - Documented the English rule for commit messages and pull requests.
@@ -144,4 +144,4 @@ Ideas:
 
 **Status:** Done
 
-FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository. See the README for how to send bug reports and feature requests. A Discord community is planned for later. `CODE_OF_CONDUCT.md` and `SECURITY.md` are in place.
+FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository. See the README for how to send bug reports and feature requests. A Discord community is planned for later. `SECURITY.md` is in place.
