@@ -1,6 +1,6 @@
 # Languages
 
-FreeLift ships with Korean and English. All app text lives in JSON language packs under [`language-pack/`](../language-pack/):
+FreeLift ships with Korean and English. App text is stored in JSON language packs under [`language-pack/`](../language-pack/). A few fixed labels, such as the author name and fallback program titles, stay in code.
 
 ```text
 language-pack/

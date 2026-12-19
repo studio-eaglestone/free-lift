@@ -458,9 +458,10 @@ private fun WelcomeStep(
                 )
                 Text(
                     text = strings["app_name"],
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
