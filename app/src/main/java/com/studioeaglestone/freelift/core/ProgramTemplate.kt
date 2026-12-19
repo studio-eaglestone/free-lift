@@ -31,7 +31,7 @@ data class ProgramSummary(
  *   description: Korean description | English description | Vietnamese description
  *   # Week 1
  *   ## Day title (Korean | English | Vietnamese)
- *   Exercise name / 5x5 / 20kg / +2.5kg / 180s
+ *   Exercise (ID or any language name) / 5x5 / 20kg / +2.5kg / 180s
  */
 object ProgramTemplateParser {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)$")
@@ -46,7 +46,12 @@ object ProgramTemplateParser {
         val exercises: MutableList<Exercise> = mutableListOf(),
     )
 
-    fun parse(id: String, text: String, locale: String): TemplateParseResult {
+    fun parse(
+        id: String,
+        text: String,
+        locale: String,
+        catalog: ExerciseCatalog,
+    ): TemplateParseResult {
         val errors = mutableListOf<TemplateError>()
         var name: String? = null
         var description = ""
@@ -103,7 +108,7 @@ object ProgramTemplateParser {
                 return@forEachIndexed
             }
 
-            val exercise = parseExercise(line, lineNo, locale, errors) ?: return@forEachIndexed
+            val exercise = parseExercise(line, lineNo, locale, catalog, errors) ?: return@forEachIndexed
             val day = currentDay
             if (day.exercises.any { it.id == exercise.id }) {
                 errors += TemplateError(
@@ -146,6 +151,7 @@ object ProgramTemplateParser {
         line: String,
         lineNo: Int,
         locale: String,
+        catalog: ExerciseCatalog,
         errors: MutableList<TemplateError>,
     ): Exercise? {
         val parts = line.split('/').map { it.trim() }
@@ -265,7 +271,7 @@ object ProgramTemplateParser {
         val stableName = rawName.split('|').let { parts ->
             parts.getOrNull(1)?.trim().takeUnless { it.isNullOrEmpty() } ?: parts.first().trim()
         }
-        val builtIn = Exercises.findByName(localizedName) ?: Exercises.findByName(rawName)
+        val builtIn = catalog.find(localizedName) ?: if (rawName != localizedName) catalog.find(rawName) else null
         return if (builtIn != null) {
             builtIn.copy(
                 sets = sets,

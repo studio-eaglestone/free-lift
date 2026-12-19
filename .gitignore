@@ -1,6 +1,7 @@
 # Internal planning and release documents (private)
 /.doc/
 /.test-data/
+/.audit/
 
 # Android / Gradle
 local.properties

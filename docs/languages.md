@@ -27,8 +27,15 @@ The language picker follows the pattern used by Android per-app language setting
 {
   "locale": "vi",
   "name": "Tiếng Việt",
+  "englishName": "Vietnamese",
+  "exerciseAliases": {
+    "bench": ["Đẩy ngực", "Bench Press"]
+  },
   "strings": {
     "app_name": "FreeLift",
+    "exercise": {
+      "bench": "Đẩy ngực"
+    },
     "nav": {
       "workout": "Buổi tập"
     }
@@ -41,6 +48,7 @@ The language picker follows the pattern used by Android per-app language setting
 | `locale` | ISO 639-1 two-letter language code. Same as the file name (`ko`, `en`, `vi`) |
 | `name` | Native language name shown in the picker |
 | `englishName` | English language name used for search (`Korean`, `English`, `Vietnamese`) |
+| `exerciseAliases` | Optional map of built-in exercise ID to extra names (`exerciseAliases.<id>` arrays). Display names stay in `strings.exercise.<id>` |
 | `strings` | Nested keys and translated text. Nested objects are flattened to dot keys such as `nav.workout` |
 
 ## Rules
@@ -49,7 +57,10 @@ The language picker follows the pattern used by Android per-app language setting
 - A missing key falls back to Korean (`ko`).
 - Use ISO 639-1 codes: `ko` for Korean, not `kr`. `kr` is the code for Kanuri.
 - The saved setting `kr` from older versions is migrated to `ko` when the app starts.
-- Non-Korean packs must not contain Korean text. `LanguagePackTest` checks English and Vietnamese.
+- Non-Korean packs must not contain Korean text. `LanguagePackTest` checks English and Vietnamese, including exercise aliases.
+- Built-in exercise names and aliases live in language packs, not in Kotlin code. A built-in exercise is recognized by its stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or by its display name and aliases in any bundled language. The lookup merges every pack and compares keys after NFC normalization, lowercase, and single spaces; Vietnamese tone marks are kept.
+- IDs take priority over names. If two packs declare the same name for different exercises, packs are checked in sorted locale order and the first match wins; `LanguagePackTest` rejects such conflicts in bundled packs.
+- Every `exerciseAliases` entry must be a non-empty array of non-empty strings for a known exercise ID.
 - Placeholders use braces, for example `{seconds}`, and are replaced by `AppStrings.format`.
 
 ## Program templates
@@ -60,12 +71,14 @@ Built-in program templates use up to three language parts separated by `|`:
 name: 기본 5×5 | Base 5×5 | 5×5 cơ bản
 description: 주 3회, 운동 A와 B를 번갈아 진행합니다. | Three workouts a week, alternating workout A and B. | 3 buổi mỗi tuần, xen kẽ buổi A và B.
 ## 운동 A | Workout A | Buổi A
+squat / 5x5 / 20kg
 싯업 | Sit-Up | Gập bụng / 3x8 / bw
 ```
 
 - Order is `Korean | English | Vietnamese`. Two parts (`Korean | English`) still work.
 - For Vietnamese, a missing third part falls back to English, then Korean. Older two-part custom programs therefore stay readable.
-- Built-in exercise names work in English, Korean, and Vietnamese. Custom exercises use the English part for a stable ID.
+- Built-in exercises can be written by stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or by any name or alias from any bundled language pack. Built-in templates use IDs so they parse in every language.
+- Custom exercises use the English part for a stable ID.
 - Date and month labels on the history screen use the selected locale (Korean, English, or Vietnamese).
 
 ## Planned

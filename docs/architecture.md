@@ -20,14 +20,14 @@ MainActivity
 | --- | --- | --- |
 | root | `MainActivity.kt` | Entry point, Compose root, top bar, bottom navigation, onboarding gate, summary dialog |
 | `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `LanguagePicker.kt`, `CycleUi.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, shared searchable language picker, Material 3 theme |
-| `core` | `Program.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, workout rules, import, stats, calculations, JSON codec |
+| `core` | `Program.kt`, `ExerciseCatalog.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, workout rules, import, stats, calculations, JSON codec |
 | `data` | `AppDataStore.kt`, `SettingsStore.kt`, `ProgramTemplateRepository.kt`, `ReminderScheduler.kt`, `WorkoutReminderReceiver.kt`, `ReminderBootReceiver.kt`, `RestNotifier.kt` | SQLite workout store, settings, bundled templates, alarms and notifications |
-| `i18n` | `LanguagePack.kt`, `LanguageRepository.kt` | Language pack parsing, locale selection, string fallback |
+| `i18n` | `LanguagePack.kt`, `LanguageRepository.kt` | Language pack parsing, locale selection, string fallback, exercise name/alias catalog |
 
 ## Data flow
 
 1. `MainActivity` creates `LanguageRepository` and starts the Compose tree.
-2. `FreeLiftViewModel` loads `AppData` and `UserSettings` from local storage, restores a running rest timer, and schedules the next reminder.
+2. `FreeLiftViewModel` loads `AppData` and `UserSettings` from local storage, restores a running rest timer, and schedules the next reminder. It also builds an `ExerciseCatalog` from every language pack so program parsing and history import accept built-in exercise IDs and names in any language.
 3. The UI sends actions to the ViewModel. The ViewModel calls `WorkoutEngine`, `HistoryStats`, `WorkoutImport`, or `CycleMath` and writes the new state through `AppDataStore` or `SettingsStore`.
 4. The ViewModel exposes Compose state. Screens recompose from that state.
 5. When a workout finishes, the ViewModel exposes the finished session and any new badges so `WorkoutSummaryDialog` can show them.

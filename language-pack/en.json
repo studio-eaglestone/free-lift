@@ -2,6 +2,13 @@
   "locale": "en",
   "name": "English",
   "englishName": "English",
+  "exerciseAliases": {
+    "squat": ["Squat", "Back Squat"],
+    "bench": ["Bench Press", "Bench"],
+    "row": ["Barbell Row", "Bent Over Row", "Row"],
+    "ohp": ["Overhead Press", "OHP", "Press"],
+    "deadlift": ["Deadlift"]
+  },
   "strings": {
     "app_name": "FreeLift",
     "common": {
@@ -369,8 +376,8 @@
       "name_required": "Enter a program name.",
       "help_button": "Syntax help",
       "help_title": "Template syntax",
-      "help": "name: Program name\ndescription: Korean description | English description | Vietnamese description\n// Write text for all three languages as \"Korean | English | Vietnamese\". Lines starting with # are comments.\n\n## Workout A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercises: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift\n- Any other name becomes your own custom exercise.\n- Write exercise lines in English, Korean, or Vietnamese with the built-in names above.\n- Set workout frequency and warm-up display in Settings.",
-      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
+      "help": "name: Program name\ndescription: Korean description | English description | Vietnamese description\n// Write text for all three languages as \"Korean | English | Vietnamese\". Lines starting with # are comments.\n\n## Workout A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercise IDs: squat, bench, row, ohp, deadlift\n- Write a built-in exercise by ID or by its Korean, English, or Vietnamese name.\n- Any other name becomes your own custom exercise.\n- Set workout frequency and warm-up display in Settings.",
+      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Workout B\nsquat / 5x5 / 20kg\nohp / 5x5 / 20kg\ndeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
     },
     "template": {
       "error_line": "Line {line}: {message}",

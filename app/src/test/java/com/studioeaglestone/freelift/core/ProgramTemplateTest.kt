@@ -14,7 +14,7 @@ class ProgramTemplateTest {
         File(System.getProperty("workoutTemplateDir") ?: "workout-template")
 
     private fun parse(text: String, locale: String = "en"): TemplateParseResult =
-        ProgramTemplateParser.parse("test", text.trimIndent(), locale)
+        ProgramTemplateParser.parse("test", text.trimIndent(), locale, TestExercises.catalog)
 
     @Test
     fun `every built in template file parses in all languages`() {
@@ -26,7 +26,7 @@ class ProgramTemplateTest {
         for (file in files) {
             for (locale in listOf("ko", "en", "vi")) {
                 val id = file.name.removeSuffix(".txt")
-                val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale)
+                val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale, TestExercises.catalog)
                 assertTrue("$id ($locale): ${result.errors}", result.isValid)
                 val program = result.program!!
                 assertTrue(program.name.isNotBlank())
@@ -44,7 +44,7 @@ class ProgramTemplateTest {
         for (locale in listOf("en", "vi")) {
             for (file in files) {
                 val id = file.name.removeSuffix(".txt")
-                val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale).program!!
+                val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale, TestExercises.catalog).program!!
                 assertFalse("$id ($locale) name has Korean", hangul.containsMatchIn(program.name))
                 assertFalse("$id ($locale) description has Korean", hangul.containsMatchIn(program.description))
                 for (day in program.days) {
@@ -103,6 +103,30 @@ class ProgramTemplateTest {
         val fallback = parse("name: 나만의 운동 | My Workout\n## 운동 A | Workout A\nSquat / 5x5 / 20kg", "vi").program!!
         assertEquals("My Workout", fallback.name)
         assertEquals("Workout A", fallback.days.first().title)
+    }
+
+    @Test
+    fun `built in exercises resolve by id and by every language name`() {
+        val expected = mapOf(
+            "squat" to listOf("squat", "SQUAT", "Squat", "스쿼트", "Gánh đùi"),
+            "bench" to listOf("bench", "Bench Press", "벤치프레스", "Đẩy ngực"),
+            "row" to listOf("row", "Bent Over Row", "바벨 로우", "Kéo tạ đòn"),
+            "ohp" to listOf("ohp", "OHP", "오버헤드 프레스", "Đẩy vai"),
+            "deadlift" to listOf("deadlift", "Deadlift", "데드리프트", "Kéo tạ đất"),
+        )
+        for ((id, names) in expected) {
+            for (name in names) {
+                val result = parse("name: Names\n## Day 1\n$name / 5x5 / 20kg", "en")
+                assertTrue("$name errors: ${result.errors}", result.isValid)
+                val exercise = result.program!!.days.first().exercises.first()
+                assertEquals(name, id, exercise.id)
+                assertEquals(name, "exercise.$id", exercise.nameKey)
+            }
+        }
+
+        val duplicate = parse("name: Dup\n## Day 1\nsquat / 5x5 / 20kg\n스쿼트 / 5x5 / 20kg", "en")
+        assertFalse(duplicate.isValid)
+        assertTrue(duplicate.errors.any { it.messageKey == "template.error.duplicate_exercise" })
     }
 
     @Test
@@ -231,6 +255,7 @@ class ProgramTemplateTest {
             "push-pull-legs",
             File(templateDir(), "push-pull-legs.txt").readText(Charsets.UTF_8),
             "en",
+            TestExercises.catalog,
         ).program!!
         assertEquals(3, ppl.days.size)
         assertEquals(setOf(1, 3, 5), ppl.schedule?.normalizedWeekdays)
@@ -243,6 +268,7 @@ class ProgramTemplateTest {
             "upper-lower-4-day",
             File(templateDir(), "upper-lower-4-day.txt").readText(Charsets.UTF_8),
             "en",
+            TestExercises.catalog,
         ).program!!
         assertEquals(4, upperLower.days.size)
         assertEquals(setOf(1, 2, 4, 5), upperLower.schedule?.normalizedWeekdays)
@@ -333,7 +359,7 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `all template error keys exist in both language packs`() {
+    fun `all template error keys exist in all language packs`() {
         val keys = listOf(
             "template.error_line",
             "template.error.day_title",

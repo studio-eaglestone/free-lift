@@ -21,8 +21,8 @@ class LegacyBrandCleanupTest {
         val cleaned = LegacyBrandCleanup.cleanTemplate(legacyTemplate)
 
         assertFalse(LegacyBrandCleanup.containsBrand(cleaned))
-        val en = ProgramTemplateParser.parse("custom-1", cleaned, "en").program!!
-        val ko = ProgramTemplateParser.parse("custom-1", cleaned, "ko").program!!
+        val en = ProgramTemplateParser.parse("custom-1", cleaned, "en", TestExercises.catalog).program!!
+        val ko = ProgramTemplateParser.parse("custom-1", cleaned, "ko", TestExercises.catalog).program!!
         assertTrue(en.description.contains("script"))
         assertTrue(ko.description.contains("스크립트"))
         assertFalse(en.description.contains("Liftosaur"))
@@ -66,13 +66,13 @@ class LegacyBrandCleanupTest {
         )
 
         val backup = AppDataCodec.encode(data)
-        assertTrue(WorkoutImport.classify(backup) is WorkoutImportResult.FreeLiftBackup)
+        assertTrue(WorkoutImport.classify(backup, TestExercises.catalog) is WorkoutImportResult.FreeLiftBackup)
         val decoded = AppDataCodec.decode(backup)
 
         val cleanedTemplate = decoded.customPrograms.getValue("custom-1")
         assertFalse(cleanedTemplate.contains("Liftosaur 스크립트"))
         assertTrue(cleanedTemplate.contains("Liftosaur Row / 3x5 / 20kg"))
-        assertEquals("5x5", ProgramTemplateParser.parse("custom-1", cleanedTemplate, "en").program!!.name)
+        assertEquals("5x5", ProgramTemplateParser.parse("custom-1", cleanedTemplate, "en", TestExercises.catalog).program!!.name)
         assertEquals("Day A", decoded.history.single().dayTitle)
         assertEquals("Liftosaur Row", decoded.history.single().entries.single().exerciseName)
     }

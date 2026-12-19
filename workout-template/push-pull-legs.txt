@@ -4,21 +4,21 @@ description: 주 3회 밀기·당기기·하체로 나누어 진행합니다. �
 schedule: mon,wed,fri
 
 ## 밀기 | Push | Đẩy
-Bench Press / 4x6 / 20kg
+bench / 4x6 / 20kg
 덤벨 숄더 프레스 | Dumbbell Shoulder Press | Đẩy vai tạ đơn / 3x10 / 7.5kg
 인클라인 덤벨 프레스 | Incline Dumbbell Press | Đẩy tạ đơn ghế dốc lên / 3x10 / 7.5kg
 사이드 레터럴 레이즈 | Lateral Raise | Nâng vai ngang / 3x15 / 5kg
 트라이셉스 푸시다운 | Triceps Pushdown | Duỗi tay sau cáp / 3x12 / 10kg
 
 ## 당기기 | Pull | Kéo
-Deadlift / 3x5 / 40kg
-Barbell Row / 4x6 / 30kg
+deadlift / 3x5 / 40kg
+row / 4x6 / 30kg
 랫풀다운 | Lat Pulldown | Kéo xô cáp / 3x10 / 20kg
 페이스 풀 | Face Pull | Kéo cáp về mặt / 3x15 / 10kg
 덤벨 컬 | Dumbbell Curl | Cuộn tay tạ đơn / 3x10 / 7.5kg
 
 ## 하체 | Legs | Chân
-Squat / 4x6 / 20kg
+squat / 4x6 / 20kg
 루마니안 데드리프트 | Romanian Deadlift | Deadlift Romania / 3x8 / 30kg
 레그 프레스 | Leg Press | Đẩy chân / 3x10 / 40kg
 레그 컬 | Leg Curl | Cuộn chân sau / 3x12 / 20kg

@@ -93,16 +93,16 @@ app/src/main/java/com/studioeaglestone/freelift/
 ├── data/     SQLite data store, settings, templates, reminders
 ├── i18n/     language packs and string lookup
 └── ui/       Compose screens, ViewModel, theme
-language-pack/      ko.json, en.json (bundled as APK assets)
+language-pack/      ko.json, en.json, vi.json (bundled as APK assets)
 workout-template/   built-in program templates (bundled as APK assets)
 ```
 
-`app/build.gradle.kts` adds `language-pack/` and `workout-template/` as asset source folders, so files in those folders are packaged in the APK. Unit tests also read these folders directly to check language key parity and template parsing.
+`app/build.gradle.kts` adds `language-pack/` and `workout-template/` as asset source folders, so files in those folders are packaged in the APK. Unit tests also read these folders directly to check language key parity, exercise alias resolution, and template parsing.
 
 ## Tests
 
-- `app/src/test/.../core/` covers workout rules, program parsing and script import, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup.
-- `app/src/test/.../i18n/LanguagePackTest.kt` checks that all language packs have the same keys, that values are not empty, that missing keys fall back to Korean, and that placeholders format correctly.
+- `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
+- `app/src/test/.../i18n/LanguagePackTest.kt` checks that all language packs have the same keys, that values are not empty, that missing keys fall back to Korean, that placeholders format correctly, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts across exercises.
 
 Run all unit tests with `./gradlew :app:testDebugUnitTest`.
 

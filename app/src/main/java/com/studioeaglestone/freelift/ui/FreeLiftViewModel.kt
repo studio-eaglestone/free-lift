@@ -39,6 +39,7 @@ import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.i18n.LanguageRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -54,6 +55,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
     private val templateRepository = ProgramTemplateRepository(application)
+    private val languageRepository = LanguageRepository(application)
+    private val exerciseCatalog = languageRepository.exerciseCatalog
     private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
 
@@ -85,11 +88,11 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun availablePrograms(locale: String): List<ProgramSummary> =
-        templateRepository.summaries(data.customPrograms, locale)
+        templateRepository.summaries(data.customPrograms, locale, exerciseCatalog)
 
     fun program(id: String, locale: String): WorkoutProgram? {
         val text = data.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
-        return ProgramTemplateParser.parse(id, text, locale).program
+        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog).program
     }
 
     fun activeProgram(locale: String = activeLocale): WorkoutProgram {
@@ -149,7 +152,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             text
         }
         val sourceText = LegacyBrandCleanup.cleanTemplate(rawSourceText)
-        val result = ProgramTemplateParser.parse(id, sourceText, locale)
+        val result = ProgramTemplateParser.parse(id, sourceText, locale, exerciseCatalog)
         if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
         val program = result.program ?: return ProgramSaveResult(id = null, errors = result.errors)
         var updated = data.copy(customPrograms = data.customPrograms + (id to sourceText))
@@ -408,7 +411,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun exportJson(): String = AppDataCodec.encode(data)
 
     fun importJson(json: String): Boolean {
-        return when (val result = WorkoutImport.classify(json)) {
+        return when (val result = WorkoutImport.classify(json, exerciseCatalog)) {
             is WorkoutImportResult.Sessions -> importSessions(LegacyBrandCleanup.cleanSessions(result.sessions))
             WorkoutImportResult.FreeLiftBackup -> importBackup(json)
             WorkoutImportResult.Invalid -> false
@@ -498,7 +501,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private fun programFor(source: AppData, id: String, locale: String): WorkoutProgram? {
         val text = source.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
-        return ProgramTemplateParser.parse(id, text, locale).program
+        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

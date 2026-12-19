@@ -1,6 +1,8 @@
 package com.studioeaglestone.freelift.i18n
 
 import android.content.Context
+import com.studioeaglestone.freelift.core.ExerciseCatalog
+import com.studioeaglestone.freelift.core.Exercises
 import java.util.Locale
 
 class LanguageRepository(context: Context) {
@@ -8,6 +10,8 @@ class LanguageRepository(context: Context) {
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     val packs: Map<String, LanguagePack> by lazy { loadPacks() }
+
+    val exerciseCatalog: ExerciseCatalog by lazy { buildExerciseCatalog(packs.values) }
 
     fun initialLocale(): String {
         val rawSaved = prefs.getString(KEY_LOCALE, null)
@@ -69,4 +73,20 @@ class LanguageRepository(context: Context) {
         const val KOREAN_LOCALE = "ko"
         const val LEGACY_KOREAN_LOCALE = "kr"
     }
+}
+
+/** Merges display names and aliases from every language pack into one exercise lookup. */
+fun buildExerciseCatalog(packs: Collection<LanguagePack>): ExerciseCatalog {
+    val names = mutableMapOf<String, MutableSet<String>>()
+    fun add(id: String, rawName: String) {
+        val name = rawName.trim()
+        if (name.isNotEmpty()) names.getOrPut(id) { linkedSetOf() } += name
+    }
+    for (pack in packs.sortedBy { it.locale }) {
+        for (exercise in Exercises.all) {
+            pack.strings["exercise.${exercise.id}"]?.let { add(exercise.id, it) }
+            pack.exerciseAliases[exercise.id].orEmpty().forEach { alias -> add(exercise.id, alias) }
+        }
+    }
+    return ExerciseCatalog(names)
 }

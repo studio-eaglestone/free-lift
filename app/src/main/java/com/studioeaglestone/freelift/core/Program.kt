@@ -28,48 +28,24 @@ data class Exercise(
 )
 
 object Exercises {
-    val Squat = Exercise("squat", "exercise.squat", sets = 5, reps = 5, defaultWeightKg = 20.0)
-    val BenchPress = Exercise("bench", "exercise.bench", sets = 5, reps = 5, defaultWeightKg = 20.0)
-    val BarbellRow = Exercise("row", "exercise.row", sets = 5, reps = 5, defaultWeightKg = 30.0)
-    val OverheadPress = Exercise("ohp", "exercise.ohp", sets = 5, reps = 5, defaultWeightKg = 20.0)
-    val Deadlift = Exercise("deadlift", "exercise.deadlift", sets = 1, reps = 5, defaultWeightKg = 40.0)
+    private fun builtIn(id: String, sets: Int, reps: Int, defaultWeightKg: Double): Exercise =
+        Exercise(
+            id = id,
+            nameKey = "exercise.$id",
+            sets = sets,
+            reps = reps,
+            defaultWeightKg = defaultWeightKg,
+        )
+
+    val Squat = builtIn("squat", sets = 5, reps = 5, defaultWeightKg = 20.0)
+    val BenchPress = builtIn("bench", sets = 5, reps = 5, defaultWeightKg = 20.0)
+    val BarbellRow = builtIn("row", sets = 5, reps = 5, defaultWeightKg = 30.0)
+    val OverheadPress = builtIn("ohp", sets = 5, reps = 5, defaultWeightKg = 20.0)
+    val Deadlift = builtIn("deadlift", sets = 1, reps = 5, defaultWeightKg = 40.0)
 
     val all: List<Exercise> = listOf(Squat, BenchPress, BarbellRow, OverheadPress, Deadlift)
 
-    private val nameAliases: Map<String, Exercise> = mapOf(
-        "squat" to Squat,
-        "back squat" to Squat,
-        "스쿼트" to Squat,
-        "gánh đùi" to Squat,
-        "bench press" to BenchPress,
-        "bench" to BenchPress,
-        "벤치프레스" to BenchPress,
-        "벤치 프레스" to BenchPress,
-        "đẩy ngực" to BenchPress,
-        "barbell row" to BarbellRow,
-        "bent over row" to BarbellRow,
-        "row" to BarbellRow,
-        "바벨 로우" to BarbellRow,
-        "바벨로우" to BarbellRow,
-        "로우" to BarbellRow,
-        "kéo tạ đòn" to BarbellRow,
-        "overhead press" to OverheadPress,
-        "ohp" to OverheadPress,
-        "press" to OverheadPress,
-        "오버헤드 프레스" to OverheadPress,
-        "오버헤드프레스" to OverheadPress,
-        "đẩy vai" to OverheadPress,
-        "deadlift" to Deadlift,
-        "데드리프트" to Deadlift,
-        "kéo tạ đất" to Deadlift,
-    )
-
     fun byId(id: String): Exercise? = all.firstOrNull { it.id == id }
-
-    fun findByName(raw: String): Exercise? {
-        val key = raw.trim().lowercase().replace(Regex("\\s+"), " ")
-        return nameAliases[key]
-    }
 }
 
 data class WorkoutDay(

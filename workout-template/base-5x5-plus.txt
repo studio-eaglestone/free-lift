@@ -5,14 +5,14 @@ schedule: mon,wed,fri
 
 # Week 1
 ## 운동 A | Workout A | Buổi A
-Squat / 5x5 / 20kg
-Bench Press / 5x5 / 20kg
-Barbell Row / 5x5 / 30kg
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
 싯업 | Sit-Up | Gập bụng / 3x8 / bw
 
 ## 운동 B | Workout B | Buổi B
-Deadlift / 1x5 / 40kg
-Overhead Press / 5x5 / 20kg
+deadlift / 1x5 / 40kg
+ohp / 5x5 / 20kg
 딥스 | Dip | Nhúng xà kép / 5x5 / bw
 플랭크 | Plank | Plank / 3x30s / 60s
 

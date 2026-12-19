@@ -35,6 +35,7 @@ class AppDataCodecTest {
             "custom-types",
             "name: Types\n## Day 1\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n",
             "en",
+            TestExercises.catalog,
         ).program!!
         val engine = WorkoutEngine()
         var data = AppData()

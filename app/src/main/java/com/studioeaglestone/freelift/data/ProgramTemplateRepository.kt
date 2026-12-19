@@ -1,6 +1,7 @@
 package com.studioeaglestone.freelift.data
 
 import android.content.Context
+import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
@@ -24,14 +25,18 @@ class ProgramTemplateRepository(context: Context) {
             .toMap()
     }
 
-    fun summaries(customPrograms: Map<String, String>, locale: String): List<ProgramSummary> {
+    fun summaries(
+        customPrograms: Map<String, String>,
+        locale: String,
+        catalog: ExerciseCatalog,
+    ): List<ProgramSummary> {
         val builtIns = builtInTexts.map { (id, text) ->
-            val result = ProgramTemplateParser.parse(id, text, locale)
+            val result = ProgramTemplateParser.parse(id, text, locale, catalog)
             ProgramSummary(id = id, program = result.program, builtIn = true, errors = result.errors)
         }.sortedBy { if (it.id == DEFAULT_PROGRAM_ID) 0 else 1 }
 
         val custom = customPrograms.map { (id, text) ->
-            val result = ProgramTemplateParser.parse(id, text, locale)
+            val result = ProgramTemplateParser.parse(id, text, locale, catalog)
             ProgramSummary(id = id, program = result.program, builtIn = false, errors = result.errors)
         }.sortedBy { it.program?.name ?: it.id }
 

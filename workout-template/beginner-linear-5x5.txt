@@ -5,11 +5,11 @@ schedule: mon,wed,fri
 
 # Week 1
 ## 운동 A | Workout A | Buổi A
-Squat / 3x5 / 20kg
-Bench Press / 3x5 / 20kg
-Deadlift / 1x5 / 40kg
+squat / 3x5 / 20kg
+bench / 3x5 / 20kg
+deadlift / 1x5 / 40kg
 
 ## 운동 B | Workout B | Buổi B
-Squat / 3x5 / 20kg
-Overhead Press / 3x5 / 20kg
+squat / 3x5 / 20kg
+ohp / 3x5 / 20kg
 파워 클린 | Power Clean | Bốc tạ / 5x3 / 20kg

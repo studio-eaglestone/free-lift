@@ -16,7 +16,7 @@ class WorkoutImportTest {
             "2023/10/02","2","Workout B","","85","Deadlift","1×5","","5x60","74","5","300","1862.5","0.28","3:58 PM","4:15 PM","","5","60","","","","","","","",""
         """.trimIndent()
 
-        val result = WorkoutImport.classify(csv)
+        val result = WorkoutImport.classify(csv, TestExercises.catalog)
         assertTrue(result is WorkoutImportResult.Sessions)
         val sessions = (result as WorkoutImportResult.Sessions).sessions
 
@@ -50,7 +50,7 @@ class WorkoutImportTest {
             2026-12-02,A,Barbell Row,40.0,5,5,5;5;5;5;5,STALLED,
         """.trimIndent()
 
-        val csvResult = WorkoutImport.classify(csv) as WorkoutImportResult.Sessions
+        val csvResult = WorkoutImport.classify(csv, TestExercises.catalog) as WorkoutImportResult.Sessions
         assertEquals(1, csvResult.sessions.size)
         assertEquals(2, csvResult.sessions[0].entries.size)
         val bench = csvResult.sessions[0].entries.first { it.exerciseId == "bench" }
@@ -71,7 +71,7 @@ class WorkoutImportTest {
               ]
             }
         """.trimIndent()
-        val jsonResult = WorkoutImport.classify(json) as WorkoutImportResult.Sessions
+        val jsonResult = WorkoutImport.classify(json, TestExercises.catalog) as WorkoutImportResult.Sessions
         assertEquals(1, jsonResult.sessions.size)
         assertEquals(1, jsonResult.sessions[0].dayIndex)
         assertEquals("ohp", jsonResult.sessions[0].entries.single().exerciseId)
@@ -85,7 +85,7 @@ class WorkoutImportTest {
             2026-12-18T10:38:44.120Z,Beginner Linear Phase 2,Workout A,Squat,0,5,5,0,,,0,65,kg,65,kg,0,2026-12-18T10:48:12.387Z
             2026-12-18T10:38:44.120Z,Beginner Linear Phase 2,Workout A,Squat,0,5,3,0,,,0,65,kg,65,kg,0,2026-12-18T10:48:13.143Z
         """.trimIndent()
-        val csvResult = WorkoutImport.classify(csv) as WorkoutImportResult.Sessions
+        val csvResult = WorkoutImport.classify(csv, TestExercises.catalog) as WorkoutImportResult.Sessions
         assertEquals("Script CSV", csvResult.source)
         assertEquals(1, csvResult.sessions.size)
         val squat = csvResult.sessions[0].entries.single()
@@ -117,7 +117,7 @@ class WorkoutImportTest {
               ]
             }
         """.trimIndent()
-        val jsonResult = WorkoutImport.classify(json) as WorkoutImportResult.Sessions
+        val jsonResult = WorkoutImport.classify(json, TestExercises.catalog) as WorkoutImportResult.Sessions
         assertEquals("Script JSON", jsonResult.source)
         assertEquals(1, jsonResult.sessions.size)
         assertEquals(1, jsonResult.sessions[0].dayIndex)
@@ -128,8 +128,23 @@ class WorkoutImportTest {
     }
 
     @Test
+    fun `matches exercise names from every language`() {
+        val csv = """
+            date,workout_type,exercise,weight_kg,sets,reps,performed_sets_reps,state,notes
+            2026-12-02,A,스쿼트,45.0,5,5,5;5;5;5;5,COMPLETED,
+            2026-12-02,A,Đẩy ngực,50.0,5,5,5;5;5;5;5,COMPLETED,
+            2026-12-02,A,Bent Over Row,40.0,5,5,5;5;5;5;5,COMPLETED,
+        """.trimIndent()
+        val result = WorkoutImport.classify(csv, TestExercises.catalog) as WorkoutImportResult.Sessions
+        assertEquals(
+            listOf("squat", "bench", "row"),
+            result.sessions[0].entries.map { it.exerciseId },
+        )
+    }
+
+    @Test
     fun `detects freelift backup and ignores unknown files`() {
-        assertTrue(WorkoutImport.classify("""{"onboardingDone":true,"history":[]}""") is WorkoutImportResult.FreeLiftBackup)
-        assertTrue(WorkoutImport.classify("hello,world\n1,2") is WorkoutImportResult.Invalid)
+        assertTrue(WorkoutImport.classify("""{"onboardingDone":true,"history":[]}""", TestExercises.catalog) is WorkoutImportResult.FreeLiftBackup)
+        assertTrue(WorkoutImport.classify("hello,world\n1,2", TestExercises.catalog) is WorkoutImportResult.Invalid)
     }
 }

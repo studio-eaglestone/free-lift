@@ -34,11 +34,11 @@ class ProgramScriptImportTest {
         assertEquals(5, squat.reps)
         assertEquals(67.5, squat.weightValue!!, 0.0)
         assertEquals(2.5, squat.incrementValue!!, 0.0)
-        assertEquals("squat", Exercises.findByName(squat.name)?.id)
+        assertEquals("squat", TestExercises.catalog.find(squat.name)?.id)
         assertEquals(2, ProgramScriptImport.parse("$script\n⁰")?.size)
 
         val template = ProgramScriptImport.toFreeLiftTemplate(days, "스크립트 프로그램", "설명")
-        val parsed = ProgramTemplateParser.parse("custom-test", template, "ko")
+        val parsed = ProgramTemplateParser.parse("custom-test", template, "ko", TestExercises.catalog)
         assertTrue(parsed.errors.toString(), parsed.isValid)
         assertEquals(2, parsed.program!!.days.size)
         assertEquals(listOf("squat", "bench", "row"), parsed.program!!.days[0].exercises.map { it.id })
