@@ -78,7 +78,8 @@
       "reminder_description": "A local reminder once on your workout day. Skipped if you already trained today.",
       "reminder_enabled": "Get workout reminders",
       "reminder_time": "Reminder time",
-      "reminder_permission_denied": "Notification permission is off. Allow notifications in device settings."
+      "reminder_permission_denied": "Notification permission is off. Allow notifications in device settings.",
+      "version": "Version {version}"
     },
     "workout": {
       "start": "Start workout",

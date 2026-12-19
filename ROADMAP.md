@@ -53,9 +53,9 @@ Done when: old saved data and old backups show generic text, old files still imp
 
 **Status:** Done
 
-The README now describes the current app. It removes unimplemented cloud sync and health-platform claims, shows the real feature list, uses the ISO 639-1 language code `ko`, links the policy files, and has an accurate license section.
+The README now uses a short homepage layout with the logo, a feature summary, and links to `docs/`. Detailed feature, architecture, development, language, and privacy notes live under `docs/`. The language section points to `language-pack/`.
 
-Follow-up: keep the README in sync with each future pull request. Review it again before the first public release.
+Follow-up: keep the README and `docs/` in sync with each future pull request. Add screenshots after item 1 and CI/release badges after item 4 and the first release.
 
 ## 3. Release preparation and legal documents
 
@@ -67,7 +67,7 @@ Done:
 
 - Added the PolyForm Strict License 1.0.0 `LICENSE`: free to use for noncommercial purposes, no changes, and no redistribution.
 - Added `SECURITY.md` and `CODE_OF_CONDUCT.md`.
-- Added a privacy section and a neutral trademark notice to the README.
+- Added a privacy document and a neutral trademark notice to the README.
 - Changed the Korean language code from `kr` to `ko` and migrated saved language settings.
 - Documented the English rule for commit messages and pull requests.
 
@@ -79,7 +79,7 @@ Remaining:
 - Enable private vulnerability reporting in the GitHub repository settings.
 - Add repository topics such as `android`, `strength-training`, `workout-tracker`, `kotlin`, and `jetpack-compose`.
 - Publish the APK on GitHub Releases when the app is ready.
-- Add a separate privacy policy file if the privacy details grow.
+- Review the privacy document before the first public release.
 - Add third-party license notices for the included libraries.
 
 ## 4. Automated checks (CI)
@@ -105,7 +105,7 @@ Done when: CI runs on new pull requests and blocks broken builds or failing test
 
 Tasks:
 
-- Decide whether `logo.jpeg` belongs in the repository. If yes, commit it and decide whether to use it as the launcher or app icon. If no, ignore or remove it.
+- Logo added as `assets/logo.png` and used for the launcher icon (legacy, round, adaptive), README hero, in-app header, onboarding, settings footer, and notification large icon.
 - Remove or ignore the local `.import-test/` folder.
 - Check that `.gitignore` covers local configuration, build outputs, signing keys, and keystores.
 

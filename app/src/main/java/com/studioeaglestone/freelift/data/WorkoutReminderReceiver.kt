@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.studioeaglestone.freelift.MainActivity
@@ -62,6 +63,7 @@ class WorkoutReminderReceiver : BroadcastReceiver() {
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_reminder)
+            .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.ic_logo))
             .setContentTitle(strings["notification.reminder_title"])
             .setContentText(strings["notification.reminder_body"])
             .setStyle(Notification.BigTextStyle().bigText(strings["notification.reminder_body"]))

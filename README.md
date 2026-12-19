@@ -1,14 +1,19 @@
 <div align="center">
 
+<img src="assets/logo.png" alt="FreeLift logo" width="140">
+
 # FreeLift
 
-**A free, ad-free strength training logger for 5×5 strength programs.**
+**Simple 5×5 strength logging. Free for everyone.**
 
-No subscription. No ads. No locked features. Just lift.
+A free, ad-free strength training log for 5×5 and barbell programs.
+No account. No ads. No internet permission.
 
-[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/studio.eagle.stone)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
+[![No internet permission](https://img.shields.io/badge/Internet-no_permission-lightgrey)](docs/privacy.md)
 
-[Status](#status) · [Why](#why-freelift-exists) · [Features](#features) · [Languages](#languages) · [Roadmap](#roadmap) · [Issues](#issues) · [Privacy](#privacy) · [Support](#support)
+[Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
 </div>
 
@@ -24,82 +29,43 @@ The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
-FreeLift is in early development (v0.1.0, Android). The app runs fully on the device and is not ready for a public release yet.
+FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on the device and is not ready for a public release yet.
 
 APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases).
 
 ## Features
 
-- **5 built-in programs**: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, Push Pull Legs 3-Day
-- **Set logging**: mark sets done with a round button; automatic weight increases, failure handling, and deloads
-- **Rest timer**: starts after each set; add or subtract 15 seconds; a failed set adds extra rest
-- **Warm-ups and plates**: warm-up rows for each exercise, warm-up and plate calculators, kg/lb switch
-- **Custom programs**: write and edit a program as text, or convert a text program script
-- **Schedule and reminders**: weekday or interval schedule, next workout date, 12-week starter block, local workout reminders
-- **History and progress**: per-exercise graphs (weight, e1RM, volume, reps, time), big-three total, weekly report, attendance calendar, streaks, badges, and goal weights
-- **Onboarding**: starting weight suggestions from body weight, age, sex, experience, and a recent 10-rep weight
-- **Import and backup**: export and import FreeLift JSON backups, or import workout history CSV and JSON exported from other apps
-- **Bodyweight and timed exercises**: rep-based bodyweight and time-based movements
+- **Log in one tap:** a big set button, automatic rest timer, and failed-set handling.
+- **Progress that adjusts:** automatic weight increases, deloads, and a 12-week starter block.
+- **See your growth:** weight, e1RM and volume graphs, Big 3 total, weekly report, attendance calendar, streaks, badges, and goal weights.
+- **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
+- **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
+- **Keep your data:** local storage, JSON backup export, and history import from CSV or JSON files.
+- **Your language:** Korean and English.
+- **No internet permission:** nothing leaves your phone.
 
-Everything above is free. Forever.
+[Full feature list](docs/features.md)
 
 ## Languages
 
-All app text lives in JSON language packs, not in code.
+Korean and English are supported. Language files are in [`language-pack/`](language-pack/).
 
-```
-language-pack/
-├── ko.json   # Korean
-└── en.json   # English
-```
+## Privacy
 
-- Language packs ship with the app. Each pack is a JSON file.
-- You can change the language in Settings.
-- `en.json` and `ko.json` have the same keys.
-- Use ISO 639-1 two-letter language codes for file names and `locale`: `ko` for Korean, not `kr`.
+- Your data stays on your device. There is no server, account, ads, or analytics.
+- The app has no internet permission.
+- Backup files and imported history are handled only at your request.
 
-Language pack format:
+[Privacy details](docs/privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
 
-```json
-{
-  "locale": "en",
-  "name": "English",
-  "strings": {
-    "app_name": "FreeLift",
-    "nav": {
-      "workout": "Workout"
-    }
-  }
-}
-```
+## Docs
 
-| Field | Description |
-| --- | --- |
-| `locale` | ISO 639-1 language code. Same as the file name (`ko`, `en`) |
-| `name` | Language name shown in the Settings language list |
-| `strings` | Nested keys and translated text. Same keys in every language pack |
-
-Planned for later:
-
-- Settings shows bundled language packs and downloaded language packs
-- A missing key falls back to `ko.json`
-- The app can download language pack JSON files from GitHub Releases
-
-## Roadmap
-
-FreeLift is in active development. See [ROADMAP.md](ROADMAP.md) for the full follow-up plan, priorities, status, and delivery plan.
-
-Next steps:
-
-- Clean old brand text from saved data and old backups
-- Add automated build and test checks on pull requests
-- Finish release preparation and publish the APK on GitHub Releases
-
-Recently completed:
-
-- README aligned with the current app
-- PolyForm Strict license and community policies added
-- Korean language code changed to `ko`
+- [Features](docs/features.md)
+- [Architecture](docs/architecture.md)
+- [Development](docs/development.md)
+- [Languages](docs/languages.md)
+- [Privacy](docs/privacy.md)
+- [Roadmap](ROADMAP.md)
 
 ## Issues
 
@@ -110,23 +76,11 @@ FreeLift is owned and maintained only by its author. Nobody else can change the 
 - Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-## Privacy
-
-- Your data is stored on your device. There is no developer server, no account, and no analytics.
-- The app declares no internet permission and does not send your data anywhere.
-- Backup files and imported history are handled only at your request.
-- FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
-
 ## Support
 
 FreeLift is completely free. If it helps you, buy us a coffee.
 
 [![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/studio.eagle.stone)
-
-- Link: https://buymeacoffee.com/studio.eagle.stone
-- Sponsor button: set in `.github/FUNDING.yml` as `buy_me_a_coffee: studio.eagle.stone`
-
-<img src="assets/bmc_qr.png" alt="Buy Me a Coffee QR code" width="180">
 
 ## Trademark notice
 

@@ -78,7 +78,8 @@
       "reminder_description": "운동 예정일에 한 번 알려 주는 로컬 알림입니다. 오늘 이미 운동했으면 보내지 않아요.",
       "reminder_enabled": "운동 알림 받기",
       "reminder_time": "알림 시간",
-      "reminder_permission_denied": "알림 권한이 없어 알림을 보낼 수 없어요. 기기 설정에서 알림을 허용하세요."
+      "reminder_permission_denied": "알림 권한이 없어 알림을 보낼 수 없어요. 기기 설정에서 알림을 허용하세요.",
+      "version": "버전 {version}"
     },
     "workout": {
       "start": "운동 시작",
