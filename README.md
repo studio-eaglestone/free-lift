@@ -8,7 +8,7 @@ No subscription. No ads. No locked features. Just lift.
 
 [![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/studio.eagle.stone)
 
-[Status](#status) · [Why](#why-freelift-exists) · [Features](#features) · [Languages](#languages) · [Issues](#issues) · [Privacy](#privacy) · [Support](#support)
+[Status](#status) · [Why](#why-freelift-exists) · [Features](#features) · [Languages](#languages) · [Roadmap](#roadmap) · [Issues](#issues) · [Privacy](#privacy) · [Support](#support)
 
 </div>
 
@@ -87,12 +87,19 @@ Planned for later:
 
 ## Roadmap
 
-FreeLift is in active development. Next steps:
+FreeLift is in active development. See [ROADMAP.md](ROADMAP.md) for the full follow-up plan, priorities, status, and delivery plan.
 
-- Signed release build and APK on GitHub Releases
-- Automated build and test checks on pull requests
-- More language packs
-- Home screen widget and other training tools
+Next steps:
+
+- Clean old brand text from saved data and old backups
+- Add automated build and test checks on pull requests
+- Finish release preparation and publish the APK on GitHub Releases
+
+Recently completed:
+
+- README aligned with the current app
+- PolyForm Strict license and community policies added
+- Korean language code changed to `ko`
 
 ## Issues
 
