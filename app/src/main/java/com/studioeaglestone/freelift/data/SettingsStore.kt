@@ -8,6 +8,7 @@ data class UserSettings(
     val restSeconds: Int = DEFAULT_REST_SECONDS,
     val reminderEnabled: Boolean = false,
     val reminderMinuteOfDay: Int = DEFAULT_REMINDER_MINUTE,
+    val warmupEnabled: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_REST_SECONDS = 180
@@ -26,6 +27,7 @@ class SettingsStore(context: Context) {
         reminderEnabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false),
         reminderMinuteOfDay = prefs.getInt(KEY_REMINDER_MINUTE, UserSettings.DEFAULT_REMINDER_MINUTE)
             .coerceIn(0, 23 * 60 + 59),
+        warmupEnabled = prefs.getBoolean(KEY_WARMUP_ENABLED, true),
     )
 
     fun saveUnit(unit: WeightUnit) {
@@ -42,6 +44,10 @@ class SettingsStore(context: Context) {
 
     fun saveReminderMinute(minuteOfDay: Int) {
         prefs.edit().putInt(KEY_REMINDER_MINUTE, minuteOfDay.coerceIn(0, 23 * 60 + 59)).apply()
+    }
+
+    fun saveWarmupEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WARMUP_ENABLED, enabled).apply()
     }
 
     fun loadRestEndAt(): Long? = prefs.getLong(KEY_REST_END_AT, 0L).takeIf { it > 0L }
@@ -70,5 +76,6 @@ class SettingsStore(context: Context) {
         const val KEY_REMINDER_MINUTE = "reminder_minute"
         const val KEY_REST_END_AT = "rest_end_at"
         const val KEY_REST_AFTER_FAILED = "rest_after_failed"
+        const val KEY_WARMUP_ENABLED = "warmup_enabled"
     }
 }

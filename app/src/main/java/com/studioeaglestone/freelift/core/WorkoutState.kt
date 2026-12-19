@@ -38,6 +38,9 @@ data class WorkoutSession(
     val entries: List<SessionEntry>,
 )
 
+/** The calendar day a workout belongs to. A session that starts before midnight counts for its start day. */
+fun WorkoutSession.dayAnchorMillis(): Long = if (startedAt > 0L) startedAt else finishedAt
+
 data class ProgramCycle(
     val startedAt: Long,
     val startDay: ProgramDay,

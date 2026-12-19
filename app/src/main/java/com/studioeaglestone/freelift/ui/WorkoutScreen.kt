@@ -47,6 +47,7 @@ import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
@@ -68,7 +69,6 @@ fun WorkoutScreen(
     val exercises = program.exercisesFor(dayIndex)
     val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
 
-    var warmupExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
 
@@ -77,7 +77,7 @@ fun WorkoutScreen(
     }
     val now = System.currentTimeMillis()
     val todayStart = CycleMath.startOfDayMillis(now)
-    val finishedToday = data.history.any { session -> session.finishedAt >= todayStart }
+    val finishedToday = data.history.any { session -> session.dayAnchorMillis() >= todayStart }
     val nextDate = WorkoutSchedule.nextDate(data, now)
     val nextDateLabel = if (nextDate == todayStart) {
         strings["workout.today_label"]
@@ -114,11 +114,11 @@ fun WorkoutScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (active == null) {
+                WeekStrip(data = data, strings = strings, now = now)
                 if (showCycle) {
-                    WeekStrip(data = data, strings = strings, now = now)
                     CycleCard(data = data, unit = unit, strings = strings, now = now)
                 }
-            } else if (showCycle) {
+            } else {
                 WeekStrip(data = data, strings = strings, now = now, compact = true)
             }
 
@@ -200,7 +200,7 @@ fun WorkoutScreen(
                         onCompleteSet = { viewModel.completeSet(exercise.id) },
                         onToggleFailed = { viewModel.toggleFailed(exercise.id) },
                         onAdjustWeight = { direction -> viewModel.adjustWeight(exercise.id, direction) },
-                        onOpenWarmup = { warmupExerciseId = exercise.id },
+                        warmupEnabled = viewModel.settings.warmupEnabled,
                         onOpenPlate = { plateExerciseId = exercise.id },
                     )
                 }
@@ -237,32 +237,6 @@ fun WorkoutScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-    }
-
-    warmupExerciseId?.let { id ->
-        val exercise = program.allExercises().firstOrNull { it.id == id } ?: return@let
-        val weightKg = data.weightFor(exercise)
-        AlertDialog(
-            onDismissRequest = { warmupExerciseId = null },
-            title = { Text("${strings["workout.warmup_calculator"]} · ${exercise.displayName(strings)}") },
-            text = {
-                val warmups = WarmupCalculator.calculate(weightKg, unit)
-                if (warmups.isEmpty()) {
-                    Text(strings["workout.warmup_empty"])
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        warmups.forEach { warmup ->
-                            Text("${WeightMath.format(warmup.weightKg, unit)} × ${warmup.reps}")
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { warmupExerciseId = null }) {
-                    Text(strings["common.close"])
-                }
-            },
-        )
     }
 
     plateExerciseId?.let { id ->
@@ -398,7 +372,7 @@ private fun ExerciseCard(
     onCompleteSet: () -> Unit,
     onToggleFailed: () -> Unit,
     onAdjustWeight: (Int) -> Unit,
-    onOpenWarmup: () -> Unit,
+    warmupEnabled: Boolean,
     onOpenPlate: () -> Unit,
 ) {
     val completedSets = activeWorkout.completedSets[exercise.id] ?: 0
@@ -480,6 +454,21 @@ private fun ExerciseCard(
                     )
                     SquareButton(label = "+", enabled = isCurrent, onClick = { onAdjustWeight(1) })
                 }
+                if (warmupEnabled) {
+                    val warmups = WarmupCalculator.calculate(weightKg, unit)
+                    if (warmups.isNotEmpty()) {
+                        Text(
+                            text = strings.format(
+                                "workout.warmup_line",
+                                "sets" to warmups.joinToString(" · ") {
+                                    "${WeightMath.format(it.weightKg, unit)} × ${it.reps}"
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
             if (failed) {
@@ -508,19 +497,11 @@ private fun ExerciseCard(
                     Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
                 }
                 if (exercise.type == ExerciseType.WEIGHT_REPS) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onOpenWarmup,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(strings["workout.warmup_calculator"])
-                        }
-                        OutlinedButton(
-                            onClick = onOpenPlate,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(strings["workout.plate_calculator"])
-                        }
+                    OutlinedButton(
+                        onClick = onOpenPlate,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(strings["workout.plate_calculator"])
                     }
                 }
             }

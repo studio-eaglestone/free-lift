@@ -54,7 +54,7 @@ object CycleMath {
         val remaining = (target - completed).coerceAtLeast(0)
         val weekStart = startOfWeekMillis(now)
         val weekEnd = nextWeekStartMillis(weekStart)
-        val thisWeek = sessions.count { it.finishedAt >= weekStart && it.finishedAt < weekEnd }
+        val thisWeek = data.history.count { it.dayAnchorMillis() >= weekStart && it.dayAnchorMillis() < weekEnd }
         val weeklyTarget = data.schedule.weeklyTarget()
         return CycleProgress(
             completedSessions = completed,
@@ -89,7 +89,7 @@ object CycleMath {
         val hasUser = data.onboardingDone || data.profile != null || data.history.isNotEmpty() || data.activeWorkout != null
         if (!hasUser) return data
         val oldest = data.history.minByOrNull { it.finishedAt }
-        val startedAt = oldest?.startedAt ?: now
+        val startedAt = oldest?.dayAnchorMillis() ?: now
         val startDayIndex = oldest?.dayIndex ?: data.nextDayIndex
         val startDay = if (startDayIndex % 2 == 0) ProgramDay.A else ProgramDay.B
         val startWeights = if (oldest != null) {
@@ -107,10 +107,8 @@ object CycleMath {
     fun weekDays(data: AppData, now: Long): List<WeekDayInfo> {
         val weekStart = startOfWeekMillis(now)
         val todayStart = startOfDayMillis(now)
-        val cycle = data.cycle
         val doneDays = data.history
-            .filter { cycle == null || it.finishedAt >= cycle.startedAt }
-            .map { startOfDayMillis(it.finishedAt) }
+            .map { startOfDayMillis(it.dayAnchorMillis()) }
             .toSet()
         val activeStart = data.activeWorkout?.startedAt?.let { startOfDayMillis(it) }
         return (0 until 7).map { index ->

@@ -111,6 +111,28 @@ class WorkoutScheduleTest {
     }
 
     @Test
+    fun `workout started before midnight counts for its start day`() {
+        val now = at(2026, Calendar.DECEMBER, 19, 14)
+        val lateSession = WorkoutSession(
+            id = 1L,
+            dayIndex = 0,
+            dayTitle = "Workout A",
+            startedAt = at(2026, Calendar.DECEMBER, 18, 23),
+            finishedAt = at(2026, Calendar.DECEMBER, 19, 0),
+            entries = emptyList(),
+        )
+        val data = AppData(
+            history = listOf(lateSession),
+            schedule = WorkoutScheduleSettings(mode = ScheduleMode.INTERVAL, intervalDays = 2),
+        )
+
+        val next = WorkoutSchedule.nextDate(data, now)
+
+        assertEquals(workoutDay(2026, Calendar.DECEMBER, 20), next)
+        assertEquals(1, WorkoutSchedule.restDaysAfterLast(data, next))
+    }
+
+    @Test
     fun `every other day schedule suggests today when a day was missed`() {
         val monday = at(2026, Calendar.DECEMBER, 14, 10)
         val thursday = at(2026, Calendar.DECEMBER, 17, 10)

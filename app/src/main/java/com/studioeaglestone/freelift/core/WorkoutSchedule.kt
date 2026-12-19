@@ -50,8 +50,8 @@ object WorkoutSchedule {
 
     fun nextDate(data: AppData, now: Long): Long {
         val today = CycleMath.startOfDayMillis(now)
-        val last = data.history.maxByOrNull { it.finishedAt }?.finishedAt ?: return today
-        val lastDay = CycleMath.startOfDayMillis(last)
+        val lastSession = data.history.maxByOrNull { it.finishedAt } ?: return today
+        val lastDay = CycleMath.startOfDayMillis(lastSession.dayAnchorMillis())
         val schedule = data.schedule
 
         return when (schedule.mode) {
@@ -102,7 +102,7 @@ object WorkoutSchedule {
             }
 
             ScheduleMode.INTERVAL -> {
-                val last = data.history.maxByOrNull { it.finishedAt }?.finishedAt
+                val last = data.history.maxByOrNull { it.finishedAt }?.dayAnchorMillis()
                 val candidate = if (last == null) {
                     addDays(day, 1)
                 } else {
@@ -115,7 +115,7 @@ object WorkoutSchedule {
 
     /** Full rest days between the latest finished workout and [nextDate]. */
     fun restDaysAfterLast(data: AppData, nextDate: Long): Int {
-        val last = data.history.maxByOrNull { it.finishedAt }?.finishedAt ?: return 0
+        val last = data.history.maxByOrNull { it.finishedAt }?.dayAnchorMillis() ?: return 0
         val lastDay = CycleMath.startOfDayMillis(last)
         val nextDay = CycleMath.startOfDayMillis(nextDate)
         if (nextDay <= lastDay) return 0

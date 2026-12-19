@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.Achievement
+import com.studioeaglestone.freelift.core.BIG3_EXERCISE_ID
 import com.studioeaglestone.freelift.core.ChartMetric
 import com.studioeaglestone.freelift.core.ChartRange
 import com.studioeaglestone.freelift.core.ExercisePoint
@@ -123,7 +124,7 @@ fun HistoryScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var chartExerciseId by rememberSaveable { mutableStateOf("") }
     var chartMetricCode by rememberSaveable { mutableStateOf(ChartMetric.WEIGHT.code) }
-    var chartRangeCode by rememberSaveable { mutableStateOf(ChartRange.TWELVE_WEEKS.code) }
+    var chartRangeCode by rememberSaveable { mutableStateOf(ChartRange.SIX_MONTHS.code) }
     var selectedPointIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val summary = HistoryStats.summary(data, now)
@@ -133,13 +134,15 @@ fun HistoryScreen(
     val exerciseIds = HistoryStats.exerciseIds(data, program)
     val selectedExerciseId = chartExerciseId.takeIf { it in exerciseIds } ?: exerciseIds.firstOrNull().orEmpty()
     val chartExerciseType = HistoryStats.exerciseType(data, selectedExerciseId, program)
-    val chartMetric = when (chartExerciseType) {
-        ExerciseType.WEIGHT_REPS -> ChartMetric.fromCode(chartMetricCode)
-        ExerciseType.REPS -> ChartMetric.REPS
-        ExerciseType.TIME -> ChartMetric.TIME
+    val chartMetric = when {
+        chartExerciseType == ExerciseType.REPS -> ChartMetric.REPS
+        chartExerciseType == ExerciseType.TIME -> ChartMetric.TIME
+        selectedExerciseId == BIG3_EXERCISE_ID -> if (chartMetricCode == ChartMetric.E1RM.code) ChartMetric.E1RM else ChartMetric.WEIGHT
+        else -> ChartMetric.fromCode(chartMetricCode)
     }
     val chartRange = ChartRange.fromCode(chartRangeCode)
     val chartPoints = HistoryStats.points(data, selectedExerciseId, chartRange, now)
+    val chartAggregated = HistoryStats.isAggregated(data, selectedExerciseId, chartRange, now)
     val chartValues = chartPoints.mapNotNull { point ->
         point.valueFor(chartMetric)?.let { value -> point to value }
     }
@@ -180,6 +183,7 @@ fun HistoryScreen(
                 history = history,
                 metric = chartMetric,
                 range = chartRange,
+                aggregated = chartAggregated,
                 values = chartValues,
                 selectedPointIndex = selectedPointIndex,
                 strings = strings,
@@ -213,6 +217,20 @@ fun HistoryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         HeroCard(summary = summary, strings = strings, unit = unit)
+
+        HistoryStats.big3TotalKg(data)?.let { totalKg ->
+            Big3Card(
+                totalKg = totalKg,
+                data = data,
+                program = program,
+                strings = strings,
+                unit = unit,
+                onOpenGraph = {
+                    chartExerciseId = BIG3_EXERCISE_ID
+                    showGraph = true
+                },
+            )
+        }
 
         WeeklyReportCard(report = report, strings = strings, unit = unit)
 
@@ -329,6 +347,66 @@ fun HistoryScreen(
             localeCode = localeCode,
             onDismiss = { selectedSession = null },
         )
+    }
+}
+
+@Composable
+private fun Big3Card(
+    totalKg: Double,
+    data: com.studioeaglestone.freelift.core.AppData,
+    program: WorkoutProgram?,
+    strings: AppStrings,
+    unit: WeightUnit,
+    onOpenGraph: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = strings["history.big3_title"],
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenGraph) {
+                    Text("${strings["history.graph_open"]} ›")
+                }
+            }
+            Text(
+                text = WeightMath.format(totalKg, unit),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("squat", "bench", "deadlift").forEach { id ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = exerciseDisplayName(id, program, strings, data.history),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = WeightMath.format(HistoryStats.currentWeightKg(data, id), unit),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -990,6 +1068,7 @@ private fun ChartCard(
     history: List<WorkoutSession>,
     metric: ChartMetric,
     range: ChartRange,
+    aggregated: Boolean,
     values: List<Pair<ExercisePoint, Double>>,
     selectedPointIndex: Int?,
     strings: AppStrings,
@@ -1043,7 +1122,12 @@ private fun ChartCard(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    listOf(ChartMetric.WEIGHT, ChartMetric.E1RM, ChartMetric.VOLUME).forEach { item ->
+                    val metrics = if (selectedExercise == BIG3_EXERCISE_ID) {
+                        listOf(ChartMetric.WEIGHT, ChartMetric.E1RM)
+                    } else {
+                        listOf(ChartMetric.WEIGHT, ChartMetric.E1RM, ChartMetric.VOLUME)
+                    }
+                    metrics.forEach { item ->
                         FilterChip(
                             selected = item == metric,
                             onClick = { onSelectMetric(item) },
@@ -1069,6 +1153,13 @@ private fun ChartCard(
                     )
                 }
             }
+            if (aggregated && values.isNotEmpty()) {
+                Text(
+                    text = strings.format("history.chart_grouped", "count" to values.size.toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (values.isEmpty()) {
                 Text(
@@ -1081,6 +1172,8 @@ private fun ChartCard(
                 val minValue = values.minOf { it.second }
                 val maxValue = values.maxOf { it.second }
                 val selected = selectedPointIndex?.takeIf { it in values.indices }
+                val showYear = !single &&
+                    yearOf(values.first().first.time) != yearOf(values.last().first.time)
                 if (single) {
                     val pair = values.first()
                     Text(
@@ -1201,7 +1294,7 @@ private fun ChartCard(
                                 path = path,
                                 color = primary,
                                 style = Stroke(
-                                    width = 2.5.dp.toPx(),
+                                    width = if (count > 18) 2.dp.toPx() else 2.5.dp.toPx(),
                                     cap = StrokeCap.Round,
                                     join = StrokeJoin.Round,
                                 ),
@@ -1218,9 +1311,11 @@ private fun ChartCard(
                                     center = Offset(x, y),
                                 )
                             }
+                            val dense = count > 18
                             val radius = when {
                                 single -> 7.dp.toPx()
-                                isSelected -> 6.dp.toPx()
+                                isSelected -> if (dense) 5.dp.toPx() else 6.dp.toPx()
+                                dense -> 3.dp.toPx()
                                 else -> 5.dp.toPx()
                             }
                             val success = pair.first.success && pair.first.valueFor(metric) != null
@@ -1255,15 +1350,24 @@ private fun ChartCard(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
                         Text(
-                            text = formatShortDate(values.first().first.time, strings.current.locale),
+                            text = formatChartDate(values.first().first.time, strings.current.locale, showYear),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
                         )
+                        if (values.size >= 12) {
+                            Text(
+                                text = formatChartDate(values[values.size / 2].first.time, strings.current.locale, showYear),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
-                            text = formatShortDate(values.last().first.time, strings.current.locale),
+                            text = formatChartDate(values.last().first.time, strings.current.locale, showYear),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1274,7 +1378,7 @@ private fun ChartCard(
                     Text(
                         text = strings.format(
                             "history.chart_selected",
-                            "date" to formatShortDate(pair.first.time, strings.current.locale),
+                            "date" to formatChartDate(pair.first.time, strings.current.locale, showYear),
                             "value" to formatChartValue(metric, pair.second, unit, strings),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -1283,11 +1387,13 @@ private fun ChartCard(
                     )
                 }
             }
-            Button(
-                onClick = onOpenExerciseHistory,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(strings["history.chart_exercise_history"])
+            if (selectedExercise != BIG3_EXERCISE_ID) {
+                Button(
+                    onClick = onOpenExerciseHistory,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(strings["history.chart_exercise_history"])
+                }
             }
         }
     }
@@ -1709,6 +1815,7 @@ private fun exerciseDisplayName(
     strings: AppStrings,
     history: List<WorkoutSession>,
 ): String {
+    if (exerciseId == BIG3_EXERCISE_ID) return strings["history.big3_title"]
     program?.allExercises()?.firstOrNull { it.id == exerciseId }?.let { return it.displayName(strings) }
     Exercises.byId(exerciseId)?.let { return it.displayName(strings) }
     history.forEach { session ->
@@ -1729,7 +1836,8 @@ private fun metricLabelKey(metric: ChartMetric): String = when (metric) {
 
 private fun rangeLabelKey(range: ChartRange): String = when (range) {
     ChartRange.FOUR_WEEKS -> "history.range_4w"
-    ChartRange.TWELVE_WEEKS -> "history.range_12w"
+    ChartRange.SIX_MONTHS -> "history.range_6m"
+    ChartRange.ONE_YEAR -> "history.range_1y"
     ChartRange.ALL -> "history.range_all"
 }
 
@@ -1746,6 +1854,16 @@ private fun monthLabel(year: Int, month: Int, localeCode: String): String {
     }
     return SimpleDateFormat(pattern, locale).format(Date(calendar.timeInMillis))
 }
+
+private fun formatChartDate(millis: Long, localeCode: String, withYear: Boolean): String {
+    if (!withYear) return formatShortDate(millis, localeCode)
+    val korean = localeCode == "kr"
+    val pattern = if (korean) "yyyy년 M월 d일" else "MMM d, yyyy"
+    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
+    return SimpleDateFormat(pattern, locale).format(Date(millis))
+}
+
+private fun yearOf(millis: Long): Int = Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.YEAR)
 
 private fun sameDay(a: Long, b: Long): Boolean {
     val calA = Calendar.getInstance().apply { timeInMillis = a }

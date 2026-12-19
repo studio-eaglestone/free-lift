@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -25,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.studioeaglestone.freelift.core.ExerciseType
@@ -166,8 +171,49 @@ fun SettingsScreen(
 
         HorizontalDivider()
 
+        SectionHeader(
+            title = strings["settings.program_wrapper"],
+            description = strings.format(
+                "settings.program_wrapper_description",
+                "name" to (activeProgram?.name ?: ""),
+            ),
+        )
+        Text(
+            text = strings["settings.warmup"],
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = strings["settings.warmup_description"],
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = strings["settings.warmup_enabled"],
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = viewModel.settings.warmupEnabled,
+                onCheckedChange = { enabled -> viewModel.setWarmupEnabled(enabled) },
+            )
+        }
+
         val schedule = viewModel.data.schedule
-        SectionHeader(title = strings["settings.schedule"], description = strings["settings.schedule_description"])
+        Text(
+            text = strings["settings.schedule"],
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = strings["settings.schedule_description"],
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = schedule.mode == ScheduleMode.WEEKDAYS,
@@ -296,36 +342,25 @@ fun SettingsScreen(
         HorizontalDivider()
 
         SectionHeader(title = strings["settings.weights"], description = strings["settings.weights_description"])
-        weightExercises.forEach { exercise ->
-            val weightKg = viewModel.data.weightFor(exercise)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = exercise.displayName(strings),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    onClick = { viewModel.adjustWeight(exercise.id, -1) },
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Text("−")
-                }
-                Text(
-                    text = WeightMath.format(weightKg, viewModel.settings.unit),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-                Button(
-                    onClick = { viewModel.adjustWeight(exercise.id, 1) },
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Text("+")
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column {
+                weightExercises.forEachIndexed { index, exercise ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                    }
+                    WeightRow(
+                        label = exercise.displayName(strings),
+                        weightText = WeightMath.format(viewModel.data.weightFor(exercise), viewModel.settings.unit),
+                        onDecrease = { viewModel.adjustWeight(exercise.id, -1) },
+                        onIncrease = { viewModel.adjustWeight(exercise.id, 1) },
+                    )
                 }
             }
         }
@@ -433,6 +468,62 @@ fun SettingsScreen(
                     Text(strings["common.cancel"])
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun WeightRow(
+    label: String,
+    weightText: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+        )
+        WeightStepButton(label = "−", onClick = onDecrease)
+        Text(
+            text = weightText,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
+            ),
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 72.dp),
+        )
+        WeightStepButton(label = "+", onClick = onIncrease)
+    }
+}
+
+@Composable
+private fun WeightStepButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(44.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

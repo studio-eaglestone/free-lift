@@ -13,8 +13,10 @@ import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ExerciseProgress
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
+import com.studioeaglestone.freelift.core.LiftosaurProgramImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
@@ -25,6 +27,8 @@ import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
+import com.studioeaglestone.freelift.core.WorkoutImport
+import com.studioeaglestone.freelift.core.WorkoutImportResult
 import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.core.WorkoutSession
@@ -124,11 +128,39 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         syncReminder()
     }
 
-    fun saveCustomProgram(existingId: String?, text: String, locale: String): ProgramSaveResult {
+    fun saveCustomProgram(
+        existingId: String?,
+        text: String,
+        locale: String,
+        programName: String = "",
+    ): ProgramSaveResult {
         val id = existingId?.takeIf { data.customPrograms.containsKey(it) } ?: "custom-${now()}"
-        val result = ProgramTemplateParser.parse(id, text, locale)
+        val title = programName.trim()
+        val scriptDays = LiftosaurProgramImport.parse(text)
+        val sourceText = if (scriptDays != null) {
+            if (title.isEmpty()) {
+                return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.name_required")))
+            }
+            LiftosaurProgramImport.toFreeLiftTemplate(scriptDays, title, "")
+        } else if (title.isNotEmpty()) {
+            overrideTemplateName(text, title)
+        } else {
+            text
+        }
+        val result = ProgramTemplateParser.parse(id, sourceText, locale)
         if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
-        update(data.copy(customPrograms = data.customPrograms + (id to text)))
+        val program = result.program ?: return ProgramSaveResult(id = null, errors = result.errors)
+        var updated = data.copy(customPrograms = data.customPrograms + (id to sourceText))
+        val activeWorkout = data.activeWorkout
+        if (scriptDays != null) {
+            val referenceDay = if (activeWorkout != null && data.activeProgramId == id) {
+                activeWorkout.dayIndex
+            } else {
+                0
+            }
+            updated = withLiftosaurWeights(updated, program, scriptDays, referenceDay)
+        }
+        update(updated)
         return ProgramSaveResult(id = id, errors = emptyList())
     }
 
@@ -146,7 +178,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun activateProgram(id: String, locale: String): Boolean {
-        if (data.activeWorkout != null) return false
+        val activeWorkout = data.activeWorkout
+        val hasActiveProgress = activeWorkout != null &&
+            (activeWorkout.completedSets.isNotEmpty() || activeWorkout.failedExercises.isNotEmpty())
+        if (hasActiveProgress) return false
         val parsed = program(id, locale) ?: return false
         val progress = data.progress + parsed.allExercises()
             .filter { it.id !in data.progress }
@@ -156,11 +191,52 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 activeProgramId = id,
                 nextDayIndex = 0,
                 progress = progress,
-                schedule = parsed.schedule ?: data.schedule,
+                activeWorkout = null,
             ),
         )
         syncReminder()
         return true
+    }
+
+    private fun overrideTemplateName(text: String, name: String): String {
+        val lines = text.lines().toMutableList()
+        val firstDay = lines.indexOfFirst { it.trim().startsWith("##") }.let { if (it < 0) lines.size else it }
+        val nameIndex = (0 until firstDay).firstOrNull { lines[it].trim().lowercase().startsWith("name:") }
+        if (nameIndex != null) {
+            lines[nameIndex] = "name: $name"
+        } else {
+            lines.add(0, "name: $name")
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun withLiftosaurWeights(
+        source: AppData,
+        program: WorkoutProgram,
+        scriptDays: List<com.studioeaglestone.freelift.core.LiftosaurProgramDay>,
+        referenceDayIndex: Int,
+    ): AppData {
+        val preferredDay = referenceDayIndex.coerceAtLeast(0)
+        val dayOrder = listOf(preferredDay) + program.days.indices.filter { it != preferredDay }
+        val weightUpdates = mutableMapOf<String, Double>()
+        for (dayIndex in dayOrder) {
+            val scriptDay = scriptDays.getOrNull(dayIndex) ?: continue
+            val programDay = program.days.getOrNull(dayIndex) ?: continue
+            programDay.exercises.forEachIndexed { exerciseIndex, exercise ->
+                if (exercise.type != ExerciseType.WEIGHT_REPS) return@forEachIndexed
+                if (exercise.id in weightUpdates) return@forEachIndexed
+                val scriptExercise = scriptDay.exercises.getOrNull(exerciseIndex) ?: return@forEachIndexed
+                val value = scriptExercise.weightValue ?: return@forEachIndexed
+                val kg = WeightMath.toKg(value, WeightUnit.fromCode(scriptExercise.weightUnit))
+                if (kg > 0.0) weightUpdates[exercise.id] = kg
+            }
+        }
+        val progress = source.progress.toMutableMap()
+        weightUpdates.forEach { (id, kg) ->
+            val current = progress[id] ?: ExerciseProgress(kg)
+            progress[id] = current.copy(weightKg = kg, consecutiveFailures = 0)
+        }
+        return source.copy(progress = progress)
     }
 
     fun setScheduleMode(mode: ScheduleMode) {
@@ -289,6 +365,11 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         settings = settings.copy(restSeconds = seconds)
     }
 
+    fun setWarmupEnabled(enabled: Boolean) {
+        settingsStore.saveWarmupEnabled(enabled)
+        settings = settings.copy(warmupEnabled = enabled)
+    }
+
     fun addRestTime(seconds: Int) {
         val currentEnd = restEndAtMillis ?: return
         val now = now()
@@ -309,11 +390,57 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun exportJson(): String = AppDataCodec.encode(data)
 
     fun importJson(json: String): Boolean {
+        return when (val result = WorkoutImport.classify(json)) {
+            is WorkoutImportResult.Sessions -> importSessions(result.sessions)
+            WorkoutImportResult.FreeLiftBackup -> importBackup(json)
+            WorkoutImportResult.Invalid -> false
+        }
+    }
+
+    private fun importBackup(json: String): Boolean {
         val decoded = runCatching { AppDataCodec.decode(json) }.getOrNull() ?: return false
         stopRestTimer()
         lastFinishedSession = null
         newlyUnlockedAchievements = emptyList()
         update(normalizeActiveProgram(CycleMath.ensureCycle(decoded, now())))
+        syncReminder()
+        return true
+    }
+
+    private fun importSessions(sessions: List<WorkoutSession>): Boolean {
+        if (sessions.isEmpty()) return false
+        stopRestTimer()
+        lastFinishedSession = null
+        newlyUnlockedAchievements = emptyList()
+        val existingIds = data.history.map { it.id }.toSet()
+        val fresh = sessions.filter { it.id !in existingIds }
+        if (fresh.isEmpty()) return true
+        val mergedHistory = (fresh + data.history).sortedByDescending { it.finishedAt }
+        val progress = data.progress.toMutableMap()
+        fresh.sortedBy { it.finishedAt }.forEach { session ->
+            session.entries.forEach { entry ->
+                val current = progress[entry.exerciseId]
+                progress[entry.exerciseId] = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                    (current ?: ExerciseProgress(entry.weightKg)).copy(
+                        weightKg = entry.weightKg,
+                        consecutiveFailures = 0,
+                    )
+                } else {
+                    (current ?: ExerciseProgress(entry.weightKg)).copy(consecutiveFailures = 0)
+                }
+            }
+        }
+        val dayCount = activeProgram().days.size.coerceAtLeast(2)
+        val nextDayIndex = fresh.maxByOrNull { it.finishedAt }
+            ?.let { (it.dayIndex.coerceAtLeast(0) + 1) % dayCount }
+            ?: data.nextDayIndex
+        val updated = data.copy(
+            history = mergedHistory,
+            progress = progress,
+            nextDayIndex = nextDayIndex,
+            onboardingDone = true,
+        )
+        update(normalizeActiveProgram(CycleMath.ensureCycle(updated, now())))
         syncReminder()
         return true
     }

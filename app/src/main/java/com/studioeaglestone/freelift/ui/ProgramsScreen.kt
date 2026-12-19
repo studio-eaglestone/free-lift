@@ -66,6 +66,7 @@ fun ProgramsScreen(
     var editorExistingId by rememberSaveable { mutableStateOf<String?>(null) }
     var editorReturnMode by rememberSaveable { mutableStateOf(MODE_ACTIVE) }
     var editorText by rememberSaveable { mutableStateOf("") }
+    var editorName by rememberSaveable { mutableStateOf("") }
     var editorErrors by remember { mutableStateOf<List<TemplateError>>(emptyList()) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -74,6 +75,7 @@ fun ProgramsScreen(
         editorExistingId = existingId
         editorReturnMode = if (mode == MODE_ACTIVE) MODE_ACTIVE else MODE_DETAIL
         editorText = text
+        editorName = existingId?.let { viewModel.program(it, locale)?.name }.orEmpty()
         editorErrors = emptyList()
         mode = MODE_EDITOR
     }
@@ -109,7 +111,9 @@ fun ProgramsScreen(
                 summary = summary,
                 program = summary.program,
                 isActive = data.activeProgramId == summary.id,
-                workoutInProgress = data.activeWorkout != null,
+                workoutInProgress = data.activeWorkout?.let {
+                    it.completedSets.isNotEmpty() || it.failedExercises.isNotEmpty()
+                } == true,
                 unit = unit,
                 strings = strings,
                 modifier = modifier,
@@ -132,10 +136,15 @@ fun ProgramsScreen(
         }
 
         MODE_EDITOR -> ProgramEditor(
+            name = editorName,
             text = editorText,
             errors = editorErrors,
             strings = strings,
             modifier = modifier,
+            onNameChange = {
+                editorName = it
+                if (editorErrors.isNotEmpty()) editorErrors = emptyList()
+            },
             onTextChange = {
                 editorText = it
                 if (editorErrors.isNotEmpty()) editorErrors = emptyList()
@@ -143,7 +152,12 @@ fun ProgramsScreen(
             onBack = { mode = editorReturnMode },
             onShowHelp = { showHelp = true },
             onSave = {
-                val result = viewModel.saveCustomProgram(editorExistingId, editorText, locale)
+                val result = viewModel.saveCustomProgram(
+                    existingId = editorExistingId,
+                    text = editorText,
+                    locale = locale,
+                    programName = editorName,
+                )
                 if (result.id != null) {
                     editorErrors = emptyList()
                     selectedId = result.id
@@ -153,7 +167,12 @@ fun ProgramsScreen(
                 }
             },
             onSaveAndStart = {
-                val result = viewModel.saveCustomProgram(editorExistingId, editorText, locale)
+                val result = viewModel.saveCustomProgram(
+                    existingId = editorExistingId,
+                    text = editorText,
+                    locale = locale,
+                    programName = editorName,
+                )
                 if (result.id != null) {
                     editorErrors = emptyList()
                     viewModel.activateProgram(result.id, locale)
@@ -252,6 +271,9 @@ private fun ProgramActive(
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
+    val activeWorkoutInProgress = data.activeWorkout?.let {
+        it.completedSets.isNotEmpty() || it.failedExercises.isNotEmpty()
+    } == true
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -293,7 +315,7 @@ private fun ProgramActive(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (data.activeWorkout != null) {
+                if (activeWorkoutInProgress) {
                     Text(
                         text = strings["programs.locked_active_workout"],
                         style = MaterialTheme.typography.bodySmall,
@@ -550,13 +572,6 @@ private fun ProgramDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        program.schedule?.let { schedule ->
-            Text(
-                text = strings.format("programs.schedule_label", "schedule" to scheduleLabel(schedule, strings)),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
         if (!summary.builtIn) {
             Text(
                 text = strings["programs.my_programs"],
@@ -641,10 +656,12 @@ private fun ProgramDetail(
 
 @Composable
 private fun ProgramEditor(
+    name: String,
     text: String,
     errors: List<TemplateError>,
     strings: AppStrings,
     modifier: Modifier = Modifier,
+    onNameChange: (String) -> Unit,
     onTextChange: (String) -> Unit,
     onBack: () -> Unit,
     onShowHelp: () -> Unit,
@@ -675,6 +692,15 @@ private fun ProgramEditor(
                 Text(strings["editor.help_button"])
             }
         }
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text(strings["editor.name_label"]) },
+            placeholder = { Text(strings["editor.name_hint"]) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         OutlinedTextField(
             value = text,

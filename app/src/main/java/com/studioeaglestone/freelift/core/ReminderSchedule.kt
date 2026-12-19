@@ -11,7 +11,7 @@ object ReminderSchedule {
         val safeMinute = minuteOfDay.coerceIn(0, 23 * 60 + 59)
         val todayStart = CycleMath.startOfDayMillis(now)
         val timeToday = todayStart + safeMinute * 60_000L
-        val doneToday = data.history.any { CycleMath.startOfDayMillis(it.finishedAt) == todayStart }
+        val doneToday = data.history.any { CycleMath.startOfDayMillis(it.dayAnchorMillis()) == todayStart }
         val activeToday = data.activeWorkout?.let { CycleMath.startOfDayMillis(it.startedAt) == todayStart } == true
         val planned = CycleMath.startOfDayMillis(WorkoutSchedule.nextDate(data, now))
 

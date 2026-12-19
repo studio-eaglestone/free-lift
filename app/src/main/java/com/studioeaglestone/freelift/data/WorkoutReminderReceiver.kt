@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.studioeaglestone.freelift.MainActivity
 import com.studioeaglestone.freelift.R
 import com.studioeaglestone.freelift.core.CycleMath
+import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 
 class WorkoutReminderReceiver : BroadcastReceiver() {
@@ -23,7 +24,7 @@ class WorkoutReminderReceiver : BroadcastReceiver() {
         val settings = SettingsStore(appContext).load()
         val now = System.currentTimeMillis()
         val todayStart = CycleMath.startOfDayMillis(now)
-        val doneToday = data.history.any { CycleMath.startOfDayMillis(it.finishedAt) == todayStart }
+        val doneToday = data.history.any { CycleMath.startOfDayMillis(it.dayAnchorMillis()) == todayStart }
         val activeToday = data.activeWorkout?.let { CycleMath.startOfDayMillis(it.startedAt) == todayStart } == true
         if (settings.reminderEnabled && !doneToday && !activeToday) {
             showNotification(appContext)

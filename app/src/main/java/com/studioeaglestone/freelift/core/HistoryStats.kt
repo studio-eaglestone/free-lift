@@ -17,13 +17,19 @@ enum class ChartMetric(val code: String) {
 
 enum class ChartRange(val code: String, val days: Int?) {
     FOUR_WEEKS("4w", 28),
-    TWELVE_WEEKS("12w", 84),
+    SIX_MONTHS("6m", 183),
+    ONE_YEAR("1y", 365),
     ALL("all", null);
 
     companion object {
-        fun fromCode(code: String?): ChartRange = entries.firstOrNull { it.code == code } ?: TWELVE_WEEKS
+        fun fromCode(code: String?): ChartRange = entries.firstOrNull { it.code == code } ?: SIX_MONTHS
     }
 }
+
+/** Virtual exercise id for the combined squat + bench press + deadlift total. */
+const val BIG3_EXERCISE_ID = "__big3__"
+
+private val BIG3_IDS = listOf("squat", "bench", "deadlift")
 
 data class WorkoutSummaryStats(
     val totalSessions: Int,
@@ -93,13 +99,23 @@ data class WeeklyReport(
 /** Pure calculations for history graphs, attendance and achievements. */
 object HistoryStats {
 
+    fun hasBig3(data: AppData): Boolean {
+        val recorded = data.history.flatMap { session -> session.entries }.map { it.exerciseId }.toSet()
+        return BIG3_IDS.all { id -> id in recorded }
+    }
+
+    fun big3TotalKg(data: AppData): Double? {
+        if (!hasBig3(data)) return null
+        return BIG3_IDS.sumOf { id -> currentWeightKg(data, id) }
+    }
+
     fun summary(data: AppData, now: Long): WorkoutSummaryStats {
         val todayStart = startOfDay(now)
         val target = data.schedule.weeklyTarget()
         val weekStart = startOfWeek(now)
         val weekEnd = addDays(weekStart, 7)
-        val thisWeek = data.history.count { it.finishedAt >= weekStart && it.finishedAt < weekEnd }
-        val first = data.history.minByOrNull { it.finishedAt }?.finishedAt
+        val thisWeek = data.history.count { it.dayAnchorMillis() >= weekStart && it.dayAnchorMillis() < weekEnd }
+        val first = data.history.minByOrNull { it.finishedAt }?.dayAnchorMillis()
         val days = if (first == null) 0 else daysBetween(startOfDay(first), todayStart) + 1
         val totalVolume = data.history.sumOf { session ->
             session.entries.sumOf { entryVolumeKg(it) }
@@ -107,7 +123,7 @@ object HistoryStats {
         val fourWeeks = (0 until 4).count { back ->
             val start = addDays(weekStart, -7 * back)
             val end = addDays(start, 7)
-            val count = data.history.count { it.finishedAt >= start && it.finishedAt < end }
+            val count = data.history.count { it.dayAnchorMillis() >= start && it.dayAnchorMillis() < end }
             count >= target
         }
         return WorkoutSummaryStats(
@@ -125,7 +141,7 @@ object HistoryStats {
 
     fun weeklyStreak(data: AppData, now: Long): Int {
         if (data.history.isEmpty()) return 0
-        val weeks = data.history.map { startOfWeek(it.finishedAt) }.toSet()
+        val weeks = data.history.map { startOfWeek(it.dayAnchorMillis()) }.toSet()
         val currentWeek = startOfWeek(now)
         var cursor = if (currentWeek in weeks) currentWeek else addDays(currentWeek, -7)
         var streak = 0
@@ -153,7 +169,7 @@ object HistoryStats {
         val leading = isoFirst - 1
         val totalCells = ((leading + daysInMonth + 6) / 7) * 7
         val todayStart = startOfDay(now)
-        val doneByDay = data.history.groupingBy { startOfDay(it.finishedAt) }.eachCount()
+        val doneByDay = data.history.groupingBy { startOfDay(it.dayAnchorMillis()) }.eachCount()
         val activeStart = data.activeWorkout?.startedAt?.let { startOfDay(it) }
         val schedule = data.schedule
         val weekdays = schedule.normalizedWeekdays
@@ -178,7 +194,7 @@ object HistoryStats {
     }
 
     fun sessionsOnDay(data: AppData, dateMillis: Long): List<WorkoutSession> =
-        data.history.filter { startOfDay(it.finishedAt) == dateMillis }
+        data.history.filter { startOfDay(it.dayAnchorMillis()) == dateMillis }
             .sortedByDescending { it.finishedAt }
 
     fun exerciseIds(data: AppData, program: WorkoutProgram?): List<String> {
@@ -188,6 +204,7 @@ object HistoryStats {
         }
         if (recorded.isEmpty()) return emptyList()
         val ordered = LinkedHashSet<String>()
+        if (hasBig3(data)) ordered += BIG3_EXERCISE_ID
         program?.allExercises()?.forEach { exercise ->
             if (exercise.id in recorded) ordered += exercise.id
         }
@@ -211,6 +228,7 @@ object HistoryStats {
     }
 
     fun exerciseType(data: AppData, exerciseId: String, program: WorkoutProgram?): ExerciseType {
+        if (exerciseId == BIG3_EXERCISE_ID) return ExerciseType.WEIGHT_REPS
         program?.allExercises()?.firstOrNull { it.id == exerciseId }?.let { return it.type }
         Exercises.byId(exerciseId)?.let { return it.type }
         data.history.forEach { session ->
@@ -219,12 +237,87 @@ object HistoryStats {
         return ExerciseType.WEIGHT_REPS
     }
 
+    /** Number of points visible on the chart. Long ranges are grouped so the graph stays readable. */
+    const val MAX_CHART_POINTS = 36
+
     fun points(
         data: AppData,
         exerciseId: String,
         range: ChartRange,
         now: Long,
+    ): List<ExercisePoint> = downsample(filteredPoints(data, exerciseId, range, now))
+
+    fun isAggregated(
+        data: AppData,
+        exerciseId: String,
+        range: ChartRange,
+        now: Long,
+    ): Boolean = filteredPoints(data, exerciseId, range, now).size > MAX_CHART_POINTS
+
+    private fun filteredPoints(
+        data: AppData,
+        exerciseId: String,
+        range: ChartRange,
+        now: Long,
     ): List<ExercisePoint> {
+        val all = if (exerciseId == BIG3_EXERCISE_ID) big3Points(data) else exercisePoints(data, exerciseId)
+        val cutoff = range.days?.let { addDays(startOfDay(now), -(it - 1)) }
+        return all
+            .filter { point -> cutoff == null || startOfDay(point.time) >= cutoff }
+            .sortedBy { it.time }
+    }
+
+    private fun big3Points(data: AppData): List<ExercisePoint> {
+        val weights = mutableMapOf<String, Double>()
+        val e1rms = mutableMapOf<String, Double>()
+        val byDay = LinkedHashMap<Long, ExercisePoint>()
+        for (session in data.history.sortedBy { it.finishedAt }) {
+            val entries = session.entries.filter { it.exerciseId in BIG3_IDS && it.exerciseType == ExerciseType.WEIGHT_REPS }
+            if (entries.isEmpty()) continue
+            for (entry in entries) {
+                weights[entry.exerciseId] = entry.weightKg
+                val e1rm = estimateOneRepMax(entry.weightKg, entry.targetReps)
+                if (isSuccess(entry) || entry.exerciseId !in e1rms) e1rms[entry.exerciseId] = e1rm
+            }
+            if (!BIG3_IDS.all { it in weights }) continue
+            byDay[startOfDay(session.dayAnchorMillis())] = ExercisePoint(
+                time = session.dayAnchorMillis(),
+                weightKg = BIG3_IDS.sumOf { weights.getValue(it) },
+                e1rmKg = BIG3_IDS.sumOf { id -> e1rms[id] ?: weights.getValue(id) },
+                volumeKg = entries.sumOf { entryVolumeKg(it) },
+                success = entries.all { isSuccess(it) },
+                sessionId = session.id,
+            )
+        }
+        return byDay.values.sortedBy { it.time }
+    }
+
+    private fun downsample(points: List<ExercisePoint>, maxPoints: Int = MAX_CHART_POINTS): List<ExercisePoint> {
+        if (points.size <= maxPoints) return points
+        val start = points.first().time
+        val end = points.last().time
+        if (end <= start) return listOf(points.last())
+        val span = end - start + 1
+        return points
+            .groupBy { point -> (((point.time - start).toDouble() / span) * maxPoints).toInt().coerceIn(0, maxPoints - 1) }
+            .toSortedMap()
+            .values
+            .map { group ->
+                val last = group.last()
+                ExercisePoint(
+                    time = last.time,
+                    weightKg = last.weightKg,
+                    e1rmKg = last.e1rmKg ?: group.lastOrNull { it.e1rmKg != null }?.e1rmKg,
+                    volumeKg = group.sumOf { it.volumeKg },
+                    success = last.success,
+                    sessionId = last.sessionId,
+                    totalReps = group.sumOf { it.totalReps },
+                    totalSeconds = group.sumOf { it.totalSeconds },
+                )
+            }
+    }
+
+    private fun exercisePoints(data: AppData, exerciseId: String): List<ExercisePoint> {
         val sorted = data.history.sortedBy { it.finishedAt }
         val merged = LinkedHashMap<Long, ExercisePoint>()
         for (session in sorted) {
@@ -236,11 +329,11 @@ object HistoryStats {
             val totalCount = entry.completedSets * entry.targetReps
             val reps = if (entry.exerciseType == ExerciseType.REPS) totalCount else 0
             val seconds = if (entry.exerciseType == ExerciseType.TIME) totalCount else 0
-            val day = startOfDay(session.finishedAt)
+            val day = startOfDay(session.dayAnchorMillis())
             val previous = merged[day]
             val point = if (previous == null) {
                 ExercisePoint(
-                    time = session.finishedAt,
+                    time = session.dayAnchorMillis(),
                     weightKg = entry.weightKg,
                     e1rmKg = e1rm,
                     volumeKg = volume,
@@ -251,7 +344,7 @@ object HistoryStats {
                 )
             } else {
                 ExercisePoint(
-                    time = session.finishedAt,
+                    time = session.dayAnchorMillis(),
                     weightKg = entry.weightKg,
                     e1rmKg = e1rm ?: previous.e1rmKg,
                     volumeKg = previous.volumeKg + volume,
@@ -263,10 +356,7 @@ object HistoryStats {
             }
             merged[day] = point
         }
-        val cutoff = range.days?.let { addDays(startOfDay(now), -(it - 1)) }
-        return merged.values
-            .filter { point -> cutoff == null || startOfDay(point.time) >= cutoff }
-            .sortedBy { it.time }
+        return merged.values.sortedBy { it.time }
     }
 
     fun exerciseHistory(
@@ -325,6 +415,7 @@ object HistoryStats {
         achievements(data, now).filter { it.unlocked }.map { it.id }.toSet()
 
     fun currentWeightKg(data: AppData, exerciseId: String): Double {
+        if (exerciseId == BIG3_EXERCISE_ID) return big3TotalKg(data) ?: 0.0
         data.progress[exerciseId]?.weightKg?.let { return it }
         val latest = data.history
             .sortedByDescending { it.finishedAt }
