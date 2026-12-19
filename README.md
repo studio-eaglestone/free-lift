@@ -32,8 +32,6 @@ No account. No ads. No internet permission.
 
 The release also includes `FreeLift-v<version>.apk.sha256` so you can check the downloaded APK's SHA-256 hash.
 
-If you installed a debug build before, export a backup first, uninstall the debug app, and then install the release APK. Debug and release builds use different signing keys and cannot overwrite each other.
-
 ## Why FreeLift exists
 
 We believe strength training should be simple and open to everyone.
