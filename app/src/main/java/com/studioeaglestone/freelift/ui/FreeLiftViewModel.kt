@@ -317,6 +317,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         update(engine.adjustWeight(data, exercise, delta, settings.unit))
     }
 
+    fun cancelWorkout() {
+        if (data.activeWorkout == null) return
+        stopRestTimer()
+        update(engine.cancelWorkout(data))
+    }
+
     fun finishWorkout() {
         val finishedAt = now()
         val finished = engine.finishWorkout(data, finishedAt, settings.unit, activeProgram())

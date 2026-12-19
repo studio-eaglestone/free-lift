@@ -75,6 +75,7 @@ fun WorkoutScreen(
 
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
+    var showCancelConfirm by rememberSaveable { mutableStateOf(false) }
 
     val allSetsDone = active != null && exercises.all { exercise ->
         (active.completedSets[exercise.id] ?: 0) >= exercise.sets
@@ -126,11 +127,31 @@ fun WorkoutScreen(
                 WeekStrip(data = data, strings = strings, now = now, compact = true)
             }
 
-            Text(
-                text = if (active == null) strings["workout.next"] else strings["workout.in_progress"],
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (active == null) {
+                Text(
+                    text = strings["workout.next"],
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings["workout.in_progress"],
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = { showCancelConfirm = true }) {
+                        Text(
+                            text = strings["workout.cancel"],
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
             Text(
                 text = if (active == null) {
                     strings.format(
@@ -284,6 +305,32 @@ fun WorkoutScreen(
             confirmButton = {
                 TextButton(onClick = { plateExerciseId = null }) {
                     Text(strings["common.close"])
+                }
+            },
+        )
+    }
+
+    if (showCancelConfirm) {
+        AlertDialog(
+            onDismissRequest = { showCancelConfirm = false },
+            title = { Text(strings["workout.cancel_confirm_title"]) },
+            text = { Text(strings["workout.cancel_confirm_message"]) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCancelConfirm = false
+                        viewModel.cancelWorkout()
+                    },
+                ) {
+                    Text(
+                        text = strings["workout.cancel_confirm_action"],
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelConfirm = false }) {
+                    Text(strings["workout.cancel_confirm_keep"])
                 }
             },
         )

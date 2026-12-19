@@ -13,6 +13,11 @@ class WorkoutEngine {
         return data.copy(activeWorkout = ActiveWorkout(dayIndex = data.nextDayIndex, startedAt = now))
     }
 
+    fun cancelWorkout(data: AppData): AppData {
+        if (data.activeWorkout == null) return data
+        return data.copy(activeWorkout = null)
+    }
+
     fun completeSet(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated

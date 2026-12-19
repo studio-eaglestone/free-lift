@@ -91,6 +91,21 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `cancelWorkout discards progress without saving history`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(70.0)))
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program)
+        data = engine.completeWarmupSet(data, "squat", now = 100L, program = program, unit = WeightUnit.KG)
+
+        val cancelled = engine.cancelWorkout(data)
+
+        assertNull(cancelled.activeWorkout)
+        assertTrue(cancelled.history.isEmpty())
+        assertEquals(70.0, cancelled.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(0, cancelled.nextDayIndex)
+    }
+
+    @Test
     fun `warmup completion does not count as a working set and resets on weight change`() {
         var data = AppData(progress = mapOf("squat" to ExerciseProgress(70.0)))
         data = engine.startWorkout(data, now = 100L)
