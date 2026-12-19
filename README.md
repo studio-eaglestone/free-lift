@@ -98,9 +98,12 @@ Korean, English, and Vietnamese are supported. The language picker can follow th
 
 FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository.
 
-- Bug reports and feature requests are accepted through GitHub Issues.
+The repository is public and GitHub Issues are enabled, so anyone with a GitHub account can open an issue at [GitHub Issues](https://github.com/studio-eaglestone/free-lift/issues).
+
+- Bug reports and feature requests are welcome. For a bug, include the app version, Android version, and steps to reproduce it. Do not include personal data.
+- GitHub allows forks and pull requests on a public repository. The author does not merge outside changes; issue reports and ideas are the supported way to contribute.
 - A Discord community is planned for later.
-- Report security problems privately as described in [SECURITY.md](SECURITY.md).
+- Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Support
 
