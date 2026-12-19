@@ -15,7 +15,7 @@ No account. No ads. No internet permission.
 [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
 [![No internet permission](https://img.shields.io/badge/Internet-no_permission-lightgrey)](docs/privacy.md)
 
-[Install](#install) · [Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
+[Install](#install) · [User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
 </div>
 
@@ -100,6 +100,7 @@ Korean and English are supported. Language files are in [`language-pack/`](langu
 
 ## Docs
 
+- [User Manual](https://github.com/studio-eaglestone/free-lift/wiki)
 - [Features](docs/features.md)
 - [Architecture](docs/architecture.md)
 - [Storage](docs/storage.md)
