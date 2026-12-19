@@ -6,6 +6,7 @@ import kotlin.math.ceil
 object RestTimerRules {
     const val FAILED_EXTRA_SECONDS = 120
     const val MAX_FAILED_REST_SECONDS = 300
+    const val WARMUP_REST_SECONDS = 60
 
     fun durationSeconds(baseSeconds: Int, afterFailed: Boolean): Int {
         if (!afterFailed) return baseSeconds

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -31,6 +32,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,7 @@ import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.PlateCalculator
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WarmupCalculator
+import com.studioeaglestone.freelift.core.WarmupSet
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSchedule
@@ -198,6 +202,7 @@ fun WorkoutScreen(
                         unit = unit,
                         strings = strings,
                         onCompleteSet = { viewModel.completeSet(exercise.id) },
+                        onCompleteWarmup = { viewModel.completeWarmupSet(exercise.id) },
                         onToggleFailed = { viewModel.toggleFailed(exercise.id) },
                         onAdjustWeight = { direction -> viewModel.adjustWeight(exercise.id, direction) },
                         warmupEnabled = viewModel.settings.warmupEnabled,
@@ -370,6 +375,7 @@ private fun ExerciseCard(
     unit: WeightUnit,
     strings: AppStrings,
     onCompleteSet: () -> Unit,
+    onCompleteWarmup: () -> Unit,
     onToggleFailed: () -> Unit,
     onAdjustWeight: (Int) -> Unit,
     warmupEnabled: Boolean,
@@ -426,6 +432,32 @@ private fun ExerciseCard(
                 )
             }
 
+            if (warmupEnabled && exercise.type == ExerciseType.WEIGHT_REPS) {
+                val warmups = WarmupCalculator.calculate(weightKg, unit, exercise.id)
+                val completedWarmups = activeWorkout.completedWarmupSets[exercise.id] ?: 0
+                if (warmups.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = strings["workout.warmup_title"],
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        warmups.forEachIndexed { index, set ->
+                            WarmupRow(
+                                index = index,
+                                set = set,
+                                done = index < completedWarmups,
+                                current = isCurrent && index == completedWarmups,
+                                enabled = isCurrent && index == completedWarmups,
+                                unit = unit,
+                                strings = strings,
+                                onClick = onCompleteWarmup,
+                            )
+                        }
+                    }
+                }
+            }
+
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -453,21 +485,6 @@ private fun ExerciseCard(
                         modifier = Modifier.weight(1f),
                     )
                     SquareButton(label = "+", enabled = isCurrent, onClick = { onAdjustWeight(1) })
-                }
-                if (warmupEnabled) {
-                    val warmups = WarmupCalculator.calculate(weightKg, unit)
-                    if (warmups.isNotEmpty()) {
-                        Text(
-                            text = strings.format(
-                                "workout.warmup_line",
-                                "sets" to warmups.joinToString(" · ") {
-                                    "${WeightMath.format(it.weightKg, unit)} × ${it.reps}"
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
 
@@ -503,6 +520,101 @@ private fun ExerciseCard(
                     ) {
                         Text(strings["workout.plate_calculator"])
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WarmupRow(
+    index: Int,
+    set: WarmupSet,
+    done: Boolean,
+    current: Boolean,
+    enabled: Boolean,
+    unit: WeightUnit,
+    strings: AppStrings,
+    onClick: () -> Unit,
+) {
+    val weightText = WeightMath.format(set.weightKg, unit)
+    val label = "$weightText × ${set.reps}"
+    val a11y = if (done) {
+        strings.format("workout.warmup_done_a11y", "index" to (index + 1).toString())
+    } else {
+        strings.format(
+            "workout.warmup_a11y",
+            "index" to (index + 1).toString(),
+            "weight" to weightText,
+            "reps" to set.reps.toString(),
+        )
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            width = if (current) 1.5.dp else 1.dp,
+            color = when {
+                current -> accent
+                done -> accent.copy(alpha = 0.35f)
+                else -> MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { contentDescription = a11y },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (done) accent.copy(alpha = 0.25f) else accent,
+                contentColor = if (done) accent else MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "W",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (done) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.weight(1f),
+            )
+            Surface(
+                shape = CircleShape,
+                color = if (done) accent else MaterialTheme.colorScheme.surface,
+                contentColor = if (done) MaterialTheme.colorScheme.onPrimary else accent,
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    color = if (done || current) accent else MaterialTheme.colorScheme.outlineVariant,
+                ),
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = if (done) "✓" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }

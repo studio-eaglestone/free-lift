@@ -39,6 +39,14 @@ object WeightMath {
         return (kg / stepKg).roundToInt() * stepKg
     }
 
+    /** Rounds a weight in kg down to the plate step for the given unit. */
+    fun floorToIncrement(kg: Double, unit: WeightUnit): Double {
+        val stepDisplay = if (unit == WeightUnit.KG) KG_STEP else LB_STEP
+        val display = toDisplay(kg, unit)
+        val floored = kotlin.math.floor(display / stepDisplay + 1e-9) * stepDisplay
+        return toKg(floored, unit)
+    }
+
     fun displayWeight(kg: Double, unit: WeightUnit): Double =
         toDisplay(roundToIncrement(kg, unit), unit)
 

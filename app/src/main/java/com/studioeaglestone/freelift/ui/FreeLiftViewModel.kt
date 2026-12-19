@@ -295,6 +295,16 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun completeWarmupSet(exerciseId: String) {
+        val before = data.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
+        val updated = engine.completeWarmupSet(data, exerciseId, now(), activeProgram(), settings.unit)
+        val after = updated.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
+        update(updated)
+        if (after > before) {
+            startRestTimer(RestTimerRules.WARMUP_REST_SECONDS, afterFailed = false)
+        }
+    }
+
     fun toggleFailed(exerciseId: String) {
         update(engine.toggleFailed(data, exerciseId, now(), activeProgram()))
     }

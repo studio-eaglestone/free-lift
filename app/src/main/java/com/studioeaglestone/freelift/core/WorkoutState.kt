@@ -12,6 +12,8 @@ data class ActiveWorkout(
     val startedAt: Long,
     val completedSets: Map<String, Int> = emptyMap(),
     val failedExercises: Set<String> = emptySet(),
+    /** Completed warm-up sets per exercise. Warm-ups never count as working sets or history. */
+    val completedWarmupSets: Map<String, Int> = emptyMap(),
 )
 
 data class SessionEntry(

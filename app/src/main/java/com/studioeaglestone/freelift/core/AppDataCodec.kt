@@ -63,7 +63,10 @@ object AppDataCodec {
                     .put("completedSets", JSONObject().apply {
                         for ((id, sets) in active.completedSets) put(id, sets)
                     })
-                    .put("failedExercises", JSONArray(active.failedExercises.toList())),
+                    .put("failedExercises", JSONArray(active.failedExercises.toList()))
+                    .put("completedWarmupSets", JSONObject().apply {
+                        for ((id, sets) in active.completedWarmupSets) put(id, sets)
+                    }),
             )
         }
 
@@ -134,6 +137,7 @@ object AppDataCodec {
                 startedAt = obj.optLong("startedAt", 0L),
                 completedSets = obj.optJSONObject("completedSets").parseIntMap(),
                 failedExercises = obj.optJSONArray("failedExercises").toStringSet(),
+                completedWarmupSets = obj.optJSONObject("completedWarmupSets").parseIntMap(),
             )
         }
 

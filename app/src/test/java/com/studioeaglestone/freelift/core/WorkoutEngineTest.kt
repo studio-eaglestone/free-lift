@@ -91,6 +91,19 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `warmup completion does not count as a working set and resets on weight change`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(70.0)))
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeWarmupSet(data, "squat", now = 100L, program = program, unit = WeightUnit.KG)
+
+        assertEquals(1, data.activeWorkout!!.completedWarmupSets["squat"])
+        assertNull(data.activeWorkout!!.completedSets["squat"])
+
+        data = engine.adjustWeight(data, Exercises.Squat, 2.5, WeightUnit.KG)
+        assertNull(data.activeWorkout!!.completedWarmupSets["squat"])
+    }
+
+    @Test
     fun `adjustWeight rounds and does not go below the bar`() {
         var data = AppData()
         data = engine.adjustWeight(data, Exercises.Squat, 2.5, WeightUnit.KG)

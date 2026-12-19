@@ -24,6 +24,26 @@ class WorkoutEngine {
         return updated.copy(activeWorkout = active.copy(completedSets = newSets))
     }
 
+    fun completeWarmupSet(
+        data: AppData,
+        exerciseId: String,
+        now: Long,
+        program: WorkoutProgram,
+        unit: WeightUnit,
+    ): AppData {
+        val updated = startWorkout(data, now)
+        val active = updated.activeWorkout ?: return updated
+        val exercise = currentExercise(program, active, exerciseId) ?: return updated
+        if (exercise.type != ExerciseType.WEIGHT_REPS) return updated
+        val warmups = WarmupCalculator.calculate(data.weightFor(exercise), unit, exercise.id)
+        if (warmups.isEmpty()) return updated
+        val done = active.completedWarmupSets[exerciseId] ?: 0
+        if (done >= warmups.size) return updated
+
+        val newWarmups = active.completedWarmupSets + (exerciseId to done + 1)
+        return updated.copy(activeWorkout = active.copy(completedWarmupSets = newWarmups))
+    }
+
     fun toggleFailed(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated
@@ -42,7 +62,10 @@ class WorkoutEngine {
         val minimum = minimumWeightKg(exercise, unit)
         val next = WeightMath.roundToIncrement(max(minimum, data.weightFor(exercise) + deltaKg), unit)
         val progress = data.progress + (exercise.id to ExerciseProgress(next, 0))
-        return data.copy(progress = progress)
+        val active = data.activeWorkout?.let { workout ->
+            workout.copy(completedWarmupSets = workout.completedWarmupSets - exercise.id)
+        }
+        return data.copy(progress = progress, activeWorkout = active)
     }
 
     fun finishWorkout(data: AppData, now: Long, unit: WeightUnit, program: WorkoutProgram): AppData {

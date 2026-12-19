@@ -6,18 +6,26 @@ data class WarmupSet(
 )
 
 object WarmupCalculator {
-    private val WARMUP_RATIOS = listOf(0.4 to 5, 0.6 to 3, 0.8 to 2)
+    private val DEFAULT_RATIOS = listOf(0.5 to 3, 0.75 to 1)
+    private val DEADLIFT_RATIOS = listOf(0.7 to 2)
+    private const val EPSILON = 1e-9
 
-    fun calculate(workingWeightKg: Double, unit: WeightUnit): List<WarmupSet> {
+    /** Default warm-ups follow Liftosaur: bar x5, then 50% x3 and 75% x1 (deadlift 70% x2). */
+    fun calculate(
+        workingWeightKg: Double,
+        unit: WeightUnit,
+        exerciseId: String? = null,
+    ): List<WarmupSet> {
         val bar = WeightMath.barKg(unit)
-        if (workingWeightKg <= bar) return emptyList()
+        if (workingWeightKg <= bar + EPSILON) return emptyList()
 
-        val result = mutableListOf(WarmupSet(bar, 5), WarmupSet(bar, 5))
-        val seen = mutableSetOf(bar)
-        for ((ratio, reps) in WARMUP_RATIOS) {
-            val weight = WeightMath.roundToIncrement(workingWeightKg * ratio, unit)
-            if (weight <= bar || weight >= workingWeightKg) continue
-            if (seen.add(weight)) result += WarmupSet(weight, reps)
+        val ratios = if (exerciseId == Exercises.Deadlift.id) DEADLIFT_RATIOS else DEFAULT_RATIOS
+        val result = mutableListOf(WarmupSet(bar, 5))
+        val seen = mutableSetOf(WeightMath.roundToIncrement(bar, unit))
+        for ((ratio, reps) in ratios) {
+            val weight = WeightMath.floorToIncrement(workingWeightKg * ratio, unit)
+            if (weight <= bar + EPSILON || weight >= workingWeightKg - EPSILON) continue
+            if (seen.add(WeightMath.roundToIncrement(weight, unit))) result += WarmupSet(weight, reps)
         }
         return result
     }

@@ -7,14 +7,19 @@ import org.junit.Test
 class CalculatorTest {
 
     @Test
-    fun `warmup starts with two empty bar sets and stays below the working weight`() {
-        val warmups = WarmupCalculator.calculate(workingWeightKg = 60.0, unit = WeightUnit.KG)
+    fun `warmup uses bar once then fifty and seventy-five percent`() {
+        val warmups = WarmupCalculator.calculate(70.0, WeightUnit.KG, "squat")
 
-        assertEquals(20.0, warmups[0].weightKg, 0.001)
-        assertEquals(20.0, warmups[1].weightKg, 0.001)
-        assertEquals(5, warmups[0].reps)
-        assertTrue(warmups.all { it.weightKg < 60.0 })
-        assertTrue(warmups.any { it.reps == 5 && it.weightKg > 20.0 })
+        assertEquals(listOf(20.0 to 5, 35.0 to 3, 52.5 to 1), warmups.map { it.weightKg to it.reps })
+    }
+
+    @Test
+    fun `warmup rounds percentages down to plate step`() {
+        val ohp = WarmupCalculator.calculate(45.0, WeightUnit.KG, "ohp")
+        assertEquals(listOf(20.0 to 5, 22.5 to 3, 32.5 to 1), ohp.map { it.weightKg to it.reps })
+
+        val deadlift = WarmupCalculator.calculate(77.5, WeightUnit.KG, "deadlift")
+        assertEquals(listOf(20.0 to 5, 52.5 to 2), deadlift.map { it.weightKg to it.reps })
     }
 
     @Test
