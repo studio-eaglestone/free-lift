@@ -70,19 +70,20 @@ Done:
 - Documented the English rule for commit messages and pull requests.
 - Added release signing configuration in `app/build.gradle.kts`. It reads the git-ignored `keystore.properties` file when present.
 - Added a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, verifies the signature and APK metadata (package, version, and no internet permission), writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed. Tags starting with `v0.` are marked as pre-releases. A manual `workflow_dispatch` run builds and uploads the artifacts without creating a release.
+- Added a concise README install section with the latest release link and the Wiki install guide, a three-screenshot Features gallery, Wiki user manual links, and the Powered by Freebuff footer.
+- Added the English Wiki user manual (Home, Install, User Guide, and FAQ) with current app screenshots.
+- Added `CHANGELOG-0.1.md` with the v0.1.0 pre-release notes.
 
 Remaining:
 
 - Create a release signing key and keep the keystore and passwords out of the repository. The `.gitignore` already covers common key and password files.
 - Add GitHub Secrets for the release keystore and passwords (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
 - Test the signed release APK on a clean device. Debug and release APKs use different keys, so they cannot overwrite each other; export a JSON backup before removing the debug app.
-- Add a `CHANGELOG.md` in English and prepare v0.1.0 release notes.
 - Review `docs/privacy.md` and make sure it matches the current app (no cloud sync, no Health Connect). Decide whether to link the repository document or publish a separate public page. Decide the public contact email.
 - Enable private vulnerability reporting in the GitHub repository settings.
 - Add repository topics such as `android`, `strength-training`, `workout-tracker`, `kotlin`, and `jetpack-compose`.
 - Publish the APK and SHA-256 checksum on GitHub Releases when the app is ready.
 - Add third-party license notices for the included libraries.
-- Update the README with the release link, release badge, and screenshots.
 - Status: user testing is running on the debug build.
 
 ## 4. Automated checks (CI)

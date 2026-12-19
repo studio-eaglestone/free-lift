@@ -23,14 +23,9 @@ No account. No ads. No internet permission.
 
 ## Install
 
-**Android 8.0 or newer is required.** FreeLift is installed directly from GitHub Releases, not an app store.
+**Android 8.0 or newer.** FreeLift is installed directly from GitHub Releases, not an app store.
 
-1. On your phone, open the [latest release](https://github.com/studio-eaglestone/free-lift/releases/latest). Early `v0.x` releases are marked **Pre-release**; if the link opens the Releases page, open the newest pre-release.
-2. Download `FreeLift-v<version>.apk`.
-3. Open the downloaded APK. If Android blocks the install, allow **Install unknown apps** for the app that opened it (your browser or file manager).
-4. Tap **Install**.
-
-The release also includes `FreeLift-v<version>.apk.sha256` so you can check the downloaded APK's SHA-256 hash.
+[Latest APK](https://github.com/studio-eaglestone/free-lift/releases/latest) · [How to install](https://github.com/studio-eaglestone/free-lift/wiki/Install)
 
 ## Why FreeLift exists
 
@@ -89,6 +84,7 @@ Korean and English are supported. Language files are in [`language-pack/`](langu
 ## Docs
 
 - [User Manual](https://github.com/studio-eaglestone/free-lift/wiki)
+- [Changelog 0.1](CHANGELOG-0.1.md)
 - [Features](docs/features.md)
 - [Architecture](docs/architecture.md)
 - [Storage](docs/storage.md)
