@@ -144,4 +144,4 @@ Ideas:
 
 **Status:** Done
 
-`CONTRIBUTING.md` was removed. FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository. See the README for how to send bug reports and feature requests. A Discord community is planned for later. `CODE_OF_CONDUCT.md` and `SECURITY.md` are in place.
+FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository. See the README for how to send bug reports and feature requests. A Discord community is planned for later. `CODE_OF_CONDUCT.md` and `SECURITY.md` are in place.
