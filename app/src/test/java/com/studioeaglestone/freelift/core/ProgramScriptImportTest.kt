@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class LiftosaurProgramImportTest {
+class ProgramScriptImportTest {
 
     private val script = """
         # Week 1
@@ -22,8 +22,8 @@ class LiftosaurProgramImportTest {
     """.trimIndent()
 
     @Test
-    fun `parses liftosaur script and makes a valid template`() {
-        val days = LiftosaurProgramImport.parse(script)
+    fun `parses program script and makes a valid template`() {
+        val days = ProgramScriptImport.parse(script)
         assertNotNull(days)
         assertEquals(2, days!!.size)
         assertEquals("Workout A", days[0].title)
@@ -35,9 +35,9 @@ class LiftosaurProgramImportTest {
         assertEquals(67.5, squat.weightValue!!, 0.0)
         assertEquals(2.5, squat.incrementValue!!, 0.0)
         assertEquals("squat", Exercises.findByName(squat.name)?.id)
-        assertEquals(2, LiftosaurProgramImport.parse("$script\n⁰")?.size)
+        assertEquals(2, ProgramScriptImport.parse("$script\n⁰")?.size)
 
-        val template = LiftosaurProgramImport.toFreeLiftTemplate(days, "Liftosaur 프로그램", "설명")
+        val template = ProgramScriptImport.toFreeLiftTemplate(days, "스크립트 프로그램", "설명")
         val parsed = ProgramTemplateParser.parse("custom-test", template, "kr")
         assertTrue(parsed.errors.toString(), parsed.isValid)
         assertEquals(2, parsed.program!!.days.size)
@@ -48,10 +48,10 @@ class LiftosaurProgramImportTest {
     }
 
     @Test
-    fun `rejects non liftosaur text`() {
-        assertNull(LiftosaurProgramImport.parse("hello world"))
+    fun `rejects non script text`() {
+        assertNull(ProgramScriptImport.parse("hello world"))
         assertNull(
-            LiftosaurProgramImport.parse(
+            ProgramScriptImport.parse(
                 "name: 내 프로그램\n## Workout A\nSquat / 5x5 / 20kg",
             ),
         )

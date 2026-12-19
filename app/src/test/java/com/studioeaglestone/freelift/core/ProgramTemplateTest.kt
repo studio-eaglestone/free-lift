@@ -21,7 +21,7 @@ class ProgramTemplateTest {
         val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
         assertTrue(files.size >= 3)
         val ids = files.map { it.name.removeSuffix(".txt") }
-        assertTrue(ids.containsAll(listOf("stronglifts-5x5", "starting-strength", "stronglifts-5x5-plus")))
+        assertTrue(ids.containsAll(listOf("base-5x5", "beginner-linear-5x5", "base-5x5-plus")))
 
         for (file in files) {
             for (locale in listOf("kr", "en")) {
@@ -38,9 +38,9 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `stronglifts template matches the original program`() {
+    fun `base template matches the original program`() {
         val program = TestTemplates.load()
-        assertEquals("StrongLifts 5×5", program.name)
+        assertEquals("기본 5×5", program.name)
         assertEquals(listOf("운동 A", "운동 B"), program.days.map { it.title })
         assertEquals(listOf("squat", "bench", "row"), program.days[0].exercises.map { it.id })
         assertEquals(listOf("squat", "ohp", "deadlift"), program.days[1].exercises.map { it.id })
@@ -213,13 +213,13 @@ class ProgramTemplateTest {
         assertEquals(ExerciseType.TIME, plank.type)
         assertEquals(30, plank.reps)
 
-        val phul = ProgramTemplateParser.parse(
-            "phul-upper-lower",
-            File(templateDir(), "phul-upper-lower.txt").readText(Charsets.UTF_8),
+        val upperLower = ProgramTemplateParser.parse(
+            "upper-lower-4-day",
+            File(templateDir(), "upper-lower-4-day.txt").readText(Charsets.UTF_8),
             "en",
         ).program!!
-        assertEquals(4, phul.days.size)
-        assertEquals(setOf(1, 2, 4, 5), phul.schedule?.normalizedWeekdays)
+        assertEquals(4, upperLower.days.size)
+        assertEquals(setOf(1, 2, 4, 5), upperLower.schedule?.normalizedWeekdays)
         assertEquals(3, TestTemplates.load().schedule?.normalizedWeekdays?.size)
     }
 

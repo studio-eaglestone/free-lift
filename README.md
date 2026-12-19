@@ -2,7 +2,7 @@
 
 # FreeLift
 
-**A free, ad-free strength training logger for StrongLifts-style programs.**
+**A free, ad-free strength training logger for 5×5 strength programs.**
 
 No subscription. No ads. No locked features. Just lift.
 
@@ -32,11 +32,11 @@ APKs will be published on [GitHub Releases](https://github.com/studio-eaglestone
 
 ## Features
 
-- **9 built-in programs**: Stronglifts 5×5, 5×5 Plus, 5×5 Ultra, 5×5 Ultra Max, SL5×5 Intermediate, 5×5 Lite, 5×5 Mini, Madcow 5×5, Quarantine
+- **5 built-in programs**: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, Push Pull Legs 3-Day
 - **Set logging**: mark sets done with a round button; automatic weight increases and failure handling
 - **Rest timer**: rest time adapts to easy, normal, and hard sets
 - **Calculators**: warmup calculator, plate calculator, kg/lb switch
-- **Custom programs**: write and save your own program as text, like the Liftosaur planner
+- **Custom programs**: write and save your own program as text, or convert a text program script
 - **Cloud sync**: sign in with Google and sync to a hidden Google Drive app folder
 - **Import your history**: read and write Health Connect, import CSV from other apps
 - **Backup**: local storage and JSON export
@@ -90,7 +90,7 @@ Planned for later:
 
 | Stage | Scope |
 | --- | --- |
-| **P0 (MVP)** | StrongLifts 5×5, set logging, auto increase and failure handling, rest timer, warmup and plate calculators, kg/lb, local storage, JSON export, APK on GitHub Releases |
+| **P0 (MVP)** | Base 5×5, set logging, auto increase and failure handling, rest timer, warmup and plate calculators, kg/lb, local storage, JSON export, APK on GitHub Releases |
 | **P1** | Google sign-in and Drive sync, the other 8 programs, workout day and rest settings screen, history and stat graphs, language switch in Settings |
 | **P2** | Text program planner, Health Connect, CSV import, program simulator, widget, language pack downloads |
 
@@ -113,7 +113,7 @@ FreeLift is completely free. If it helps you, buy us a coffee.
 
 ## Trademark notice
 
-StrongLifts™ is a trademark of Stronglifts Ltd. FreeLift is not affiliated with Stronglifts Ltd. We do not use the StrongLifts name, icon, or logo for the app.
+FreeLift is an independent app. It is not affiliated with or endorsed by any other strength-training app or program. Third-party names and trademarks belong to their respective owners.
 
 ## License
 

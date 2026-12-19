@@ -1,5 +1,5 @@
-// Starting Strength
-name: Starting Strength
+// Beginner Linear 5×5
+name: 초보 선형 5×5 | Beginner Linear 5×5
 description: 주 3회, 운동 A와 B를 번갈아 진행합니다. 하루 이상 휴식하세요. | Three workouts a week, alternating A and B with at least one rest day.
 schedule: mon,wed,fri
 

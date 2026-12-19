@@ -10,7 +10,7 @@ object WarmupCalculator {
     private val DEADLIFT_RATIOS = listOf(0.7 to 2)
     private const val EPSILON = 1e-9
 
-    /** Default warm-ups follow Liftosaur: bar x5, then 50% x3 and 75% x1 (deadlift 70% x2). */
+    /** Default warm-ups: bar x5, then 50% x3 and 75% x1 (deadlift 70% x2). */
     fun calculate(
         workingWeightKg: Double,
         unit: WeightUnit,

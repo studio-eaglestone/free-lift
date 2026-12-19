@@ -12,7 +12,7 @@ sealed interface WorkoutImportResult {
     data object Invalid : WorkoutImportResult
 }
 
-/** Detects and converts workout history exported by other apps (StrongLifts, 5x5 Workout Logger, Liftosaur). */
+/** Detects and converts workout history exported by other apps (CSV and JSON logs). */
 object WorkoutImport {
 
     fun classify(text: String): WorkoutImportResult {
@@ -25,21 +25,21 @@ object WorkoutImport {
         if (header.isEmpty()) return WorkoutImportResult.Invalid
 
         if ("date (yyyy/mm/dd)" in header && "workout name" in header) {
-            val sessions = parseStrongLifts(rows)
+            val sessions = parseWorkoutLogCsv(rows)
             return if (sessions.isEmpty()) WorkoutImportResult.Invalid
-            else WorkoutImportResult.Sessions("StrongLifts", sessions)
+            else WorkoutImportResult.Sessions("Workout CSV", sessions)
         }
         if ("workout datetime" in header && "exercise" in header &&
             ("completed reps" in header || "completed weight value" in header)
         ) {
-            val sessions = parseLiftosaurCsv(rows)
+            val sessions = parseScriptCsv(rows)
             return if (sessions.isEmpty()) WorkoutImportResult.Invalid
-            else WorkoutImportResult.Sessions("Liftosaur", sessions)
+            else WorkoutImportResult.Sessions("Script CSV", sessions)
         }
         if ("date" in header && "workout_type" in header && "exercise" in header && "weight_kg" in header) {
-            val sessions = parseFiveByFiveCsv(rows)
+            val sessions = parseLoggerCsv(rows)
             return if (sessions.isEmpty()) WorkoutImportResult.Invalid
-            else WorkoutImportResult.Sessions("5x5 Workout Logger", sessions)
+            else WorkoutImportResult.Sessions("5x5 CSV", sessions)
         }
         return WorkoutImportResult.Invalid
     }
@@ -48,17 +48,17 @@ object WorkoutImport {
         val root = runCatching { JSONObject(text) }.getOrNull() ?: return WorkoutImportResult.Invalid
         val history = root.optJSONArray("history")
         val firstHistory = history?.optJSONObject(0)
-        val liftosaurMarker = (root.has("programs") && root.has("currentProgramId")) ||
+        val scriptMarker = (root.has("programs") && root.has("currentProgramId")) ||
             firstHistory?.optString("vtype") == "history_record"
-        if (liftosaurMarker) {
-            val sessions = parseLiftosaurJson(root)
+        if (scriptMarker) {
+            val sessions = parseScriptJson(root)
             return if (sessions.isEmpty()) WorkoutImportResult.Invalid
-            else WorkoutImportResult.Sessions("Liftosaur", sessions)
+            else WorkoutImportResult.Sessions("Script JSON", sessions)
         }
         if (root.has("sessions") && root.optJSONArray("sessions") != null && !root.has("history")) {
-            val sessions = parseFiveByFiveJson(root)
+            val sessions = parseLoggerJson(root)
             return if (sessions.isEmpty()) WorkoutImportResult.Invalid
-            else WorkoutImportResult.Sessions("5x5 Workout Logger", sessions)
+            else WorkoutImportResult.Sessions("5x5 JSON", sessions)
         }
         val freeLiftKeys = listOf(
             "history", "progress", "nextDayIndex", "onboardingDone", "activeWorkout",
@@ -68,7 +68,7 @@ object WorkoutImport {
         return WorkoutImportResult.Invalid
     }
 
-    private fun parseStrongLifts(rows: List<List<String>>): List<WorkoutSession> {
+    private fun parseWorkoutLogCsv(rows: List<List<String>>): List<WorkoutSession> {
         if (rows.size < 2) return emptyList()
         val header = rows.first().map { it.trim().removePrefix("\uFEFF").lowercase() }
         fun col(name: String): Int = header.indexOf(name)
@@ -136,7 +136,7 @@ object WorkoutImport {
         }
     }
 
-    private fun parseFiveByFiveCsv(rows: List<List<String>>): List<WorkoutSession> {
+    private fun parseLoggerCsv(rows: List<List<String>>): List<WorkoutSession> {
         if (rows.size < 2) return emptyList()
         val header = rows.first().map { it.trim().removePrefix("\uFEFF").lowercase() }
         fun col(name: String): Int = header.indexOf(name)
@@ -178,11 +178,11 @@ object WorkoutImport {
                 sessionEntry(rawName, weightKg, completed, targetSets, targetReps, failed)
             }
             if (entries.isEmpty()) return@mapNotNull null
-            fiveByFiveSession(started, dayIndex, entries)
+            simpleDaySession(started, dayIndex, entries)
         }
     }
 
-    private fun parseFiveByFiveJson(root: JSONObject): List<WorkoutSession> {
+    private fun parseLoggerJson(root: JSONObject): List<WorkoutSession> {
         val sessions = root.optJSONArray("sessions") ?: return emptyList()
         return (0 until sessions.length()).mapNotNull { index ->
             val obj = sessions.optJSONObject(index) ?: return@mapNotNull null
@@ -206,11 +206,11 @@ object WorkoutImport {
                 sessionEntry(rawName, weightKg, completed, targetSets, targetReps, failed)
             }
             if (entries.isEmpty()) return@mapNotNull null
-            fiveByFiveSession(started, dayIndex, entries)
+            simpleDaySession(started, dayIndex, entries)
         }
     }
 
-    private fun parseLiftosaurCsv(rows: List<List<String>>): List<WorkoutSession> {
+    private fun parseScriptCsv(rows: List<List<String>>): List<WorkoutSession> {
         if (rows.size < 2) return emptyList()
         val header = rows.first().map { it.trim().removePrefix("\uFEFF").lowercase() }
         fun col(name: String): Int = header.indexOf(name)
@@ -242,7 +242,7 @@ object WorkoutImport {
             val started = parseIsoMillis(rawStart) ?: parseDateTime(rawStart.take(10), "") ?: return@mapNotNull null
             val dayName = first.getOrNull(dayIdx)?.trim().orEmpty()
             val dayIndex = if (dayName.lowercase().endsWith("b")) 1 else 0
-            val exerciseOrder = LinkedHashMap<String, MutableList<LiftosaurSet>>()
+            val exerciseOrder = LinkedHashMap<String, MutableList<ScriptSet>>()
             var finished = started
             for (row in group) {
                 if (warmupIdx >= 0) {
@@ -260,7 +260,7 @@ object WorkoutImport {
                 val weightKg = weightToKg(doneWeight ?: reqWeight ?: 0.0, unit)
                 val doneAt = parseIsoMillis(row.getOrNull(doneTimeIdx)?.trim().orEmpty())
                 if (doneAt != null && doneAt > finished) finished = doneAt
-                exerciseOrder.getOrPut(rawName) { mutableListOf() } += LiftosaurSet(reqReps, doneReps, weightKg)
+                exerciseOrder.getOrPut(rawName) { mutableListOf() } += ScriptSet(reqReps, doneReps, weightKg)
             }
             val entries = exerciseOrder.mapNotNull { (rawName, sets) ->
                 if (sets.isEmpty()) return@mapNotNull null
@@ -284,7 +284,7 @@ object WorkoutImport {
         }
     }
 
-    private fun parseLiftosaurJson(root: JSONObject): List<WorkoutSession> {
+    private fun parseScriptJson(root: JSONObject): List<WorkoutSession> {
         val history = root.optJSONArray("history") ?: return emptyList()
         return (0 until history.length()).mapNotNull { index ->
             val record = history.optJSONObject(index) ?: return@mapNotNull null
@@ -363,7 +363,7 @@ object WorkoutImport {
         return null
     }
 
-    private fun fiveByFiveSession(
+    private fun simpleDaySession(
         startedAt: Long,
         dayIndex: Int,
         entries: List<SessionEntry>,
@@ -457,7 +457,7 @@ object WorkoutImport {
         return null
     }
 
-    private data class LiftosaurSet(val reqReps: Int, val doneReps: Int, val weightKg: Double)
+    private data class ScriptSet(val reqReps: Int, val doneReps: Int, val weightKg: Double)
 
     private fun parseCsv(text: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()

@@ -1,5 +1,5 @@
-// StrongLifts 5×5 Plus
-name: StrongLifts 5×5 Plus
+// Base 5×5 Plus
+name: 기본 5×5 Plus | Base 5×5 Plus
 description: 주 3회, 운동 A·B·C를 돌아가며 진행합니다. | Three workouts a week, rotating workout A, B and C.
 schedule: mon,wed,fri
 

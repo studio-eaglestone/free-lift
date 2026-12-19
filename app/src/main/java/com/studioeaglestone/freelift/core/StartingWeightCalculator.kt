@@ -3,7 +3,7 @@ package com.studioeaglestone.freelift.core
 import kotlin.math.floor
 
 /**
- * Conservative starting-weight heuristic based on profile data and StrongLifts
+ * Conservative starting-weight heuristic based on profile data and common
  * beginner ranges. It is a suggestion, not a medical or exact strength estimate.
  */
 object StartingWeightCalculator {

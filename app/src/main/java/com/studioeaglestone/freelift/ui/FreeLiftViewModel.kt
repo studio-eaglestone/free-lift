@@ -16,7 +16,7 @@ import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
-import com.studioeaglestone.freelift.core.LiftosaurProgramImport
+import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
@@ -94,7 +94,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun activeProgram(locale: String = activeLocale): WorkoutProgram {
         return program(data.activeProgramId, locale)
             ?: program(DEFAULT_PROGRAM_ID, locale)
-            ?: WorkoutProgram(id = DEFAULT_PROGRAM_ID, name = "StrongLifts 5×5", description = "", days = emptyList())
+            ?: WorkoutProgram(id = DEFAULT_PROGRAM_ID, name = "Base 5×5", description = "", days = emptyList())
     }
 
     fun baseProgram(id: String, locale: String): WorkoutProgram =
@@ -136,12 +136,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     ): ProgramSaveResult {
         val id = existingId?.takeIf { data.customPrograms.containsKey(it) } ?: "custom-${now()}"
         val title = programName.trim()
-        val scriptDays = LiftosaurProgramImport.parse(text)
+        val scriptDays = ProgramScriptImport.parse(text)
         val sourceText = if (scriptDays != null) {
             if (title.isEmpty()) {
                 return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.name_required")))
             }
-            LiftosaurProgramImport.toFreeLiftTemplate(scriptDays, title, "")
+            ProgramScriptImport.toFreeLiftTemplate(scriptDays, title, "")
         } else if (title.isNotEmpty()) {
             overrideTemplateName(text, title)
         } else {
@@ -158,7 +158,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             } else {
                 0
             }
-            updated = withLiftosaurWeights(updated, program, scriptDays, referenceDay)
+            updated = withScriptWeights(updated, program, scriptDays, referenceDay)
         }
         update(updated)
         return ProgramSaveResult(id = id, errors = emptyList())
@@ -210,10 +210,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         return lines.joinToString("\n")
     }
 
-    private fun withLiftosaurWeights(
+    private fun withScriptWeights(
         source: AppData,
         program: WorkoutProgram,
-        scriptDays: List<com.studioeaglestone.freelift.core.LiftosaurProgramDay>,
+        scriptDays: List<com.studioeaglestone.freelift.core.ProgramScriptDay>,
         referenceDayIndex: Int,
     ): AppData {
         val preferredDay = referenceDayIndex.coerceAtLeast(0)

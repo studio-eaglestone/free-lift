@@ -23,7 +23,7 @@
       "deadlift": "데드리프트"
     },
     "program": {
-      "stronglifts_5x5": "StrongLifts 5×5",
+      "base_5x5": "기본 5×5",
       "description": "주 3회, 운동 A와 B를 번갈아 진행합니다.",
       "day_a": "운동 A",
       "day_b": "운동 B"
@@ -303,7 +303,7 @@
       "complete": "12주 블록을 마쳤어요."
     },
     "onboarding": {
-      "welcome_value": "무료로, 광고 없이,\nStrongLifts 5×5 기록.",
+      "welcome_value": "무료로, 광고 없이,\n5×5 근력 운동 기록.",
       "preview_title": "오늘의 {day}",
       "feature_logging": "운동 기록과 자동 증량",
       "feature_calculators": "휴식 타이머, 워밍업·플레이트 계산",

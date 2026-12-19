@@ -1,6 +1,6 @@
 package com.studioeaglestone.freelift.core
 
-const val DEFAULT_PROGRAM_ID = "stronglifts-5x5"
+const val DEFAULT_PROGRAM_ID = "base-5x5"
 
 /** How an exercise is measured: weight × reps, bodyweight reps, or hold time in seconds. */
 enum class ExerciseType(val code: String) {
@@ -92,7 +92,7 @@ data class WorkoutProgram(
         days.flatMap { it.exercises }.distinctBy { it.id }
 }
 
-/** Legacy A/B day marker kept for StrongLifts cycle data and old backups. */
+/** Legacy A/B day marker kept for cycle data and old backups. */
 enum class ProgramDay(val code: String) {
     A("A"),
     B("B");

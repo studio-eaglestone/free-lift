@@ -8,7 +8,7 @@ import org.junit.Test
 class WorkoutImportTest {
 
     @Test
-    fun `parses stronglifts csv into sessions and entries`() {
+    fun `parses workout csv into sessions and entries`() {
         val csv = """
             Date (yyyy/mm/dd),Workout,Workout Name,Program Name,Body Weight (KG),Exercise,SetsxReps,SetsxTime,Top Set Reps x KG,e1RM  (KG),Reps,Volume (KG),Workout Volume (KG),Duration (hours),Start Time (h:mm),End Time (h:mm),Notes,Set 1 (Reps), Set 1 (KG),Set 2 (Reps), Set 2 (KG),Set 3 (Reps), Set 3 (KG),Set 4 (Reps), Set 4 (KG),Set 5 (Reps), Set 5 (KG)
             "2023/09/29","1","Workout A","","85","Squat","5×5","","5x40","49.3","25","1000","2687.5","0.29","12:14 PM","12:31 PM","","5","40","5","40","5","40","5","40","5","40"
@@ -42,7 +42,7 @@ class WorkoutImportTest {
     }
 
     @Test
-    fun `parses fivebyfive csv and json`() {
+    fun `parses 5x5 csv and json`() {
         val csv = """
             date,workout_type,exercise,weight_kg,sets,reps,performed_sets_reps,state,notes
             2026-12-02,A,Squat,45.0,5,5,5;5;5;5;5,COMPLETED,
@@ -59,7 +59,7 @@ class WorkoutImportTest {
 
         val json = """
             {
-              "source": "5x5 Workout Logger",
+              "source": "5x5 Workout Log",
               "sessions": [
                 {
                   "date": "2026-12-04",
@@ -78,15 +78,15 @@ class WorkoutImportTest {
     }
 
     @Test
-    fun `parses liftosaur csv and json`() {
+    fun `parses script csv and json`() {
         val csv = """
             Workout DateTime,Program,Day Name,Exercise,Is Warmup Set?,Required Reps,Completed Reps,Is AMRAP?,Required RPE,Completed RPE,Log RPE?,Required Weight Value,Required Weight Unit,Completed Weight Value,Completed Weight Unit,Ask Weight?,Completed Reps Time
-            2026-12-18T10:38:44.120Z,Starting Strength Phase 2,Workout A,Squat,1,5,5,0,,,0,20,kg,20,kg,0,2026-12-18T10:40:16.518Z
-            2026-12-18T10:38:44.120Z,Starting Strength Phase 2,Workout A,Squat,0,5,5,0,,,0,65,kg,65,kg,0,2026-12-18T10:48:12.387Z
-            2026-12-18T10:38:44.120Z,Starting Strength Phase 2,Workout A,Squat,0,5,3,0,,,0,65,kg,65,kg,0,2026-12-18T10:48:13.143Z
+            2026-12-18T10:38:44.120Z,Beginner Linear Phase 2,Workout A,Squat,1,5,5,0,,,0,20,kg,20,kg,0,2026-12-18T10:40:16.518Z
+            2026-12-18T10:38:44.120Z,Beginner Linear Phase 2,Workout A,Squat,0,5,5,0,,,0,65,kg,65,kg,0,2026-12-18T10:48:12.387Z
+            2026-12-18T10:38:44.120Z,Beginner Linear Phase 2,Workout A,Squat,0,5,3,0,,,0,65,kg,65,kg,0,2026-12-18T10:48:13.143Z
         """.trimIndent()
         val csvResult = WorkoutImport.classify(csv) as WorkoutImportResult.Sessions
-        assertEquals("Liftosaur", csvResult.source)
+        assertEquals("Script CSV", csvResult.source)
         assertEquals(1, csvResult.sessions.size)
         val squat = csvResult.sessions[0].entries.single()
         assertEquals("squat", squat.exerciseId)
@@ -118,7 +118,7 @@ class WorkoutImportTest {
             }
         """.trimIndent()
         val jsonResult = WorkoutImport.classify(json) as WorkoutImportResult.Sessions
-        assertEquals("Liftosaur", jsonResult.source)
+        assertEquals("Script JSON", jsonResult.source)
         assertEquals(1, jsonResult.sessions.size)
         assertEquals(1, jsonResult.sessions[0].dayIndex)
         val deadlift = jsonResult.sessions[0].entries.single()

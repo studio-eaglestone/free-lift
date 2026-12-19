@@ -1,6 +1,6 @@
 package com.studioeaglestone.freelift.core
 
-data class LiftosaurProgramExercise(
+data class ProgramScriptExercise(
     val name: String,
     val sets: Int,
     val reps: Int,
@@ -10,33 +10,33 @@ data class LiftosaurProgramExercise(
     val incrementUnit: String,
 )
 
-data class LiftosaurProgramDay(
+data class ProgramScriptDay(
     val title: String,
-    val exercises: List<LiftosaurProgramExercise>,
+    val exercises: List<ProgramScriptExercise>,
 )
 
 /**
- * Converts a Liftosaur planner script (copied from the Liftosaur app) into a FreeLift program template.
+ * Converts a text program script into a FreeLift program template.
  * Example line: "Squat / 5x5 / 67.5kg / warmup: 1x5 20kg / progress: lp(2.5kg, ...)"
  */
-object LiftosaurProgramImport {
+object ProgramScriptImport {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)(?:\\s*[-–~]\\s*\\d+)?$")
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT_LP = Regex("lp\\s*\\(\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)", RegexOption.IGNORE_CASE)
     private val INCREMENT_CUSTOM = Regex("increment\\s*:\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String): List<LiftosaurProgramDay>? {
+    fun parse(text: String): List<ProgramScriptDay>? {
         val trimmed = text.trim().removePrefix("\uFEFF").trim()
         if (trimmed.isEmpty()) return null
-        val days = mutableListOf<LiftosaurProgramDay>()
+        val days = mutableListOf<ProgramScriptDay>()
         var currentTitle: String? = null
-        var currentExercises = mutableListOf<LiftosaurProgramExercise>()
+        var currentExercises = mutableListOf<ProgramScriptExercise>()
         var sawDayHeading = false
 
         fun flush() {
             val title = currentTitle
             if (title != null && currentExercises.isNotEmpty()) {
-                days += LiftosaurProgramDay(title, currentExercises.toList())
+                days += ProgramScriptDay(title, currentExercises.toList())
             }
             currentExercises = mutableListOf()
         }
@@ -66,7 +66,7 @@ object LiftosaurProgramImport {
     }
 
     fun toFreeLiftTemplate(
-        days: List<LiftosaurProgramDay>,
+        days: List<ProgramScriptDay>,
         name: String,
         description: String,
     ): String {
@@ -97,7 +97,7 @@ object LiftosaurProgramImport {
         return builder.toString().trim()
     }
 
-    private fun parseExercise(line: String): LiftosaurProgramExercise? {
+    private fun parseExercise(line: String): ProgramScriptExercise? {
         val parts = line.split('/').map { it.trim() }
         if (parts.size < 2) return null
         val name = parts[0]
@@ -117,7 +117,7 @@ object LiftosaurProgramImport {
         val incrementValue = incrementMatch?.groupValues?.get(1)
             ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it > 0.0 }
         val incrementUnit = incrementMatch?.groupValues?.get(2)?.ifBlank { "kg" }?.lowercase() ?: "kg"
-        return LiftosaurProgramExercise(
+        return ProgramScriptExercise(
             name = name,
             sets = sets,
             reps = reps,

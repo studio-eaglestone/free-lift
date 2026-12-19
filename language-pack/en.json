@@ -23,7 +23,7 @@
       "deadlift": "Deadlift"
     },
     "program": {
-      "stronglifts_5x5": "StrongLifts 5×5",
+      "base_5x5": "Base 5×5",
       "description": "Three workouts a week, alternating workout A and B.",
       "day_a": "Workout A",
       "day_b": "Workout B"
@@ -303,7 +303,7 @@
       "complete": "You finished the 12-week block."
     },
     "onboarding": {
-      "welcome_value": "Free, ad-free\nStrongLifts 5×5 logging.",
+      "welcome_value": "Free, ad-free\n5×5 strength logging.",
       "preview_title": "Today's {day}",
       "feature_logging": "Workout logging and automatic weight increases",
       "feature_calculators": "Rest timer, warmup and plate calculators",

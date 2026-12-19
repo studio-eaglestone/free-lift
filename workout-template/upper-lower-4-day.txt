@@ -1,5 +1,5 @@
-// PHUL - Power Hypertrophy Upper Lower - 4 day split
-name: PHUL 상·하체 4분할 | PHUL Upper Lower 4-Day
+// Upper Lower 4-Day split
+name: 상·하체 4분할 | Upper Lower 4-Day
 description: 주 4회, 파워 상체·파워 하체·비대 상체·비대 하체로 나누어 진행합니다. | Four workouts a week: upper power, lower power, upper hypertrophy and lower hypertrophy.
 schedule: mon,tue,thu,fri
 
