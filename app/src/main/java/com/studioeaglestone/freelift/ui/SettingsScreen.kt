@@ -69,12 +69,18 @@ fun SettingsScreen(
     languageRepository: LanguageRepository,
     strings: AppStrings,
     currentLocale: String,
+    followSystem: Boolean,
+    systemLocale: String,
     onSelectLocale: (String) -> Unit,
+    onFollowSystem: () -> Unit,
     viewModel: FreeLiftViewModel,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val packs = remember { languageRepository.packs }
+    val languages = remember(packs) { packs.values.sortedBy { it.name.lowercase() } }
+    val currentLanguageName = languages.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
+    var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
     val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
     val weightExercises = activeProgram?.allExercises().orEmpty()
         .filter { it.type == ExerciseType.WEIGHT_REPS }
@@ -137,12 +143,15 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionHeader(title = strings["settings.language"], description = strings["settings.language_description"])
-        packs.values.sortedBy { it.locale }.forEach { pack ->
-            SelectableRow(
-                label = pack.name,
-                selected = pack.locale == currentLocale,
-                onClick = { onSelectLocale(pack.locale) },
+        OutlinedButton(
+            onClick = { showLanguagePicker = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = currentLanguageName,
+                modifier = Modifier.weight(1f),
             )
+            Text(strings["settings.language_change"])
         }
 
         HorizontalDivider()
@@ -430,6 +439,19 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (showLanguagePicker) {
+        LanguagePickerDialog(
+            strings = strings,
+            languages = languages,
+            currentLocale = currentLocale,
+            followSystem = followSystem,
+            systemLocale = systemLocale,
+            onSelectLocale = onSelectLocale,
+            onFollowSystem = onFollowSystem,
+            onDismiss = { showLanguagePicker = false },
+        )
     }
 
     if (resetStep == 1) {

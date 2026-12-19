@@ -6,6 +6,7 @@ data class LanguagePack(
     val locale: String,
     val name: String,
     val strings: Map<String, String>,
+    val englishName: String = name,
 )
 
 fun parseLanguagePack(json: String): LanguagePack {
@@ -24,10 +25,12 @@ fun parseLanguagePack(json: String): LanguagePack {
 
     root.optJSONObject("strings")?.let { flatten(it, "") }
 
+    val name = root.optString("name")
     return LanguagePack(
         locale = root.optString("locale"),
-        name = root.optString("name"),
+        name = name,
         strings = strings,
+        englishName = root.optString("englishName").ifBlank { name },
     )
 }
 

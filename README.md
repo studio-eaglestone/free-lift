@@ -64,14 +64,14 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on y
 - **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
 - **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
 - **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
-- **Your language:** Korean and English.
+- **Your language:** Korean, English, and Vietnamese.
 - **No internet permission:** nothing leaves your phone.
 
 [Full feature list](docs/features.md)
 
 ## Languages
 
-Korean and English are supported. Language files are in [`language-pack/`](language-pack/).
+Korean, English, and Vietnamese are supported. The language picker can follow the system language or search all languages. Language files are in [`language-pack/`](language-pack/).
 
 ## Privacy
 

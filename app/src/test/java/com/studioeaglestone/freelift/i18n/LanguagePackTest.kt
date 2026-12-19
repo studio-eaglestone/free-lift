@@ -20,11 +20,15 @@ class LanguagePackTest {
     }
 
     @Test
-    fun `korean and english packs have the same keys`() {
+    fun `all language packs have the same keys`() {
         val packs = loadPacks()
         assertTrue(packs.containsKey("ko"))
         assertTrue(packs.containsKey("en"))
-        assertEquals(packs.getValue("ko").strings.keys, packs.getValue("en").strings.keys)
+        assertTrue(packs.containsKey("vi"))
+        val expected = packs.getValue("ko").strings.keys
+        for ((locale, pack) in packs) {
+            assertEquals("$locale keys differ", expected, pack.strings.keys)
+        }
     }
 
     @Test
@@ -38,13 +42,15 @@ class LanguagePackTest {
     }
 
     @Test
-    fun `english pack contains no korean text`() {
+    fun `non korean packs contain no korean text`() {
         val packs = loadPacks()
         val hangul = Regex("[\\uAC00-\\uD7A3]")
-        val offenders = packs.getValue("en").strings
-            .filterValues { hangul.containsMatchIn(it) }
-            .keys
-        assertTrue("English pack has Korean text: $offenders", offenders.isEmpty())
+        for (locale in listOf("en", "vi")) {
+            val offenders = packs.getValue(locale).strings
+                .filterValues { hangul.containsMatchIn(it) }
+                .keys
+            assertTrue("$locale pack has Korean text: $offenders", offenders.isEmpty())
+        }
     }
 
     @Test

@@ -28,9 +28,9 @@ data class ProgramSummary(
  *
  * Format:
  *   name: Program name
- *   description: Korean description | English description
+ *   description: Korean description | English description | Vietnamese description
  *   # Week 1
- *   ## Day title (Korean | English)
+ *   ## Day title (Korean | English | Vietnamese)
  *   Exercise name / 5x5 / 20kg / +2.5kg / 180s
  */
 object ProgramTemplateParser {
@@ -262,7 +262,9 @@ object ProgramTemplateParser {
             }
         }
 
-        val stableName = if (rawName.contains('|')) rawName.split('|', limit = 2)[1].trim() else rawName
+        val stableName = rawName.split('|').let { parts ->
+            parts.getOrNull(1)?.trim().takeUnless { it.isNullOrEmpty() } ?: parts.first().trim()
+        }
         val builtIn = Exercises.findByName(localizedName) ?: Exercises.findByName(rawName)
         return if (builtIn != null) {
             builtIn.copy(
@@ -345,9 +347,16 @@ object ProgramTemplateParser {
 
     private fun localized(raw: String, locale: String): String {
         if (!raw.contains('|')) return raw.trim()
-        val parts = raw.split('|', limit = 2)
-        val ko = parts[0].trim()
-        val en = parts[1].trim()
-        return if (locale == "ko") ko.ifEmpty { en } else en.ifEmpty { ko }
+        val parts = raw.split('|').map { it.trim() }
+        val order = when (locale) {
+            "ko" -> listOf(0, 1, 2)
+            "vi" -> listOf(2, 1, 0)
+            else -> listOf(1, 0, 2)
+        }
+        for (index in order) {
+            val value = parts.getOrNull(index)
+            if (!value.isNullOrEmpty()) return value
+        }
+        return parts.firstOrNull().orEmpty()
     }
 }

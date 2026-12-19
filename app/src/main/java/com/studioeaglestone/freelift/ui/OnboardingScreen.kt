@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -73,7 +75,10 @@ fun OnboardingScreen(
     strings: AppStrings,
     languages: List<LanguagePack>,
     currentLocale: String,
+    followSystem: Boolean,
+    systemLocale: String,
     onSelectLocale: (String) -> Unit,
+    onFollowSystem: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unit = viewModel.settings.unit
@@ -99,7 +104,10 @@ fun OnboardingScreen(
             previewProgram = viewModel.program(DEFAULT_PROGRAM_ID, strings.current.locale),
             languages = languages,
             currentLocale = currentLocale,
+            followSystem = followSystem,
+            systemLocale = systemLocale,
             onSelectLocale = onSelectLocale,
+            onFollowSystem = onFollowSystem,
             onStart = { step = STEP_EXPERIENCE },
             onSkip = viewModel::skipOnboarding,
             modifier = modifier,
@@ -430,11 +438,16 @@ private fun WelcomeStep(
     previewProgram: WorkoutProgram?,
     languages: List<LanguagePack>,
     currentLocale: String,
+    followSystem: Boolean,
+    systemLocale: String,
     onSelectLocale: (String) -> Unit,
+    onFollowSystem: () -> Unit,
     onStart: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
+    val currentLanguageName = languages.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -464,15 +477,23 @@ private fun WelcomeStep(
                     maxLines = 1,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                languages.forEach { pack ->
-                    FilterChip(
-                        selected = pack.locale == currentLocale,
-                        onClick = { onSelectLocale(pack.locale) },
-                        label = { Text(pack.name) },
-                    )
-                }
+            OutlinedButton(onClick = { showLanguagePicker = true }) {
+                Text(currentLanguageName)
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
             }
+        }
+
+        if (showLanguagePicker) {
+            LanguagePickerDialog(
+                strings = strings,
+                languages = languages,
+                currentLocale = currentLocale,
+                followSystem = followSystem,
+                systemLocale = systemLocale,
+                onSelectLocale = onSelectLocale,
+                onFollowSystem = onFollowSystem,
+                onDismiss = { showLanguagePicker = false },
+            )
         }
 
         Column(

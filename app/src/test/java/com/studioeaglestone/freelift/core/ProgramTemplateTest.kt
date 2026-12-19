@@ -17,14 +17,14 @@ class ProgramTemplateTest {
         ProgramTemplateParser.parse("test", text.trimIndent(), locale)
 
     @Test
-    fun `every built in template file parses in both languages`() {
+    fun `every built in template file parses in all languages`() {
         val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
         assertTrue(files.size >= 3)
         val ids = files.map { it.name.removeSuffix(".txt") }
         assertTrue(ids.containsAll(listOf("base-5x5", "beginner-linear-5x5", "base-5x5-plus")))
 
         for (file in files) {
-            for (locale in listOf("ko", "en")) {
+            for (locale in listOf("ko", "en", "vi")) {
                 val id = file.name.removeSuffix(".txt")
                 val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale)
                 assertTrue("$id ($locale): ${result.errors}", result.isValid)
@@ -38,16 +38,18 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `built in templates show english text without korean`() {
+    fun `built in templates show english and vietnamese text without korean`() {
         val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
         val hangul = Regex("[\\uAC00-\\uD7A3]")
-        for (file in files) {
-            val id = file.name.removeSuffix(".txt")
-            val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), "en").program!!
-            assertFalse("$id name has Korean", hangul.containsMatchIn(program.name))
-            assertFalse("$id description has Korean", hangul.containsMatchIn(program.description))
-            for (day in program.days) {
-                assertFalse("$id day has Korean", hangul.containsMatchIn(day.title))
+        for (locale in listOf("en", "vi")) {
+            for (file in files) {
+                val id = file.name.removeSuffix(".txt")
+                val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale).program!!
+                assertFalse("$id ($locale) name has Korean", hangul.containsMatchIn(program.name))
+                assertFalse("$id ($locale) description has Korean", hangul.containsMatchIn(program.description))
+                for (day in program.days) {
+                    assertFalse("$id ($locale) day has Korean", hangul.containsMatchIn(day.title))
+                }
             }
         }
     }
@@ -75,13 +77,14 @@ class ProgramTemplateTest {
     @Test
     fun `localized headers and descriptions pick the requested language`() {
         val text = """
-            name: 나만의 운동 | My Workout
-            description: 한국어 설명 | English description
-            ## 운동 A | Workout A
+            name: 나만의 운동 | My Workout | Chương trình của tôi
+            description: 한국어 설명 | English description | Mô tả tiếng Việt
+            ## 운동 A | Workout A | Buổi A
             Squat / 5x5 / 20kg
         """
         val ko = parse(text, "ko").program!!
         val en = parse(text, "en").program!!
+        val vi = parse(text, "vi").program!!
 
         assertEquals("나만의 운동", ko.name)
         assertEquals("한국어 설명", ko.description)
@@ -92,6 +95,14 @@ class ProgramTemplateTest {
         assertEquals("My Workout", en.name)
         assertEquals("English description", en.description)
         assertEquals("Workout A", en.days.first().title)
+
+        assertEquals("Chương trình của tôi", vi.name)
+        assertEquals("Mô tả tiếng Việt", vi.description)
+        assertEquals("Buổi A", vi.days.first().title)
+
+        val fallback = parse("name: 나만의 운동 | My Workout\n## 운동 A | Workout A\nSquat / 5x5 / 20kg", "vi").program!!
+        assertEquals("My Workout", fallback.name)
+        assertEquals("Workout A", fallback.days.first().title)
     }
 
     @Test
@@ -339,7 +350,7 @@ class ProgramTemplateTest {
             "template.error.rest",
             "template.error.schedule",
         )
-        for (locale in listOf("ko", "en")) {
+        for (locale in listOf("ko", "en", "vi")) {
             val file = File(System.getProperty("languagePackDir") ?: "language-pack", "$locale.json")
             val strings = parseLanguagePackStrings(file.readText(Charsets.UTF_8))
             for (key in keys) {

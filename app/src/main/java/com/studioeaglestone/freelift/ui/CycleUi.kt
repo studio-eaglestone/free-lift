@@ -396,15 +396,25 @@ fun cycleSummaryLine(data: AppData, strings: AppStrings, now: Long): String {
 }
 
 internal fun formatShortDate(millis: Long, localeCode: String): String {
-    val korean = localeCode == "ko"
-    val pattern = if (korean) "M월 d일" else "MMM d"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
+    val pattern = when (localeCode) {
+        "ko" -> "M월 d일"
+        "vi" -> "d/M"
+        else -> "MMM d"
+    }
+    return SimpleDateFormat(pattern, localeFor(localeCode)).format(Date(millis))
 }
 
 internal fun formatDateWithWeekday(millis: Long, localeCode: String): String {
-    val korean = localeCode == "ko"
-    val pattern = if (korean) "M월 d일 (E)" else "EEE, MMM d"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
+    val pattern = when (localeCode) {
+        "ko" -> "M월 d일 (E)"
+        "vi" -> "EEE, d/M"
+        else -> "EEE, MMM d"
+    }
+    return SimpleDateFormat(pattern, localeFor(localeCode)).format(Date(millis))
+}
+
+internal fun localeFor(localeCode: String): Locale = when (localeCode) {
+    "ko" -> Locale.KOREAN
+    "vi" -> Locale.forLanguageTag("vi")
+    else -> Locale.ENGLISH
 }

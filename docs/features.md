@@ -7,7 +7,7 @@ FreeLift is a local, offline strength training log for Android. Every feature is
 - 5 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
-- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), custom exercises, and bilingual names in `Korean | English` form.
+- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), custom exercises, and trilingual names in `Korean | English | Vietnamese` form.
 - You can copy and edit a built-in program. Switching programs is blocked while a workout has recorded sets.
 
 ## Workout logging
@@ -72,8 +72,9 @@ FreeLift is a local, offline strength training log for Android. Every feature is
 
 ## Languages
 
-- Korean and English language packs.
+- Korean, English, and Vietnamese language packs.
 - Change the language in Settings or on the welcome screen.
+- Searchable language picker with native language names and **Follow system language**.
 - All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). See [languages.md](languages.md).
 
 ## Not included

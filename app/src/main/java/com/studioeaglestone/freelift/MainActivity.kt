@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,8 +73,19 @@ private enum class AppTab(val labelKey: String, val icon: ImageVector) {
 private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val viewModel: FreeLiftViewModel = viewModel()
     var locale by rememberSaveable { mutableStateOf(languageRepository.initialLocale()) }
+    var followSystem by rememberSaveable { mutableStateOf(languageRepository.isFollowingSystem()) }
+    val configuration = LocalConfiguration.current
+    val systemLocale = remember(configuration) { languageRepository.systemLocale() }
+    val languages = remember { languageRepository.packs.values.sortedBy { it.name.lowercase() } }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     val strings = remember(locale) { languageRepository.stringsFor(locale) }
+
+    LaunchedEffect(followSystem, configuration) {
+        if (followSystem) {
+            val resolved = languageRepository.systemLocale()
+            if (resolved != locale) locale = resolved
+        }
+    }
 
     LaunchedEffect(locale) {
         viewModel.setLocale(locale)
@@ -86,13 +98,19 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
         OnboardingScreen(
             viewModel = viewModel,
             strings = strings,
-            languages = languageRepository.packs.values.sortedBy { it.locale },
+            languages = languages,
             currentLocale = locale,
+            followSystem = followSystem,
+            systemLocale = systemLocale,
             onSelectLocale = { code ->
-                if (code != locale) {
-                    locale = code
-                    languageRepository.saveLocale(code)
-                }
+                languageRepository.saveLocale(code)
+                followSystem = false
+                if (code != locale) locale = code
+            },
+            onFollowSystem = {
+                languageRepository.clearLocale()
+                followSystem = true
+                locale = languageRepository.systemLocale()
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -143,11 +161,17 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 languageRepository = languageRepository,
                 strings = strings,
                 currentLocale = locale,
+                followSystem = followSystem,
+                systemLocale = systemLocale,
                 onSelectLocale = { code ->
-                    if (code != locale) {
-                        locale = code
-                        languageRepository.saveLocale(code)
-                    }
+                    languageRepository.saveLocale(code)
+                    followSystem = false
+                    if (code != locale) locale = code
+                },
+                onFollowSystem = {
+                    languageRepository.clearLocale()
+                    followSystem = true
+                    locale = languageRepository.systemLocale()
                 },
                 viewModel = viewModel,
                 modifier = contentModifier,

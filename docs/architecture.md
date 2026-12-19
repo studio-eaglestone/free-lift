@@ -19,7 +19,7 @@ MainActivity
 | Package | Files | Role |
 | --- | --- | --- |
 | root | `MainActivity.kt` | Entry point, Compose root, top bar, bottom navigation, onboarding gate, summary dialog |
-| `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `CycleUi.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, Material 3 theme |
+| `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `LanguagePicker.kt`, `CycleUi.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, shared searchable language picker, Material 3 theme |
 | `core` | `Program.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, workout rules, import, stats, calculations, JSON codec |
 | `data` | `AppDataStore.kt`, `SettingsStore.kt`, `ProgramTemplateRepository.kt`, `ReminderScheduler.kt`, `WorkoutReminderReceiver.kt`, `ReminderBootReceiver.kt`, `RestNotifier.kt` | SQLite workout store, settings, bundled templates, alarms and notifications |
 | `i18n` | `LanguagePack.kt`, `LanguageRepository.kt` | Language pack parsing, locale selection, string fallback |
@@ -38,7 +38,7 @@ All data is local and private to the app. See [storage.md](storage.md) for the s
 
 - `freelift.db` SQLite database (`AppDataStore` with `SQLiteOpenHelper`): `sessions` and `session_entries` hold workout history, `custom_programs` holds user programs, and `meta` holds small app state as JSON (`AppDataCodec`). WAL, foreign keys, transactions, and incremental writes are used.
 - `settings_prefs` SharedPreferences: weight unit, default rest time, warm-up display, reminder settings, and rest timer state.
-- `language_prefs` SharedPreferences: selected locale. The legacy value `kr` is normalized to `ko`.
+- `language_prefs` SharedPreferences: selected locale. When `locale` is absent, the app follows the system language. The legacy value `kr` is normalized to `ko`.
 - Assets: `language-pack/*.json` and `workout-template/*.txt` are linked into APK assets by `app/build.gradle.kts`.
 
 Older versions stored `AppData` as JSON in `workout_data` SharedPreferences. `AppDataStore` moves that data into `freelift.db` once on load and removes the old value.

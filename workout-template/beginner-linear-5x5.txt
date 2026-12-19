@@ -1,15 +1,15 @@
 // Beginner Linear 5×5
-name: 초보 선형 5×5 | Beginner Linear 5×5
-description: 주 3회, 운동 A와 B를 번갈아 진행합니다. 하루 이상 휴식하세요. | Three workouts a week, alternating A and B with at least one rest day.
+name: 초보 선형 5×5 | Beginner Linear 5×5 | 5×5 tuyến tính cho người mới
+description: 주 3회, 운동 A와 B를 번갈아 진행합니다. 하루 이상 휴식하세요. | Three workouts a week, alternating A and B with at least one rest day. | 3 buổi mỗi tuần, xen kẽ A và B với ít nhất một ngày nghỉ.
 schedule: mon,wed,fri
 
 # Week 1
-## 운동 A | Workout A
+## 운동 A | Workout A | Buổi A
 Squat / 3x5 / 20kg
 Bench Press / 3x5 / 20kg
 Deadlift / 1x5 / 40kg
 
-## 운동 B | Workout B
+## 운동 B | Workout B | Buổi B
 Squat / 3x5 / 20kg
 Overhead Press / 3x5 / 20kg
-파워 클린 | Power Clean / 5x3 / 20kg
+파워 클린 | Power Clean | Bốc tạ / 5x3 / 20kg

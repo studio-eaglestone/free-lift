@@ -1912,9 +1912,12 @@ private fun rangeLabelKey(range: ChartRange): String = when (range) {
 }
 
 private fun monthLabel(year: Int, month: Int, localeCode: String): String {
-    val korean = localeCode == "ko"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    val pattern = if (korean) "yyyy년 M월" else "MMMM yyyy"
+    val pattern = when (localeCode) {
+        "ko" -> "yyyy년 M월"
+        "vi" -> "'Tháng' M, yyyy"
+        else -> "MMMM yyyy"
+    }
+    val locale = localeFor(localeCode)
     val calendar = Calendar.getInstance().apply {
         set(year, month, 1)
         set(Calendar.HOUR_OF_DAY, 0)
@@ -1927,10 +1930,12 @@ private fun monthLabel(year: Int, month: Int, localeCode: String): String {
 
 private fun formatChartDate(millis: Long, localeCode: String, withYear: Boolean): String {
     if (!withYear) return formatShortDate(millis, localeCode)
-    val korean = localeCode == "ko"
-    val pattern = if (korean) "yyyy년 M월 d일" else "MMM d, yyyy"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
+    val pattern = when (localeCode) {
+        "ko" -> "yyyy년 M월 d일"
+        "vi" -> "d/M/yyyy"
+        else -> "MMM d, yyyy"
+    }
+    return SimpleDateFormat(pattern, localeFor(localeCode)).format(Date(millis))
 }
 
 private fun yearOf(millis: Long): Int = Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.YEAR)

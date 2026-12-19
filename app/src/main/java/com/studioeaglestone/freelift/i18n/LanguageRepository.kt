@@ -14,7 +14,10 @@ class LanguageRepository(context: Context) {
         val saved = rawSaved?.let(::normalizeLocale)
         if (rawSaved != null && saved != null && rawSaved != saved) saveLocale(saved)
         if (saved != null && packs.containsKey(saved)) return saved
+        return systemLocale()
+    }
 
+    fun systemLocale(): String {
         val deviceLanguage = Locale.getDefault().language
         return when {
             packs.containsKey(deviceLanguage) -> deviceLanguage
@@ -23,8 +26,14 @@ class LanguageRepository(context: Context) {
         }
     }
 
+    fun isFollowingSystem(): Boolean = prefs.getString(KEY_LOCALE, null) == null
+
     fun saveLocale(locale: String) {
         prefs.edit().putString(KEY_LOCALE, normalizeLocale(locale)).apply()
+    }
+
+    fun clearLocale() {
+        prefs.edit().remove(KEY_LOCALE).apply()
     }
 
     fun stringsFor(locale: String): AppStrings {
