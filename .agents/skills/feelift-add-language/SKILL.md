@@ -5,7 +5,7 @@ description: Add a complete downloadable language pack to FreeLift with five loc
 
 # FreeLift: add a language
 
-Use this skill when the user runs `/feelift-add-language <language name or locale>`.
+Use this skill when the user runs `/skill:feelift-add-language <language name or locale>`.
 The argument is the language to add. It can be a Korean name (`일본어`), an English name
 (`Japanese`), or a BCP 47 locale tag (`ja`, `pt-BR`, `zh-Hant`). If the argument is empty,
 ambiguous between scripts/regions (for example Chinese without script, or Portuguese without

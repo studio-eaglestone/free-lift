@@ -1,0 +1,76 @@
+package com.studioeaglestone.freelift.data
+
+import com.studioeaglestone.freelift.core.WeightUnit
+import org.json.JSONObject
+
+data class BackupLanguage(
+    val followSystem: Boolean,
+    val locale: String?,
+)
+
+data class BackupExtras(
+    val settings: UserSettings?,
+    val language: BackupLanguage?,
+)
+
+/** Adds and reads user settings and language selection in FreeLift JSON backups. */
+object BackupSettingsCodec {
+
+    fun encode(
+        dataJson: String,
+        settings: UserSettings,
+        followSystem: Boolean,
+        locale: String?,
+    ): String {
+        val root = JSONObject(dataJson)
+        root.put(
+            "settings",
+            JSONObject().apply {
+                put("unit", settings.unit.code)
+                put("restSeconds", settings.restSeconds)
+                put("reminderEnabled", settings.reminderEnabled)
+                put("reminderMinuteOfDay", settings.reminderMinuteOfDay)
+                put("warmupEnabled", settings.warmupEnabled)
+            },
+        )
+        root.put(
+            "language",
+            JSONObject().apply {
+                put("followSystem", followSystem)
+                if (!followSystem && !locale.isNullOrBlank()) {
+                    put("locale", locale.trim())
+                }
+            },
+        )
+        return root.toString()
+    }
+
+    fun decode(json: String): BackupExtras? = runCatching {
+        val root = JSONObject(json)
+        BackupExtras(
+            settings = root.optJSONObject("settings")?.let(::decodeSettings),
+            language = root.optJSONObject("language")?.let(::decodeLanguage),
+        )
+    }.getOrNull()
+
+    private fun decodeSettings(obj: JSONObject): UserSettings = UserSettings(
+        unit = WeightUnit.fromCode(obj.optString("unit").takeIf { it.isNotBlank() }),
+        restSeconds = obj.optInt("restSeconds", UserSettings.DEFAULT_REST_SECONDS)
+            .takeIf { it in UserSettings.REST_OPTIONS }
+            ?: UserSettings.DEFAULT_REST_SECONDS,
+        reminderEnabled = obj.optBoolean("reminderEnabled", false),
+        reminderMinuteOfDay = obj.optInt("reminderMinuteOfDay", UserSettings.DEFAULT_REMINDER_MINUTE)
+            .coerceIn(0, 23 * 60 + 59),
+        warmupEnabled = obj.optBoolean("warmupEnabled", true),
+    )
+
+    private fun decodeLanguage(obj: JSONObject): BackupLanguage {
+        val locale = obj.optString("locale").trim().takeIf { it.isNotEmpty() }
+        val followSystem = obj.optBoolean("followSystem", locale == null)
+        return if (followSystem || locale == null) {
+            BackupLanguage(followSystem = true, locale = null)
+        } else {
+            BackupLanguage(followSystem = false, locale = locale)
+        }
+    }
+}

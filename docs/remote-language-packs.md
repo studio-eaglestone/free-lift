@@ -212,7 +212,7 @@ CREATE TABLE downloads (
 - `locale` is the normalized BCP 47 tag and `file_name` is the validated `<locale>.json` name. The file name and the JSON `locale` field must match.
 - Save `catalogue` and `last_checked_at` in one transaction. Save a download or update and its `downloaded_at` in one transaction.
 - Store raw JSON text and parse it again on load. If a stored row fails to parse, log and skip it; the app still starts with bundled packs.
-- Downloaded packs are cache, not user data. Backup JSON and history import/export do not include them. **Reset app data** deletes workout data and settings but keeps the language cache; use the remove action to delete packs.
+- Downloaded packs are cache, not user data. Backup JSON and history import/export do not include them. **Reset app data** deletes workout data, settings, language selection, and the language cache; the remove action can still delete an individual pack.
 - Enforce the pack size cap (for example 256 KiB) before parsing. Actual packs are about 20-24 KB.
 
 ### Merge, precedence, and fallback

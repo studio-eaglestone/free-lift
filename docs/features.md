@@ -65,7 +65,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Backup and import
 
-- Export and import FreeLift JSON backups from Settings.
+- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, and workout reminder settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
 - Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.

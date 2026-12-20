@@ -75,6 +75,7 @@ fun SettingsScreen(
     systemLocale: String,
     onSelectLocale: (String) -> Unit,
     onFollowSystem: () -> Unit,
+    onPreferencesChanged: () -> Unit = {},
     viewModel: FreeLiftViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -87,7 +88,7 @@ fun SettingsScreen(
     val weightExercises = activeProgram?.allExercises().orEmpty()
         .filter { it.type == ExerciseType.WEIGHT_REPS }
         .ifEmpty { Exercises.all }
-    var backupMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var backupMessageKey by rememberSaveable { mutableStateOf<String?>(null) }
     var reminderPermissionDenied by rememberSaveable { mutableStateOf(false) }
     var resetStep by rememberSaveable { mutableIntStateOf(0) }
     var resetCountdown by remember { mutableIntStateOf(5) }
@@ -111,7 +112,7 @@ fun SettingsScreen(
                     output.write(viewModel.exportJson().toByteArray(Charsets.UTF_8))
                 } ?: error("Cannot open output stream")
             }
-            backupMessage = strings[if (result.isSuccess) "settings.export_success" else "settings.export_failed"]
+            backupMessageKey = if (result.isSuccess) "settings.export_success" else "settings.export_failed"
         }
     }
 
@@ -134,7 +135,9 @@ fun SettingsScreen(
             val text = runCatching {
                 context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
             }.getOrNull()
-            backupMessage = strings[if (text != null && viewModel.importJson(text)) "settings.import_success" else "settings.import_failed"]
+            val imported = text != null && viewModel.importJson(text)
+            backupMessageKey = if (imported) "settings.import_success" else "settings.import_failed"
+            if (imported) onPreferencesChanged()
         }
     }
 
@@ -397,9 +400,9 @@ fun SettingsScreen(
                 Text(strings["settings.import_json"])
             }
         }
-        backupMessage?.let { message ->
+        backupMessageKey?.let { key ->
             Text(
-                text = message,
+                text = strings[key],
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -502,6 +505,7 @@ fun SettingsScreen(
                     onClick = {
                         resetStep = 0
                         viewModel.resetAll()
+                        onPreferencesChanged()
                     },
                     enabled = resetCountdown == 0,
                 ) {

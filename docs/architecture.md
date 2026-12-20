@@ -43,7 +43,7 @@ All data is local and private to the app. See [storage.md](storage.md) for the s
 
 - `freelift.db` SQLite database (`AppDataStore` with `SQLiteOpenHelper`): `sessions` and `session_entries` hold workout history, `custom_programs` holds user programs, and `meta` holds small app state as JSON (`AppDataCodec`). WAL, foreign keys, transactions, and incremental writes are used.
 - `settings_prefs` SharedPreferences: weight unit, default rest time, warm-up display, reminder settings, and rest timer state.
-- `language_packs.db` SQLite database (`SqliteLanguagePackStore` with `SQLiteOpenHelper`, WAL, version 2): `catalogue` holds the last fetched GitHub listing, `catalogue_templates` holds template metadata, `meta` holds `last_checked_at`, `downloads` holds validated pack JSON, SHA, size, and download time, and `downloaded_templates` holds validated single-language template text, SHA, and size. It is separate from workout history and is not included in backups or cleared by Reset app data. The version 2 upgrade drops and recreates the disposable cache tables.
+- `language_packs.db` SQLite database (`SqliteLanguagePackStore` with `SQLiteOpenHelper`, WAL, version 2): `catalogue` holds the last fetched GitHub listing, `catalogue_templates` holds template metadata, `meta` holds `last_checked_at`, `downloads` holds validated pack JSON, SHA, size, and download time, and `downloaded_templates` holds validated single-language template text, SHA, and size. It is separate from workout history and is not included in backups. **Reset app data** clears this cache. The version 2 upgrade drops and recreates the disposable cache tables.
 - `language_prefs` SharedPreferences: selected locale. When `locale` is absent, the app follows the system language. The legacy value `kr` is normalized to `ko`.
 - Assets: `app/build.gradle.kts` copies only `language-pack/en/` and `language-pack/ko/` into generated APK assets (`language-pack/<locale>/<locale>.json` and `language-pack/<locale>/workout-template/*.txt`). Other locale folders stay in the repository for remote download.
 
@@ -57,7 +57,7 @@ Older versions stored `AppData` as JSON in `workout_data` SharedPreferences. `Ap
 - The GitHub client uses one fixed Git Trees API URL on `api.github.com` (`git/trees/main?recursive=1`) for the listing and fixed raw URLs on `raw.githubusercontent.com` for `<locale>.json` and all five `workout-template/*.txt` files. Automatic redirects are disabled; each redirect target is checked against the HTTPS GitHub host allowlist before the next request. No user-supplied URL, token, cookie, or login exists. Requests use `HttpURLConnection` with timeouts and byte caps; there is no GitHub token and no retry loop. A 403 is treated as rate limited only with `x-ratelimit-remaining: 0` or `retry-after`; rate-limit responses expose `x-ratelimit-reset` or `retry-after` to the error message.
 - Downloaded packs are data only. The app never executes downloaded code, loads HTML, or opens a WebView for pack content.
 - Reminders use `AlarmManager` and a local `BroadcastReceiver`; there is no push service.
-- Backups and imports use Android's document picker and are handled in memory.
+- Backups and imports use Android's document picker and are handled in memory. FreeLift JSON backups combine workout data with the `settings_prefs` values and the `language_prefs` selection; downloaded language pack cache is not included.
 
 ## Build configuration
 

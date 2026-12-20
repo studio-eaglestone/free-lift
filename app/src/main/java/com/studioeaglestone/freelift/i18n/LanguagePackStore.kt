@@ -11,6 +11,7 @@ interface LanguagePackStore {
     fun loadDownloads(): List<StoredDownload>
     fun saveDownload(download: StoredDownload)
     fun deleteDownload(locale: String)
+    fun clear()
 }
 
 /** SQLite cache for the remote language catalogue, downloaded packs, and their templates. */
@@ -202,6 +203,21 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
         try {
             db.delete(TABLE_DOWNLOADED_TEMPLATES, "$COLUMN_LOCALE = ?", arrayOf(locale))
             db.delete(TABLE_DOWNLOADS, "$COLUMN_LOCALE = ?", arrayOf(locale))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    override fun clear() {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete(TABLE_DOWNLOADED_TEMPLATES, null, null)
+            db.delete(TABLE_DOWNLOADS, null, null)
+            db.delete(TABLE_CATALOGUE_TEMPLATES, null, null)
+            db.delete(TABLE_CATALOGUE, null, null)
+            db.delete(TABLE_META, null, null)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

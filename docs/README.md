@@ -27,6 +27,17 @@ No account. No ads. No network unless you search or download a language pack.
 
 [Latest APK](https://github.com/studio-eaglestone/free-lift/releases/latest) · [How to install](https://github.com/studio-eaglestone/free-lift/wiki/Install)
 
+### Fix “App not installed as package conflicts with an existing package”
+
+This error means the installed app and the downloaded APK use different signing keys. It usually happens when an older debug build is installed on the phone. Release APKs use the same release signing key for every version, so updates between release versions install normally.
+
+1. Open the installed FreeLift app and export a JSON backup (**Settings > Backup > Export JSON**).
+2. Uninstall the old FreeLift app. Uninstalling deletes its local data, so export the backup first.
+3. Download the latest `FreeLift-v<version>.apk` from [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases/latest) and install it.
+4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history, custom programs, language, weight unit, default rest time, warm-up display, and workout reminder settings are restored. Downloaded language packs are not in the backup; if the saved language pack is not installed, the app follows the system language. Backups from older versions do not contain settings, so importing one keeps the current settings.
+
+Debug builds use application ID `com.studioeaglestone.freelift.debug`, app name `FreeLift Debug`, and version name suffix `-debug`. They install as a separate app and do not block release updates.
+
 ## Why FreeLift exists
 
 We believe strength training should be simple and open to everyone.

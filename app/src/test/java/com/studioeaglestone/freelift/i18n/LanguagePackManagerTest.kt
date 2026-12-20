@@ -18,7 +18,9 @@ class LanguagePackManagerTest {
         var failReplace = false
         var failSave = false
         var failDelete = false
+        var failClear = false
         var replaceCalls = 0
+        var clearCalls = 0
 
         override fun loadCatalogue(): StoredCatalogue = storedCatalogue
 
@@ -38,6 +40,13 @@ class LanguagePackManagerTest {
         override fun deleteDownload(locale: String) {
             if (failDelete) throw IllegalStateException("delete failed")
             downloads.remove(locale)
+        }
+
+        override fun clear() {
+            if (failClear) throw IllegalStateException("clear failed")
+            clearCalls += 1
+            downloads.clear()
+            storedCatalogue = StoredCatalogue(emptyList(), null)
         }
     }
 
@@ -488,5 +497,36 @@ class LanguagePackManagerTest {
         assertFalse(manager.removeDownloaded("es"))
         assertTrue(manager.state.value.packs.containsKey("es"))
         assertNotNull(manager.state.value.templates["es"])
+    }
+
+    @Test
+    fun `clearAll removes downloads catalogue metadata and restores bundled state`() = runBlocking {
+        val esEntry = entry("es")
+        val store = FakeStore().apply { downloads["es"] = stored() }
+        val remote = FakeRemote().apply {
+            catalogueResult = RemoteResult.Success(listOf(esEntry))
+            downloadResult = RemoteResult.Success(files(packJson()))
+        }
+        val manager = manager(store, remote, clock = { 7000L })
+        manager.refreshCatalogue()
+        assertEquals(DownloadOutcome.Success, manager.downloadPack("es"))
+        assertTrue(manager.state.value.packs.containsKey("es"))
+        assertTrue(manager.state.value.catalogue.isNotEmpty())
+        assertNotNull(manager.state.value.lastCheckedAt)
+
+        assertTrue(manager.clearAll())
+        assertEquals(1, store.clearCalls)
+        assertTrue(store.downloads.isEmpty())
+        assertTrue(store.storedCatalogue.entries.isEmpty())
+        assertNull(store.storedCatalogue.lastCheckedAt)
+        assertEquals(bundled.keys, manager.state.value.packs.keys)
+        assertEquals(bundledTemplates.keys, manager.state.value.templates.keys)
+        assertTrue(manager.state.value.catalogue.isEmpty())
+        assertTrue(manager.state.value.downloads.isEmpty())
+        assertNull(manager.state.value.lastCheckedAt)
+        assertNull(manager.state.value.exerciseCatalog.find("Sentadilla"))
+
+        store.failClear = true
+        assertFalse(manager.clearAll())
     }
 }
