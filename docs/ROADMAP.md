@@ -41,7 +41,7 @@ Some existing users have program descriptions and imported backup data that stil
 Done:
 
 - `LegacyBrandCleanup` cleans saved custom programs and history day titles on load, on save in the program editor, and on backup or history import. The old generated description becomes a bilingual generic description.
-- Old `workout_data` SharedPreferences data is migrated one time into the new SQLite database (`freelift.db`) and the old value is removed. See [docs/storage.md](docs/storage.md).
+- Old `workout_data` SharedPreferences data is migrated one time into the new SQLite database (`freelift.db`) and the old value is removed. See [storage.md](storage.md).
 - Old backup format keys are unchanged, so old backups still import.
 - Custom exercise names are left unchanged.
 - Tests cover the cleanup, old backup decode, built-in template language checks, and English language pack text checks.
@@ -74,14 +74,14 @@ Done:
 - Added a concise README install section with the latest release link and the Wiki install guide, a three-screenshot Features gallery, Wiki user manual links, and the Powered by Freebuff footer.
 - Added the English Wiki user manual (Home, Install, User Guide, and FAQ) with current app screenshots.
 - Created the release signing key outside the repository and added the four GitHub Actions signing secrets. A manual `workflow_dispatch` run of the release workflow succeeded.
-- Added `CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `CHANGELOG-<version>.md` or `CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
+- Added `.change-log/CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `.change-log/CHANGELOG-<version>.md` or `.change-log/CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
 - Added third-party license notices for the included AndroidX and Kotlin libraries in `THIRD_PARTY_NOTICES.md`.
 
 Remaining:
 
 - Confirm the release keystore and passwords are backed up in at least two safe places outside the repository.
 - Test the signed release APK on a clean device. Debug and release APKs use different keys, so they cannot overwrite each other; export a JSON backup before removing the debug app.
-- Review `docs/privacy.md` and make sure it matches the current app (no cloud sync, no Health Connect). Decide whether to link the repository document or publish a separate public page. Decide the public contact email.
+- Review `privacy.md` and make sure it matches the current app (no cloud sync, no Health Connect). Decide whether to link the repository document or publish a separate public page. Decide the public contact email.
 - Enable private vulnerability reporting in the GitHub repository settings.
 - Add repository topics such as `android`, `strength-training`, `workout-tracker`, `kotlin`, and `jetpack-compose`.
 - Publish the APK and SHA-256 checksum on GitHub Releases when the app is ready.
@@ -113,6 +113,7 @@ Tasks:
 - Logo added as `assets/logo.png` and used for the launcher icon (legacy, round, adaptive), README hero, in-app header, onboarding, settings footer, and notification large icon.
 - Remove or ignore the local `.import-test/` folder.
 - Check that `.gitignore` covers local configuration, build outputs, signing keys, and keystores.
+- Moved repository documents into `docs/` and release notes into `.change-log/`; neither is packaged in the APK or release artifacts.
 
 Done when: the working tree is clean after a normal build and test run.
 
@@ -157,7 +158,7 @@ FreeLift is owned and maintained only by its author. Nobody else can change the 
 
 **Status:** Done
 
-Implemented the local-first remote language pack framework. The current v2 design in [docs/remote-language-packs-v2.md](docs/remote-language-packs-v2.md) revises the original [v1 design](docs/remote-language-packs.md):
+Implemented the local-first remote language pack framework. The current v2 design in [remote-language-packs-v2.md](remote-language-packs-v2.md) revises the original [v1 design](remote-language-packs.md):
 
 - Only English (`en`) and Korean (`ko`) are bundled in the APK. Remote-only languages live under `language-pack/<locale>/<locale>.json` with five single-language built-in templates under `workout-template/`; the old root JSON files and mixed-language root `workout-template/` were removed.
 - Downloading, updating, or removing a pack applies the JSON and all five templates together. Built-in programs switch automatically with the language; custom programs are never changed.

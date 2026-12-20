@@ -150,6 +150,10 @@ jobs:
             printf '%s\n' "$BADGING" | head -n 1
             exit 1
           fi
+          if unzip -Z1 "$APK_SOURCE" | grep -Eq '(^|/)\.|^assets/(docs|README|ROADMAP|SECURITY|THIRD_PARTY|LICENSE|CHANGELOG)'; then
+            echo "::error::The release APK must not package dot-folders or repository documents."
+            exit 1
+          fi
           REQUIRED_PERMISSIONS="android.permission.VIBRATE android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE"
           # AndroidX Core adds the app-scoped DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION signature permission.
           ALLOWED_PERMISSIONS="$REQUIRED_PERMISSIONS com.studioeaglestone.freelift.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
@@ -240,7 +244,7 @@ jobs:
             exit 1
           fi
           NOTES_FILE=""
-          for CANDIDATE in "CHANGELOG-${VERSION}.md" "CHANGELOG-${VERSION%.*}.md"; do
+          for CANDIDATE in ".change-log/CHANGELOG-${VERSION}.md" ".change-log/CHANGELOG-${VERSION%.*}.md"; do
             if [ -s "$CANDIDATE" ]; then
               NOTES_FILE="$CANDIDATE"
               break

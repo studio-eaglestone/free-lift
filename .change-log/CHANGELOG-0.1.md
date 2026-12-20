@@ -93,11 +93,11 @@ This is the first FreeLift pre-release. It includes:
 
 - Updated README with a concise install section, latest release link, key screenshots, and Wiki links.
 - English user manual on the GitHub Wiki: Home, Install, User Guide, and FAQ, with current app screenshots.
-- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `THIRD_PARTY_NOTICES.md`.
+- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `docs/THIRD_PARTY_NOTICES.md`.
 
 ## Before you update
 
-This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/SECURITY.md).
+This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/docs/SECURITY.md).
 
 ## Not included
 
@@ -116,4 +116,4 @@ This is an early pre-release. Export a JSON backup before you update, and expect
 
 ## License
 
-FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/LICENSE). Copyright (C) 2026 studio-eaglestone.
+FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/docs/LICENSE). Copyright (C) 2026 studio-eaglestone.

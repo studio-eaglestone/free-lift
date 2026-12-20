@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="FreeLift logo" width="140">
+<img src="../assets/logo.png" alt="FreeLift logo" width="140">
 
 # FreeLift
 
@@ -13,7 +13,7 @@ No account. No ads. No network unless you search or download a language pack.
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
-[![Network only for language packs](https://img.shields.io/badge/Network-language_packs_on_request-lightgrey)](docs/privacy.md)
+[![Network only for language packs](https://img.shields.io/badge/Network-language_packs_on_request-lightgrey)](privacy.md)
 
 [Install](#install) · [User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
@@ -44,15 +44,15 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs on your de
 <table align="center">
   <tr>
     <td align="center">
-      <img src="docs/screenshots/01-workout.png" width="220" alt="FreeLift workout screen with a completed set and the rest timer running"><br>
+      <img src="screenshots/01-workout.png" width="220" alt="FreeLift workout screen with a completed set and the rest timer running"><br>
       <sub>Log sets and start the rest timer</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/02-history.png" width="220" alt="FreeLift progress summary with a 6-week streak, 200 kg Big 3 total, and weekly report"><br>
+      <img src="screenshots/02-history.png" width="220" alt="FreeLift progress summary with a 6-week streak, 200 kg Big 3 total, and weekly report"><br>
       <sub>See your streak, Big 3 total, and weekly volume</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/03-programs.png" width="220" alt="FreeLift program list with built-in 5x5 and split programs"><br>
+      <img src="screenshots/03-programs.png" width="220" alt="FreeLift program list with built-in 5x5 and split programs"><br>
       <sub>Start from 5 built-in programs</sub>
     </td>
   </tr>
@@ -67,7 +67,7 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs on your de
 - **Your language:** English and Korean built in; more languages, including Vietnamese, are downloaded with their localized built-in program templates from GitHub in the language picker.
 - **No hidden network traffic:** the app contacts GitHub only when you ask to search for or download a language pack. It sends no workout or profile data.
 
-[Full feature list](docs/features.md)
+[Full feature list](features.md)
 
 ## Languages
 
@@ -79,20 +79,20 @@ English and Korean are built in. Other languages, including Vietnamese, are avai
 - No network unless you ask to search for or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data.
 - Backup files and imported history are handled only at your request.
 
-[Privacy details](docs/privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
+[Privacy details](privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
 
 ## Docs
 
 - [User Manual](https://github.com/studio-eaglestone/free-lift/wiki)
-- [Changelog 0.1](CHANGELOG-0.1.md)
-- [Features](docs/features.md)
-- [Architecture](docs/architecture.md)
-- [Storage](docs/storage.md)
-- [Development](docs/development.md)
-- [Languages](docs/languages.md)
-- [Remote language packs v2](docs/remote-language-packs-v2.md)
-- [Remote language packs v1](docs/remote-language-packs.md)
-- [Privacy](docs/privacy.md)
+- [Changelog 0.1](../.change-log/CHANGELOG-0.1.md)
+- [Features](features.md)
+- [Architecture](architecture.md)
+- [Storage](storage.md)
+- [Development](development.md)
+- [Languages](languages.md)
+- [Remote language packs v2](remote-language-packs-v2.md)
+- [Remote language packs v1](remote-language-packs.md)
+- [Privacy](privacy.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md)
 

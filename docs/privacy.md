@@ -42,4 +42,4 @@ FreeLift is not a medical device. It does not provide medical advice. Talk to a 
 
 ## Security
 
-Do not report security problems in public issues. Follow [SECURITY.md](../SECURITY.md).
+Do not report security problems in public issues. Follow [SECURITY.md](SECURITY.md).
