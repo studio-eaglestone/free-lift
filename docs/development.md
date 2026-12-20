@@ -115,7 +115,8 @@ app/src/main/java/com/studioeaglestone/freelift/
 └── ui/       Compose screens, ViewModel, theme
 language-pack/      <locale>/<locale>.json and <locale>/workout-template/*.txt
                     (only en and ko are packaged in the APK; vi and other locales are remote-only)
-docs/               documentation, README, roadmap, security policy, license, notices
+docs/               documentation, README, roadmap, security policy, notices
+LICENSE             PolyForm Strict License 1.0.0
 .change-log/        release notes (not packaged in the APK or release artifacts)
 ```
 
@@ -139,4 +140,4 @@ Run all unit tests with `./gradlew :app:testDebugUnitTest`.
 - One branch and one pull request per roadmap item. See [ROADMAP.md](ROADMAP.md).
 - Only the author changes the code, documentation, or repository. Bug reports and feature requests go through GitHub Issues.
 - Report security problems privately as described in [SECURITY.md](SECURITY.md).
-- The project is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](LICENSE).
+- The project is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](../LICENSE).

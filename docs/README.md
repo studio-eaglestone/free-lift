@@ -11,9 +11,9 @@ A free, ad-free strength training log for Android. No account.
 [![Download latest APK](https://img.shields.io/badge/Download-Latest_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/studio-eaglestone/free-lift/releases/latest)
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
+[![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](../LICENSE)
 
-[User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Install](https://github.com/studio-eaglestone/free-lift/wiki/Install) · [Issues](https://github.com/studio-eaglestone/free-lift/wiki/FAQ) · [Docs](https://github.com/studio-eaglestone/free-lift/tree/main/docs) · [License](LICENSE)
+[User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Install](https://github.com/studio-eaglestone/free-lift/wiki/Install) · [Issues](https://github.com/studio-eaglestone/free-lift/wiki/FAQ) · [Docs](https://github.com/studio-eaglestone/free-lift/tree/main/docs) · [License](../LICENSE)
 
 </div>
 
@@ -63,7 +63,7 @@ The goal is simple — let everyone enjoy lifting, for free.
 
 ## Issues
 
-See the [User Manual](https://github.com/studio-eaglestone/free-lift/wiki/FAQ) for bug reports and feature requests.
+See the [User Manual](https://github.com/studio-eaglestone/free-lift/wiki/FAQ) and [Troubleshooting](https://github.com/studio-eaglestone/free-lift/wiki/Troubleshooting) for common questions. Report bugs and request features through [GitHub Issues](https://github.com/studio-eaglestone/free-lift/issues/new/choose); read [CONTRIBUTING.md](../CONTRIBUTING.md) first. Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Support
 
@@ -71,7 +71,7 @@ See the [User Manual](https://github.com/studio-eaglestone/free-lift/wiki/FAQ) f
 
 ## License
 
-Source-available under the [PolyForm Strict License 1.0.0](LICENSE). Copyright (C) 2026 studio-eaglestone.
+Source-available under the [PolyForm Strict License 1.0.0](../LICENSE). Copyright (C) 2026 studio-eaglestone.
 
 FreeLift is an independent app and is not affiliated with or endorsed by any other strength-training app or program.
 

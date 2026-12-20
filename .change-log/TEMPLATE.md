@@ -85,4 +85,4 @@ Add any backup, restore, or migration notes here. Keep this section outside the 
 
 ## License
 
-FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/docs/LICENSE). Copyright (C) 2026 studio-eaglestone.
+FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/LICENSE). Copyright (C) 2026 studio-eaglestone.
