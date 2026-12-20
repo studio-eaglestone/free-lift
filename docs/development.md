@@ -31,13 +31,13 @@ GitHub Actions builds and publishes releases with [`.github/workflows/release.ym
 1. Reads `versionName` and `versionCode` from Gradle (`:app:printVersion`).
 2. Checks that a tag push matches `versionName`.
 3. Runs the unit tests and builds the signed release APK with the keystore stored in GitHub Actions secrets.
-4. Verifies the APK signature with `apksigner` and checks the package name, version, and permissions with `aapt2`. The APK must not request `android.permission.INTERNET`.
+4. Verifies the APK signature with `apksigner` and checks the package name, version, and permissions with `aapt2`. The release APK must contain the required permissions (`VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `INTERNET`, `ACCESS_NETWORK_STATE`) and may only add AndroidX Core's app-scoped `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` signature permission. Any other permission fails the build.
 5. Writes `FreeLift-v<version>.apk` and `FreeLift-v<version>.apk.sha256`.
-6. A separate release job creates a GitHub Release and attaches both files. It runs when a matching `v*` tag is pushed, or when the manual workflow run has **Publish this build as a GitHub Release** enabled on the default branch. A manual publish creates tag `v<version>` at the tested commit. If the tag or release already exists, the job fails with a clear message. If `CHANGELOG-<version>.md` exists and is not empty (for example `CHANGELOG-0.1.1.md` for `v0.1.1`), the job uses that file as the release notes. Otherwise, it checks `CHANGELOG-<major>.<minor>.md` (for example `CHANGELOG-0.1.md` for `v0.1.0`). Otherwise, it uses GitHub's generated notes. Tags starting with `v0.` are marked as pre-releases.
+6. A separate release job creates a GitHub Release and attaches both files. It runs when a matching `v*` tag is pushed, or when the manual workflow run has **Publish this build as a GitHub Release** enabled on the default branch. A manual publish creates tag `v<version>` at the tested commit. If the tag or release already exists, the job fails with a clear message. If `.change-log/CHANGELOG-<version>.md` exists and is not empty (for example `.change-log/CHANGELOG-0.1.1.md` for `v0.1.1`), the job uses that file as the release notes. Otherwise, it checks `.change-log/CHANGELOG-<major>.<minor>.md` (for example `.change-log/CHANGELOG-0.1.md` for `v0.1.0`). Otherwise, it uses GitHub's generated notes. Tags starting with `v0.` are marked as pre-releases.
 
 Bump `appVersionName` and `appVersionCode` in `app/build.gradle.kts` before you push a tag. The workflow fails if the tag does not match `versionName`.
 
-Add or update `CHANGELOG-<version>.md` (preferred) or `CHANGELOG-<major>.<minor>.md` before you publish. For `v0.1.0`, `CHANGELOG-0.1.md` is used. Keep links in that file as full URLs so they also work in the GitHub Release body.
+Add or update `.change-log/CHANGELOG-<version>.md` (preferred) or `.change-log/CHANGELOG-<major>.<minor>.md` before you publish. For `v0.1.0`, `.change-log/CHANGELOG-0.1.md` is used. Keep links in that file as full URLs so they also work in the GitHub Release body.
 
 To test the release build without publishing, run the workflow manually: GitHub Actions > Release APK > Run workflow. `workflow_dispatch` runs the tests, signing, and checks, then uploads the APK and checksum as workflow artifacts. It does not create a GitHub Release unless **Publish this build as a GitHub Release** is enabled on the default branch.
 
@@ -82,7 +82,7 @@ The signed APK is written to `app/build/outputs/apk/release/app-release.apk`. Wi
 
 ## Automated checks
 
-Automated checks on pull requests are planned in [ROADMAP.md](../ROADMAP.md) item 4. The release workflow runs `:app:testDebugUnitTest` on tag pushes.
+Automated checks on pull requests are planned in [ROADMAP.md](ROADMAP.md) item 4. The release workflow runs `:app:testDebugUnitTest` on tag pushes.
 
 ## Project layout
 
@@ -91,25 +91,31 @@ app/src/main/java/com/studioeaglestone/freelift/
 ├── MainActivity.kt
 ├── core/     pure Kotlin game rules, parsers, stats, calculators
 ├── data/     SQLite data store, settings, templates, reminders
-├── i18n/     language packs and string lookup
+├── i18n/     language packs, validation, remote client, SQLite cache, snapshot manager
 └── ui/       Compose screens, ViewModel, theme
-language-pack/      ko.json, en.json (bundled as APK assets)
-workout-template/   built-in program templates (bundled as APK assets)
+language-pack/      <locale>/<locale>.json and <locale>/workout-template/*.txt
+                    (only en and ko are packaged in the APK; vi and other locales are remote-only)
+docs/               documentation, README, roadmap, security policy, license, notices
+.change-log/        release notes (not packaged in the APK or release artifacts)
 ```
 
-`app/build.gradle.kts` adds `language-pack/` and `workout-template/` as asset source folders, so files in those folders are packaged in the APK. Unit tests also read these folders directly to check language key parity and template parsing.
+`app/build.gradle.kts` uses a Gradle `Sync` task to copy only `language-pack/en/` and `language-pack/ko/` into `build/generated/languageAssets`, which is added as the asset source folder for the APK. The root `workout-template/` folder no longer exists. Unit tests read every folder under `language-pack/` directly to check language key parity, exercise alias resolution, template structure, and language purity.
 
 ## Tests
 
-- `app/src/test/.../core/` covers workout rules, program parsing and script import, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup.
-- `app/src/test/.../i18n/LanguagePackTest.kt` checks that all language packs have the same keys, that values are not empty, that missing keys fall back to Korean, and that placeholders format correctly.
+- `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
+- `app/src/test/.../i18n/LanguagePackTest.kt` discovers every `<locale>/<locale>.json` pack in `language-pack/` (including remote-only `vi`) and checks strict parsing, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, no Hangul in non-Korean packs, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts. Repository template tests check all five single-language templates per locale, no mixed language tags, structure equality with English, and localized names/days.
+- `app/src/test/.../i18n/RemoteLanguagePackTest.kt` covers Git Trees catalogue parsing (v1 root files ignored, incomplete folders ignored, truncated response rejected, bad SHA/size rejected), locale/file-name rules, Git blob SHA-1, size/UTF-8/schema/identity/bundled-locale checks, exercise conflict and placeholder validation, template validation (missing/oversize/SHA/Hangul/structural drift), and language option statuses including template-only updates.
+- `app/src/test/.../i18n/LanguagePackRemoteTest.kt` uses a fake transport to cover the Git Trees URL and fixed raw URLs for the JSON plus all five templates, URL allowlist, manual redirect handling, rate-limit header classification, size limits, and transport failures without calling GitHub.
+- `app/src/test/.../i18n/LanguagePackManagerTest.kt` uses an in-memory store and fake remote to cover bundled plus downloaded merge, invalid or conflicting stored rows and templates, catalogue refresh and failures, download validation and storage errors, atomic save/reparse, template-only update success/failure, removal dropping templates, and exercise/template rebuilds without calling GitHub.
+- `LocaleTagsTest` covers BCP 47 matching, `ExerciseIdsTest` covers Unicode IDs, and `ui/DateFormattingTest` covers CLDR skeleton selection with a test seam. Template tests check locale-to-English per-ID fallback, built-in custom exercise ID alignment, and that custom programs keep their saved text.
 
 Run all unit tests with `./gradlew :app:testDebugUnitTest`.
 
 ## Repository rules
 
 - All commit messages and pull request titles and descriptions are in English.
-- One branch and one pull request per roadmap item. See [ROADMAP.md](../ROADMAP.md).
+- One branch and one pull request per roadmap item. See [ROADMAP.md](ROADMAP.md).
 - Only the author changes the code, documentation, or repository. Bug reports and feature requests go through GitHub Issues.
-- Report security problems privately as described in [SECURITY.md](../SECURITY.md).
-- The project is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](../LICENSE).
+- Report security problems privately as described in [SECURITY.md](SECURITY.md).
+- The project is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](LICENSE).

@@ -162,6 +162,7 @@ class WorkoutEngineTest {
             Plank / 3x30 / 0kg / +0kg
             """.trimIndent(),
             "en",
+            TestExercises.catalog,
         ).program!!
 
         var data = AppData()
@@ -181,6 +182,7 @@ class WorkoutEngineTest {
             "custom-bw",
             "name: BW\n## Day 1\nPull-Up / 3x8 / bw / 90s\n",
             "en",
+            TestExercises.catalog,
         ).program!!
         val pullUp = custom.days.first().exercises.first()
 
@@ -204,6 +206,7 @@ class WorkoutEngineTest {
             "custom-time",
             "name: Time\n## Day 1\nPlank / 3x30s / 60s\n",
             "en",
+            TestExercises.catalog,
         ).program!!
         val plank = custom.days.first().exercises.first()
 
@@ -229,6 +232,7 @@ class WorkoutEngineTest {
             "custom-test",
             "name: Custom\n## Day 1\nPlank / 3x30 / 0kg",
             "en",
+            TestExercises.catalog,
         ).program!!.days.first().exercises.first()
 
         var data = AppData(progress = mapOf(plank.id to ExerciseProgress(0.0)))

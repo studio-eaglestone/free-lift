@@ -1,0 +1,18 @@
+// 5×5 cơ bản
+// Định dạng: tên bài tập / số hiệp x số lần / mức tạ bắt đầu / mức tăng (tùy chọn) / thời gian nghỉ (tùy chọn)
+// Bài tập có sẵn có thể dùng ID cố định hoặc tên bằng bất kỳ ngôn ngữ nào đã cài đặt.
+// Mẫu có sẵn chỉ dùng một ngôn ngữ; chỉ dùng thẻ [locale] trong chương trình tự tạo.
+name: 5×5 cơ bản
+description: 3 buổi mỗi tuần, xen kẽ buổi A và B.
+schedule: mon,wed,fri
+
+# Week 1
+## Buổi A
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
+
+## Buổi B
+squat / 5x5 / 20kg
+ohp / 5x5 / 20kg
+deadlift / 1x5 / 40kg

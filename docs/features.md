@@ -1,13 +1,13 @@
 # Features
 
-FreeLift is a local, offline strength training log for Android. Every feature is free. There are no accounts, ads, or paid tiers.
+FreeLift is a local-first strength training log for Android. Every feature is free. There are no accounts, ads, or paid tiers. The app works offline and contacts GitHub only when you ask it to search for or download a language pack.
 
 ## Programs
 
 - 5 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
-- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), custom exercises, and bilingual names in `Korean | English` form.
+- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), built-in exercises by stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or by name in any app language, custom exercises, and language-tagged names in `[ko] ... | [en] ... | [vi] ...` form.
 - You can copy and edit a built-in program. Switching programs is blocked while a workout has recorded sets.
 
 ## Workout logging
@@ -72,13 +72,18 @@ FreeLift is a local, offline strength training log for Android. Every feature is
 
 ## Languages
 
-- Korean and English language packs.
-- Change the language in Settings or on the welcome screen.
-- All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). See [languages.md](languages.md).
+- English and Korean are built in. Other languages, including Vietnamese, live in `language-pack/<locale>/<locale>.json` plus single-language built-in program templates in `language-pack/<locale>/workout-template/*.txt`, and are downloaded when you choose them. Adding a complete locale folder to `main` publishes a language without code changes or an app release.
+- Change the language in Settings or on the welcome screen. When the phone language is not supported, English is used.
+- Local-first searchable language picker with native language names, locale codes, statuses, last-checked date, and **Follow system language**. Search filters bundled, downloaded, and previously listed packs on the device.
+- **Search online for more languages** asks for confirmation before connecting to GitHub. It checks connectivity first, warns when the connection is metered, shows a rate-limit reset time when needed, and keeps the previous list on failure.
+- Download a listed language from the picker after confirming the total size and data use; the pack JSON and all five templates download together. Built-in programs switch to the new language automatically, and **Copy and edit** shows clean single-language template text with comments in that language. Custom programs are never changed by a language switch, download, update, or removal.
+- Updates appear when the JSON SHA or any template SHA changes; structural changes or mixed-language templates in an update are rejected. Removing a downloaded pack asks for confirmation and deletes its templates too; removing the active pack returns to **Follow system language**. Bundled packs cannot be removed or replaced.
+- Downloaded packs and templates are stored in `language_packs.db` (version 2) with size, SHA, and download time. They are cache, not user data, and are not included in backups. See [storage.md](storage.md).
+- All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). Built-in program names, descriptions, days, comments, and custom exercise names live in each locale's single-language template files. See [languages.md](languages.md) and [remote-language-packs-v2.md](remote-language-packs-v2.md).
 
 ## Not included
 
-- No account, cloud sync, social feed, ads, analytics, or developer server.
-- No internet permission.
+- No account, cloud sync, social feed, ads, analytics, background sync, or developer server.
+- No network traffic unless you ask to search for or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data.
 - No Health Connect integration.
 - FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.

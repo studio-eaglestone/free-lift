@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +56,8 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.i18n.AppStrings
-import com.studioeaglestone.freelift.i18n.LanguagePack
+import com.studioeaglestone.freelift.i18n.LanguageRepository
+import com.studioeaglestone.freelift.i18n.buildLanguageOptions
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -71,9 +75,12 @@ private const val TEAM_NAME = "Studio Eagle Stone"
 fun OnboardingScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
-    languages: List<LanguagePack>,
+    languageRepository: LanguageRepository,
     currentLocale: String,
+    followSystem: Boolean,
+    systemLocale: String,
     onSelectLocale: (String) -> Unit,
+    onFollowSystem: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unit = viewModel.settings.unit
@@ -97,9 +104,12 @@ fun OnboardingScreen(
         WelcomeStep(
             strings = strings,
             previewProgram = viewModel.program(DEFAULT_PROGRAM_ID, strings.current.locale),
-            languages = languages,
+            languageRepository = languageRepository,
             currentLocale = currentLocale,
+            followSystem = followSystem,
+            systemLocale = systemLocale,
             onSelectLocale = onSelectLocale,
+            onFollowSystem = onFollowSystem,
             onStart = { step = STEP_EXPERIENCE },
             onSkip = viewModel::skipOnboarding,
             modifier = modifier,
@@ -428,13 +438,20 @@ fun OnboardingScreen(
 private fun WelcomeStep(
     strings: AppStrings,
     previewProgram: WorkoutProgram?,
-    languages: List<LanguagePack>,
+    languageRepository: LanguageRepository,
     currentLocale: String,
+    followSystem: Boolean,
+    systemLocale: String,
     onSelectLocale: (String) -> Unit,
+    onFollowSystem: () -> Unit,
     onStart: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
+    val languageState by languageRepository.state.collectAsState()
+    val languageOptions = remember(languageState) { buildLanguageOptions(languageState) }
+    val currentLanguageName = languageOptions.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -464,15 +481,23 @@ private fun WelcomeStep(
                     maxLines = 1,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                languages.forEach { pack ->
-                    FilterChip(
-                        selected = pack.locale == currentLocale,
-                        onClick = { onSelectLocale(pack.locale) },
-                        label = { Text(pack.name) },
-                    )
-                }
+            OutlinedButton(onClick = { showLanguagePicker = true }) {
+                Text(currentLanguageName)
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
             }
+        }
+
+        if (showLanguagePicker) {
+            LanguagePickerDialog(
+                strings = strings,
+                languageRepository = languageRepository,
+                currentLocale = currentLocale,
+                followSystem = followSystem,
+                systemLocale = systemLocale,
+                onSelectLocale = onSelectLocale,
+                onFollowSystem = onFollowSystem,
+                onDismiss = { showLanguagePicker = false },
+            )
         }
 
         Column(

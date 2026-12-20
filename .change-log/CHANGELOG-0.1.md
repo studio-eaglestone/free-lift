@@ -5,7 +5,7 @@
 - **Platform:** Android 8.0 or newer
 - **Package:** `com.studioeaglestone.freelift`
 
-FreeLift is a free, ad-free strength training log for Android. It keeps your program, sets, rest timer, plate calculator, and progress on your phone. There is no account, no ads, and no internet permission.
+FreeLift is a free, ad-free strength training log for Android. It keeps your program, sets, rest timer, plate calculator, and progress on your phone. There is no account and no ads, and the app makes no network request unless you ask it to search for or download a language pack.
 
 ## Download and install
 
@@ -46,7 +46,7 @@ This is the first FreeLift pre-release. It includes:
   - Beginner Linear 5×5
   - Push Pull Legs 3-Day
   - Upper Lower 4-Day
-- Custom programs written as text with a syntax guide, copy-and-edit for built-in programs, custom exercises, bodyweight and timed exercises, and bilingual `Korean | English` text.
+- Custom programs written as text with a syntax guide, copy-and-edit for built-in programs with a clean single-language template for the active language, custom exercises, bodyweight and timed exercises, and language-tagged text for custom programs.
 - Program search by program or exercise, with program changes locked after sets or failures are recorded in a workout.
 
 ### History and progress
@@ -62,7 +62,7 @@ This is the first FreeLift pre-release. It includes:
 
 ### Settings, schedules, and reminders
 
-- English and Korean.
+- English and Korean are built in. Other languages, including Vietnamese, can be searched and downloaded from GitHub in the language picker after you confirm, together with their localized built-in program templates. Built-in programs switch automatically with the language; custom programs stay as written.
 - kg and lb units.
 - Default rest time, warm-up display, and current exercise weights.
 - Workout schedule by weekdays or by an interval with rest days between workouts.
@@ -85,24 +85,24 @@ This is the first FreeLift pre-release. It includes:
 
 ### Privacy and permissions
 
-- No internet permission.
-- Permissions are used only for the rest-timer vibration, local workout reminders, and restoring reminders after restart.
+- No background network traffic. The app contacts GitHub only after you confirm an online language search or download, and it sends no workout or profile data.
+- Permissions are used only for the rest-timer vibration, local workout reminders, restoring reminders after restart, and user-requested language pack downloads (internet and network state).
 - FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
 
 ### Documentation
 
-- Updated README with a concise install section, latest release link, key screenshots, and Wiki links.
+- Updated README and documentation under `docs/` with a concise install section, latest release link, current screenshots, and Wiki links.
 - English user manual on the GitHub Wiki: Home, Install, User Guide, and FAQ, with current app screenshots.
-- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `THIRD_PARTY_NOTICES.md`.
+- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `docs/THIRD_PARTY_NOTICES.md`.
 
 ## Before you update
 
-This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/SECURITY.md).
+This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/docs/SECURITY.md).
 
 ## Not included
 
-- No account, cloud sync, social feed, ads, analytics, or developer server.
-- No internet permission.
+- No account, cloud sync, social feed, ads, analytics, background sync, or developer server.
+- No network traffic unless you ask to search for or download a language pack.
 - No Health Connect integration.
 
 ## Links
@@ -116,4 +116,4 @@ This is an early pre-release. Export a JSON backup before you update, and expect
 
 ## License
 
-FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/LICENSE). Copyright (C) 2026 studio-eaglestone.
+FreeLift is source-available under the PolyForm Strict License 1.0.0. See [LICENSE](https://github.com/studio-eaglestone/free-lift/blob/main/docs/LICENSE). Copyright (C) 2026 studio-eaglestone.

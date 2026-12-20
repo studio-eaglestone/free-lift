@@ -1,6 +1,14 @@
 {
   "locale": "en",
   "name": "English",
+  "englishName": "English",
+  "exerciseAliases": {
+    "squat": ["Squat", "Back Squat"],
+    "bench": ["Bench Press", "Bench"],
+    "row": ["Barbell Row", "Bent Over Row", "Row"],
+    "ohp": ["Overhead Press", "OHP", "Press"],
+    "deadlift": ["Deadlift"]
+  },
   "strings": {
     "app_name": "FreeLift",
     "common": {
@@ -31,6 +39,41 @@
     "settings": {
       "language": "Language",
       "language_description": "Choose the language for the app.",
+      "language_change": "Change",
+      "language_system": "Follow system language",
+      "language_system_current": "Now: {language}",
+      "language_picker_title": "Choose language",
+      "language_search": "Search languages",
+      "language_no_results": "No matching language.",
+      "language_search_online": "Search for more languages",
+      "language_last_checked": "Last checked: {date}",
+      "language_status_builtin": "Built in",
+      "language_status_downloaded": "Downloaded",
+      "language_status_not_downloaded": "Not downloaded",
+      "language_status_update": "Update available",
+      "language_status_unlisted": "No longer in the online list",
+      "language_search_dialog_title": "Search online for languages?",
+      "language_search_dialog_body": "FreeLift will connect to GitHub to get the list of available languages. It does not send your workout data.",
+      "language_search_dialog_body_metered": "FreeLift will connect to GitHub to get the list of available languages. You are on mobile data, so this may use your data plan. It does not send your workout data.",
+      "language_search_action": "Search",
+      "language_download_dialog_title": "Download {language}?",
+      "language_download_dialog_body": "About {size}. FreeLift will download this language pack and its built-in program templates from GitHub and save it on this device. It does not send your workout data.",
+      "language_download_dialog_body_metered": "About {size}. FreeLift will download this language pack and its built-in program templates from GitHub and save it on this device. You are on mobile data, so this may use your data plan. It does not send your workout data.",
+      "language_download_action": "Download",
+      "language_update_dialog_title": "Update {language}?",
+      "language_update_action": "Update",
+      "language_remove_dialog_title": "Remove downloaded language?",
+      "language_remove_dialog_body": "FreeLift will delete the downloaded {language} pack and its built-in program templates from this device. You can download it again later.",
+      "language_remove_action": "Remove",
+      "language_offline": "You are offline. Connect to the internet and try again.",
+      "language_rate_limited": "GitHub is limiting requests right now. Try again after {time}.",
+      "language_rate_limited_no_time": "GitHub is limiting requests right now. Try again later.",
+      "language_network_error": "Could not reach GitHub. Try again later.",
+      "language_invalid_pack": "This language pack is not valid and was not installed.",
+      "language_save_failed": "Could not save on this device.",
+      "language_up_to_date": "No new languages were found.",
+      "language_new_found": "New languages found: {count}",
+      "language_updated": "Language pack updated.",
       "units": "Weight unit",
       "units_kg": "kg",
       "units_lb": "lb",
@@ -362,8 +405,8 @@
       "name_required": "Enter a program name.",
       "help_button": "Syntax help",
       "help_title": "Template syntax",
-      "help": "name: Program name\ndescription: Korean description | English description\n// Write text for both languages as \"Korean | English\". Lines starting with # are comments.\n\n## Workout A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nSquat / 5x5 / 20kg / +2.5kg / 180s\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercises: Squat, Bench Press, Barbell Row, Overhead Press, Deadlift\n- Any other name becomes your own custom exercise.\n- Write exercise lines in English with the built-in names above.\n- Set workout frequency and warm-up display in Settings.",
-      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nSquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Workout B\nSquat / 5x5 / 20kg\nOverhead Press / 5x5 / 20kg\nDeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
+      "help": "name: Program name\ndescription: [en] English description | [vi] Mô tả tiếng Việt\n// Write text for more languages with tags like [en] text | [vi] text. Untagged text keeps the old \"Korean | English | Vietnamese\" order. Lines starting with # are comments.\n\n## [en] Workout A | [vi] Buổi A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercise IDs: squat, bench, row, ohp, deadlift\n- Write a built-in exercise by ID or by its name in any bundled language.\n- Any other name becomes your own custom exercise.\n- Set workout frequency and warm-up display in Settings.",
+      "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Workout B\nsquat / 5x5 / 20kg\nohp / 5x5 / 20kg\ndeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
     },
     "template": {
       "error_line": "Line {line}: {message}",
@@ -380,7 +423,8 @@
         "weight": "Write weight like \"20kg\": {text}",
         "increment": "Write increment like \"+2.5kg\": {text}",
         "rest": "Write rest like \"180s\" or \"3m\": {text}",
-        "schedule": "Write the schedule like \"mon,wed,fri\" or \"interval 2\": {text}"
+        "schedule": "Write the schedule like \"mon,wed,fri\" or \"interval 2\": {text}",
+        "structure": "The template does not match the built-in workout structure."
       }
     },
     "notification": {

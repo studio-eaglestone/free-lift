@@ -150,10 +150,29 @@ jobs:
             printf '%s\n' "$BADGING" | head -n 1
             exit 1
           fi
-          if printf '%s\n' "$BADGING" | grep -Fq "uses-permission: name='android.permission.INTERNET'"; then
-            echo "::error::The release APK must not request android.permission.INTERNET."
+          if unzip -Z1 "$APK_SOURCE" | grep -Eq '(^|/)\.|^assets/(docs|README|ROADMAP|SECURITY|THIRD_PARTY|LICENSE|CHANGELOG)'; then
+            echo "::error::The release APK must not package dot-folders or repository documents."
             exit 1
           fi
+          REQUIRED_PERMISSIONS="android.permission.VIBRATE android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE"
+          # AndroidX Core adds the app-scoped DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION signature permission.
+          ALLOWED_PERMISSIONS="$REQUIRED_PERMISSIONS com.studioeaglestone.freelift.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ACTUAL_PERMISSIONS="$(printf '%s\n' "$BADGING" | sed -nE "s/^uses-permission(-sdk-23)?: name='([^']*)'.*/\2/p" | sort -u)"
+          for permission in $ACTUAL_PERMISSIONS; do
+            case " $ALLOWED_PERMISSIONS " in
+              *" $permission "*) ;;
+              *)
+                echo "::error::The release APK requests an unexpected permission: $permission"
+                exit 1
+                ;;
+            esac
+          done
+          for permission in $REQUIRED_PERMISSIONS; do
+            if ! printf '%s\n' "$ACTUAL_PERMISSIONS" | grep -Fxq "$permission"; then
+              echo "::error::The release APK is missing an expected permission: $permission"
+              exit 1
+            fi
+          done
           mkdir -p dist
           APK_NAME="FreeLift-v${VERSION}.apk"
           CHECKSUM_NAME="${APK_NAME}.sha256"
@@ -225,7 +244,7 @@ jobs:
             exit 1
           fi
           NOTES_FILE=""
-          for CANDIDATE in "CHANGELOG-${VERSION}.md" "CHANGELOG-${VERSION%.*}.md"; do
+          for CANDIDATE in ".change-log/CHANGELOG-${VERSION}.md" ".change-log/CHANGELOG-${VERSION%.*}.md"; do
             if [ -s "$CANDIDATE" ]; then
               NOTES_FILE="$CANDIDATE"
               break

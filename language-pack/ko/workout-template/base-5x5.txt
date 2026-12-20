@@ -1,0 +1,18 @@
+// 기본 5×5
+// 형식: 운동 이름 / 세트x횟수 / 시작 무게 / 증량(선택) / 휴식(선택)
+// 내장 운동은 고정 ID나 설치된 언어의 이름으로 쓸 수 있습니다.
+// 내장 템플릿은 한 언어만 씁니다. [locale] 태그는 사용자 프로그램에서만 쓰세요.
+name: 기본 5×5
+description: 주 3회, 운동 A와 B를 번갈아 진행합니다.
+schedule: mon,wed,fri
+
+# Week 1
+## 운동 A
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
+
+## 운동 B
+squat / 5x5 / 20kg
+ohp / 5x5 / 20kg
+deadlift / 1x5 / 40kg

@@ -11,12 +11,14 @@ import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.LegacyBrandCleanup
+import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
@@ -39,6 +41,7 @@ import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.i18n.LanguageRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,11 +56,14 @@ data class ProgramSaveResult(
 class FreeLiftViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
-    private val templateRepository = ProgramTemplateRepository(application)
+    private val templateRepository = ProgramTemplateRepository()
+    private val languageRepository = LanguageRepository.getInstance(application)
+    private val exerciseCatalog: ExerciseCatalog
+        get() = languageRepository.state.value.exerciseCatalog
     private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
 
-    private var activeLocale: String = "ko"
+    private var activeLocale: String = LocaleTags.FALLBACK
 
     var data: AppData by mutableStateOf(loadData())
         private set
@@ -85,11 +91,20 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun availablePrograms(locale: String): List<ProgramSummary> =
-        templateRepository.summaries(data.customPrograms, locale)
+        templateRepository.summaries(
+            data.customPrograms,
+            locale,
+            exerciseCatalog,
+            languageRepository.builtInTemplatesFor(locale),
+            languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK),
+        )
 
     fun program(id: String, locale: String): WorkoutProgram? {
-        val text = data.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
-        return ProgramTemplateParser.parse(id, text, locale).program
+        val custom = data.customPrograms[id]
+        if (custom != null) {
+            return ProgramTemplateParser.parse(id, custom, locale, exerciseCatalog).program
+        }
+        return parseBuiltInProgram(id, locale)
     }
 
     fun activeProgram(locale: String = activeLocale): WorkoutProgram {
@@ -101,8 +116,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun baseProgram(id: String, locale: String): WorkoutProgram =
         program(id, locale) ?: activeProgram(locale)
 
-    fun templateText(id: String): String? =
-        data.customPrograms[id] ?: templateRepository.builtInTexts[id]
+    fun templateText(id: String, locale: String): String? =
+        data.customPrograms[id] ?: languageRepository.builtInTemplatesFor(locale)[id]
 
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
@@ -149,7 +164,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             text
         }
         val sourceText = LegacyBrandCleanup.cleanTemplate(rawSourceText)
-        val result = ProgramTemplateParser.parse(id, sourceText, locale)
+        val result = ProgramTemplateParser.parse(id, sourceText, locale, exerciseCatalog)
         if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
         val program = result.program ?: return ProgramSaveResult(id = null, errors = result.errors)
         var updated = data.copy(customPrograms = data.customPrograms + (id to sourceText))
@@ -408,7 +423,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun exportJson(): String = AppDataCodec.encode(data)
 
     fun importJson(json: String): Boolean {
-        return when (val result = WorkoutImport.classify(json)) {
+        return when (val result = WorkoutImport.classify(json, exerciseCatalog)) {
             is WorkoutImportResult.Sessions -> importSessions(LegacyBrandCleanup.cleanSessions(result.sessions))
             WorkoutImportResult.FreeLiftBackup -> importBackup(json)
             WorkoutImportResult.Invalid -> false
@@ -497,8 +512,18 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun programFor(source: AppData, id: String, locale: String): WorkoutProgram? {
-        val text = source.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
-        return ProgramTemplateParser.parse(id, text, locale).program
+        val custom = source.customPrograms[id]
+        if (custom != null) {
+            return ProgramTemplateParser.parse(id, custom, locale, exerciseCatalog).program
+        }
+        return parseBuiltInProgram(id, locale)
+    }
+
+    private fun parseBuiltInProgram(id: String, locale: String): WorkoutProgram? {
+        val englishTemplates = languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK)
+        val canonicalText = englishTemplates[id] ?: return null
+        val text = languageRepository.builtInTemplatesFor(locale)[id] ?: canonicalText
+        return templateRepository.parseBuiltIn(id, text, locale, exerciseCatalog, canonicalText).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

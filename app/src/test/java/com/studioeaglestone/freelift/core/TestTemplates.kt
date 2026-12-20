@@ -1,12 +1,15 @@
 package com.studioeaglestone.freelift.core
 
-import java.io.File
-
 object TestTemplates {
-    fun load(id: String = DEFAULT_PROGRAM_ID): WorkoutProgram {
-        val dir = System.getProperty("workoutTemplateDir") ?: "workout-template"
-        val text = File(dir, "$id.txt").readText(Charsets.UTF_8)
-        return ProgramTemplateParser.parse(id, text, "ko").program
-            ?: error("Template $id failed to parse")
+    fun text(id: String = DEFAULT_PROGRAM_ID, locale: String = "ko"): String =
+        TestLanguagePacks.templates.getValue(locale).getValue(id)
+
+    fun load(id: String = DEFAULT_PROGRAM_ID, locale: String = "ko"): WorkoutProgram {
+        val canonicalText = TestLanguagePacks.templates.getValue("en").getValue(id)
+        val canonical = ProgramTemplateParser.parse(id, canonicalText, "en", TestExercises.catalog).program
+            ?: error("English template $id failed to parse")
+        val text = text(id, locale)
+        val result = ProgramTemplateParser.parseBuiltIn(id, text, locale, TestExercises.catalog, canonical)
+        return result.program ?: error("Template $id ($locale) failed: ${result.errors}")
     }
 }

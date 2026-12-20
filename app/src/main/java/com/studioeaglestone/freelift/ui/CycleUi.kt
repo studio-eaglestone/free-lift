@@ -38,9 +38,6 @@ import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.i18n.AppStrings
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 private val DAY_KEY_SUFFIXES = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
@@ -393,18 +390,4 @@ fun cycleSummaryLine(data: AppData, strings: AppStrings, now: Long): String {
         "target" to progress.targetThisWeek.toString(),
     )
     return "$sessions · $week"
-}
-
-internal fun formatShortDate(millis: Long, localeCode: String): String {
-    val korean = localeCode == "ko"
-    val pattern = if (korean) "M월 d일" else "MMM d"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
-}
-
-internal fun formatDateWithWeekday(millis: Long, localeCode: String): String {
-    val korean = localeCode == "ko"
-    val pattern = if (korean) "M월 d일 (E)" else "EEE, MMM d"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
 }

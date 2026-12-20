@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="FreeLift logo" width="140">
+<img src="../assets/logo.png" alt="FreeLift logo" width="140">
 
 # FreeLift
 
 **Simple 5×5 strength logging. Free for everyone.**
 
 A free, ad-free strength training log for 5×5 and barbell programs.
-No account. No ads. No internet permission.
+No account. No ads. No network unless you search or download a language pack.
 
 [![Download latest APK](https://img.shields.io/badge/Download-Latest_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/studio-eaglestone/free-lift/releases/latest)
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
-[![No internet permission](https://img.shields.io/badge/Internet-no_permission-lightgrey)](docs/privacy.md)
+[![Network only for language packs](https://img.shields.io/badge/Network-language_packs_on_request-lightgrey)](privacy.md)
 
 [Install](#install) · [User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
@@ -37,22 +37,22 @@ The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
-FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on your device. Releases before v1.0 are marked **Pre-release**.
+FreeLift is in early development (v0.2.0, Android 8.0+). The app runs on your device. It contacts GitHub only when you ask it to search for or download a language pack. Releases before v1.0 are marked **Pre-release**.
 
 ## Features
 
 <table align="center">
   <tr>
     <td align="center">
-      <img src="docs/screenshots/01-workout.png" width="220" alt="FreeLift workout screen with a completed set and the rest timer running"><br>
+      <img src="screenshots/01-workout.png" width="220" alt="FreeLift workout screen with a completed set and the rest timer running"><br>
       <sub>Log sets and start the rest timer</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/02-history.png" width="220" alt="FreeLift progress summary with a 6-week streak, 200 kg Big 3 total, and weekly report"><br>
+      <img src="screenshots/02-history.png" width="220" alt="FreeLift progress summary with a 6-week streak, 200 kg Big 3 total, and weekly report"><br>
       <sub>See your streak, Big 3 total, and weekly volume</sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/03-programs.png" width="220" alt="FreeLift program list with built-in 5x5 and split programs"><br>
+      <img src="screenshots/03-programs.png" width="220" alt="FreeLift program list with built-in 5x5 and split programs"><br>
       <sub>Start from 5 built-in programs</sub>
     </td>
   </tr>
@@ -64,33 +64,36 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on y
 - **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
 - **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
 - **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
-- **Your language:** Korean and English.
-- **No internet permission:** nothing leaves your phone.
+- **Your language:** English and Korean built in; more languages, including Vietnamese, are downloaded with their localized built-in program templates from GitHub in the language picker.
+- **No hidden network traffic:** the app contacts GitHub only when you ask to search for or download a language pack. It sends no workout or profile data.
 
-[Full feature list](docs/features.md)
+[Full feature list](features.md)
 
 ## Languages
 
-Korean and English are supported. Language files are in [`language-pack/`](language-pack/).
+English and Korean are built in. Other languages, including Vietnamese, are available from GitHub through the language picker. A language pack contains `language-pack/<locale>/<locale>.json` and single-language built-in program templates under `workout-template/`. **Search for more languages** fetches the list from GitHub after you confirm; downloading a pack gets the text and all five templates together and switches built-in programs automatically. Custom programs are never changed. Downloaded packs are stored on the device and can be removed at any time; removing the active pack returns to **Follow system language**, and unsupported phone languages use English. Adding a complete `language-pack/<locale>/` folder to `main` publishes a language for online search without code changes.
 
 ## Privacy
 
-- Your data stays on your device. There is no server, account, ads, or analytics.
-- The app has no internet permission.
+- Your data stays on your device. There is no server, account, ads, analytics, or background network sync.
+- No network unless you ask to search for or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data.
 - Backup files and imported history are handled only at your request.
 
-[Privacy details](docs/privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
+[Privacy details](privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
 
 ## Docs
 
 - [User Manual](https://github.com/studio-eaglestone/free-lift/wiki)
-- [Changelog 0.1](CHANGELOG-0.1.md)
-- [Features](docs/features.md)
-- [Architecture](docs/architecture.md)
-- [Storage](docs/storage.md)
-- [Development](docs/development.md)
-- [Languages](docs/languages.md)
-- [Privacy](docs/privacy.md)
+- [Changelog 0.2](../.change-log/CHANGELOG-0.2.md)
+- [Changelog 0.1](../.change-log/CHANGELOG-0.1.md)
+- [Features](features.md)
+- [Architecture](architecture.md)
+- [Storage](storage.md)
+- [Development](development.md)
+- [Languages](languages.md)
+- [Remote language packs v2](remote-language-packs-v2.md)
+- [Remote language packs v1](remote-language-packs.md)
+- [Privacy](privacy.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md)
 
@@ -98,9 +101,12 @@ Korean and English are supported. Language files are in [`language-pack/`](langu
 
 FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository.
 
-- Bug reports and feature requests are accepted through GitHub Issues.
+The repository is public and GitHub Issues are enabled, so anyone with a GitHub account can open an issue at [GitHub Issues](https://github.com/studio-eaglestone/free-lift/issues).
+
+- Bug reports and feature requests are welcome. For a bug, include the app version, Android version, and steps to reproduce it. Do not include personal data.
+- GitHub allows forks and pull requests on a public repository. The author does not merge outside changes; issue reports and ideas are the supported way to contribute.
 - A Discord community is planned for later.
-- Report security problems privately as described in [SECURITY.md](SECURITY.md).
+- Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Support
 

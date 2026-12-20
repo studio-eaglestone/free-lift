@@ -23,15 +23,27 @@ data class ProgramSummary(
     val description: String get() = program?.description.orEmpty()
 }
 
+/** Built-in template file IDs. Each language owns one clean template file per ID. */
+val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
+    "base-5x5",
+    "base-5x5-plus",
+    "beginner-linear-5x5",
+    "upper-lower-4-day",
+    "push-pull-legs",
+)
+
 /**
  * Parses a workout template text file.
  *
  * Format:
  *   name: Program name
- *   description: Korean description | English description
+ *   description: [ko] 설명 | [en] Description | [vi] Mô tả
  *   # Week 1
- *   ## Day title (Korean | English)
- *   Exercise name / 5x5 / 20kg / +2.5kg / 180s
+ *   ## [ko] 운동 A | [en] Workout A | [vi] Buổi A
+ *   Exercise (ID, any language name, or [ko] 이름 | [en] Name) / 5x5 / 20kg / +2.5kg / 180s
+ *
+ * Built-in template files are single-language. Language-tagged text and older untagged
+ * "Korean | English | Vietnamese" text stay readable for custom programs and imports.
  */
 object ProgramTemplateParser {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)$")
@@ -39,6 +51,7 @@ object ProgramTemplateParser {
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT = Regex("^\\+\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val REST = Regex("^(\\d+)\\s*(s|sec|m)?$", RegexOption.IGNORE_CASE)
+    private val LOCALE_TAG = Regex("^\\[([A-Za-z0-9_-]+)]\\s*")
 
     private data class DayBuilder(
         val line: Int,
@@ -46,7 +59,12 @@ object ProgramTemplateParser {
         val exercises: MutableList<Exercise> = mutableListOf(),
     )
 
-    fun parse(id: String, text: String, locale: String): TemplateParseResult {
+    fun parse(
+        id: String,
+        text: String,
+        locale: String,
+        catalog: ExerciseCatalog,
+    ): TemplateParseResult {
         val errors = mutableListOf<TemplateError>()
         var name: String? = null
         var description = ""
@@ -89,7 +107,9 @@ object ProgramTemplateParser {
                             name = localizedValue
                         }
                     }
-                    "description" -> description = localized(value, locale)
+                    "description" -> {
+                        description = localized(value, locale)
+                    }
                     "schedule" -> {
                         val parsed = parseSchedule(value)
                         if (parsed == null) {
@@ -103,7 +123,7 @@ object ProgramTemplateParser {
                 return@forEachIndexed
             }
 
-            val exercise = parseExercise(line, lineNo, locale, errors) ?: return@forEachIndexed
+            val exercise = parseExercise(line, lineNo, locale, catalog, errors) ?: return@forEachIndexed
             val day = currentDay
             if (day.exercises.any { it.id == exercise.id }) {
                 errors += TemplateError(
@@ -142,10 +162,41 @@ object ProgramTemplateParser {
         return TemplateParseResult(program = program, errors = emptyList())
     }
 
+    /**
+     * Parses a localized built-in template and aligns its custom exercise IDs to the
+     * canonical English template. Returns a structure error when shapes differ.
+     */
+    fun parseBuiltIn(
+        id: String,
+        text: String,
+        locale: String,
+        catalog: ExerciseCatalog,
+        canonical: WorkoutProgram?,
+    ): TemplateParseResult {
+        val result = parse(id, text, locale, catalog)
+        val program = result.program
+        if (!result.isValid || program == null) return result
+        if (canonical == null) {
+            return TemplateParseResult(
+                program = null,
+                errors = listOf(TemplateError(1, "template.error.structure")),
+            )
+        }
+        return runCatching {
+            result.copy(program = alignBuiltInProgram(program, canonical))
+        }.getOrElse {
+            TemplateParseResult(
+                program = null,
+                errors = listOf(TemplateError(1, "template.error.structure")),
+            )
+        }
+    }
+
     private fun parseExercise(
         line: String,
         lineNo: Int,
         locale: String,
+        catalog: ExerciseCatalog,
         errors: MutableList<TemplateError>,
     ): Exercise? {
         val parts = line.split('/').map { it.trim() }
@@ -262,8 +313,8 @@ object ProgramTemplateParser {
             }
         }
 
-        val stableName = if (rawName.contains('|')) rawName.split('|', limit = 2)[1].trim() else rawName
-        val builtIn = Exercises.findByName(localizedName) ?: Exercises.findByName(rawName)
+        val stableName = stableExerciseName(rawName)
+        val builtIn = catalog.find(localizedName) ?: if (rawName != localizedName) catalog.find(rawName) else null
         return if (builtIn != null) {
             builtIn.copy(
                 sets = sets,
@@ -334,20 +385,102 @@ object ProgramTemplateParser {
         return WeightMath.toKg(value, unit)
     }
 
-    private fun customId(name: String): String {
-        val slug = name.lowercase()
-            .map { ch -> if (ch.isLetterOrDigit()) ch else '-' }
-            .joinToString("")
-            .trim('-')
-            .replace(Regex("-+"), "-")
-        return "custom-" + slug.ifEmpty { "exercise" }
+    private fun customId(name: String): String = "custom-" + ExerciseIds.slug(name)
+
+    private fun stableExerciseName(rawName: String): String {
+        val parts = rawName.split('|').map { it.trim() }
+        val tagged = taggedParts(parts)
+        if (tagged.isNotEmpty()) {
+            tagged.firstOrNull { it.first == LocaleTags.FALLBACK }?.let { return it.second }
+            tagged.firstOrNull { LocaleTags.language(it.first) == LocaleTags.FALLBACK }?.let { return it.second }
+            return tagged.first().second
+        }
+        if (parts.size == 1) return parts.first()
+        return parts.getOrNull(1)?.takeUnless { it.isEmpty() } ?: parts.first()
+    }
+
+    private fun taggedParts(parts: List<String>): List<Pair<String, String>> = parts.mapNotNull { part ->
+        val match = LOCALE_TAG.find(part) ?: return@mapNotNull null
+        val tag = LocaleTags.normalize(match.groupValues[1])
+        val text = part.substring(match.range.last + 1).trim()
+        if (tag.isEmpty() || text.isEmpty()) null else tag to text
     }
 
     private fun localized(raw: String, locale: String): String {
-        if (!raw.contains('|')) return raw.trim()
-        val parts = raw.split('|', limit = 2)
-        val ko = parts[0].trim()
-        val en = parts[1].trim()
-        return if (locale == "ko") ko.ifEmpty { en } else en.ifEmpty { ko }
+        val parts = raw.split('|').map { it.trim() }
+        if (parts.any { LOCALE_TAG.containsMatchIn(it) }) {
+            val tagged = taggedParts(parts)
+            if (tagged.isEmpty()) return ""
+            val byLocale = linkedMapOf<String, String>()
+            for ((tag, text) in tagged) {
+                if (!byLocale.containsKey(tag)) byLocale[tag] = text
+            }
+            LocaleTags.matchLocale(locale, byLocale.keys)?.let { return byLocale.getValue(it) }
+            LocaleTags.matchLocale(LocaleTags.FALLBACK, byLocale.keys)?.let { return byLocale.getValue(it) }
+            return byLocale.values.first()
+        }
+        if (parts.size == 1) return parts.first()
+        return legacyLocalized(parts, locale)
+    }
+
+    /**
+     * Legacy untagged "Korean | English | Vietnamese" order for older custom programs.
+     * Do not add new languages here: new template text must use [locale] tags.
+     */
+    private fun legacyLocalized(parts: List<String>, locale: String): String {
+        val order = when (LocaleTags.language(locale)) {
+            "ko" -> listOf(0, 1, 2)
+            "vi" -> listOf(2, 1, 0)
+            else -> listOf(1, 0, 2)
+        }
+        for (index in order) {
+            val value = parts.getOrNull(index)
+            if (!value.isNullOrEmpty()) return value
+        }
+        return parts.firstOrNull().orEmpty()
     }
 }
+
+/**
+ * Checks a localized built-in program against the canonical English program and keeps
+ * custom exercise IDs from the canonical template. Display text is never changed.
+ * Throws [IllegalArgumentException] when the workout structure differs.
+ */
+fun alignBuiltInProgram(program: WorkoutProgram, canonical: WorkoutProgram): WorkoutProgram {
+    require(program.schedule == canonical.schedule) { "schedule does not match the built-in template" }
+    require(program.days.size == canonical.days.size) { "day count does not match the built-in template" }
+    val days = program.days.mapIndexed { dayIndex, day ->
+        val expectedDay = canonical.days[dayIndex]
+        require(day.exercises.size == expectedDay.exercises.size) {
+            "exercise count does not match the built-in template on day ${dayIndex + 1}"
+        }
+        val exercises = day.exercises.mapIndexed { exerciseIndex, exercise ->
+            val expected = expectedDay.exercises[exerciseIndex]
+            val where = "day ${dayIndex + 1}, exercise ${exerciseIndex + 1}"
+            require((exercise.nameKey != null) == (expected.nameKey != null)) {
+                "built-in or custom exercise type differs at $where"
+            }
+            if (expected.nameKey != null) {
+                require(exercise.id == expected.id) { "built-in exercise differs at $where" }
+            }
+            require(exercise.type == expected.type) { "exercise type differs at $where" }
+            require(exercise.sets == expected.sets) { "sets differ at $where" }
+            require(exercise.reps == expected.reps) { "reps or time differ at $where" }
+            require(sameWeight(exercise.defaultWeightKg, expected.defaultWeightKg)) {
+                "starting weight differs at $where"
+            }
+            require(sameOptionalWeight(exercise.incrementKg, expected.incrementKg)) {
+                "increment differs at $where"
+            }
+            require(exercise.restSeconds == expected.restSeconds) { "rest differs at $where" }
+            if (expected.nameKey == null) exercise.copy(id = expected.id) else exercise
+        }
+        day.copy(exercises = exercises)
+    }
+    return program.copy(days = days)
+}
+
+private fun sameWeight(a: Double, b: Double): Boolean = kotlin.math.abs(a - b) < 1e-6
+
+private fun sameOptionalWeight(a: Double?, b: Double?): Boolean =
+    if (a == null || b == null) a == b else sameWeight(a, b)

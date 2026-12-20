@@ -1,30 +1,39 @@
 package com.studioeaglestone.freelift.i18n
 
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
+import com.studioeaglestone.freelift.core.ExerciseCatalog
+import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
-import java.io.File
+import com.studioeaglestone.freelift.core.TestLanguagePacks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class LanguagePackTest {
 
-    private fun loadPacks(): Map<String, LanguagePack> {
-        val dir = File(System.getProperty("languagePackDir") ?: "../language-pack")
-        return dir.listFiles { file -> file.isFile && file.extension == "json" }
-            .orEmpty()
-            .associate { file ->
-                val pack = parseLanguagePack(file.readText(Charsets.UTF_8))
-                pack.locale to pack
-            }
+    private fun loadPacks(): Map<String, LanguagePack> = TestLanguagePacks.packs
+
+    @Test
+    fun `language packs exist and include the english fallback`() {
+        val packs = loadPacks()
+        assertTrue(packs.isNotEmpty())
+        assertTrue(packs.containsKey(LocaleTags.FALLBACK))
+        for ((locale, pack) in packs) {
+            assertTrue("$locale name is blank", pack.name.isNotBlank())
+            assertTrue("$locale englishName is blank", pack.englishName.isNotBlank())
+        }
     }
 
     @Test
-    fun `korean and english packs have the same keys`() {
+    fun `all language packs have the same keys`() {
         val packs = loadPacks()
-        assertTrue(packs.containsKey("ko"))
-        assertTrue(packs.containsKey("en"))
-        assertEquals(packs.getValue("ko").strings.keys, packs.getValue("en").strings.keys)
+        val expected = packs.getValue(LocaleTags.FALLBACK).strings.keys
+        for ((locale, pack) in packs) {
+            assertEquals("$locale keys differ", expected, pack.strings.keys)
+        }
     }
 
     @Test
@@ -38,32 +47,156 @@ class LanguagePackTest {
     }
 
     @Test
-    fun `english pack contains no korean text`() {
+    fun `non korean packs contain no korean text`() {
         val packs = loadPacks()
         val hangul = Regex("[\\uAC00-\\uD7A3]")
-        val offenders = packs.getValue("en").strings
-            .filterValues { hangul.containsMatchIn(it) }
-            .keys
-        assertTrue("English pack has Korean text: $offenders", offenders.isEmpty())
+        for (locale in TestLanguagePacks.nonKoreanLocales) {
+            val pack = packs.getValue(locale)
+            val offenders = pack.strings
+                .filterValues { hangul.containsMatchIn(it) }
+                .keys
+            assertTrue("$locale pack has Korean text: $offenders", offenders.isEmpty())
+            val aliasOffenders = pack.exerciseAliases.values.flatten()
+                .filter { hangul.containsMatchIn(it) }
+            assertTrue("$locale pack has Korean aliases: $aliasOffenders", aliasOffenders.isEmpty())
+        }
+    }
+
+    @Test
+    fun `every language folder has a matching pack and complete template set`() {
+        val dirs = TestLanguagePacks.rootDir.listFiles { file -> file.isDirectory }
+            .orEmpty()
+            .sortedBy { it.name }
+        assertTrue(dirs.isNotEmpty())
+        for (dir in dirs) {
+            val locale = dir.name
+            assertTrue("invalid locale folder: $locale", isValidRemoteLocaleTag(locale))
+            assertTrue("$locale pack file is missing", File(dir, "$locale.json").isFile)
+            val templateDir = File(dir, "workout-template")
+            val templateIds = templateDir.listFiles { file -> file.isFile && file.extension == "txt" }
+                .orEmpty()
+                .map { it.nameWithoutExtension }
+                .toSet()
+            assertEquals("$locale template set", BUILT_IN_TEMPLATE_IDS, templateIds)
+            assertFalse("legacy root pack file: $locale", File(TestLanguagePacks.rootDir, "$locale.json").exists())
+        }
+        assertFalse(
+            "legacy root workout-template folder",
+            File(TestLanguagePacks.rootDir.parentFile, "workout-template").exists(),
+        )
+    }
+
+    @Test
+    fun `built in exercise names and aliases resolve in every language`() {
+        val packs = loadPacks()
+        val catalog = buildExerciseCatalog(packs.values)
+        for (exercise in Exercises.all) {
+            assertEquals(exercise.id, catalog.find(exercise.id)?.id)
+            assertEquals(exercise.id, catalog.find(exercise.id.uppercase())?.id)
+            for ((locale, pack) in packs) {
+                val displayName = pack.strings.getValue("exercise.${exercise.id}")
+                assertEquals("$locale display name: $displayName", exercise.id, catalog.find(displayName)?.id)
+                pack.exerciseAliases[exercise.id].orEmpty().forEach { alias ->
+                    assertEquals("$locale alias: $alias", exercise.id, catalog.find(alias)?.id)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `exercise aliases reference known exercises and have no blank values`() {
+        val knownIds = Exercises.all.map { it.id }.toSet()
+        for ((locale, pack) in loadPacks()) {
+            for ((id, aliases) in pack.exerciseAliases) {
+                assertTrue("$locale unknown exercise id: $id", id in knownIds)
+                for (alias in aliases) {
+                    assertFalse("$locale/$id blank alias", alias.isBlank())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `exercise names and aliases do not conflict across exercises`() {
+        val owners = Exercises.all.associate { ExerciseCatalog.normalizeKey(it.id) to it.id }.toMutableMap()
+        for (pack in loadPacks().values.sortedBy { it.locale }) {
+            for (exercise in Exercises.all) {
+                val names = listOfNotNull(pack.strings["exercise.${exercise.id}"]) +
+                    pack.exerciseAliases[exercise.id].orEmpty()
+                for (name in names) {
+                    val key = ExerciseCatalog.normalizeKey(name)
+                    if (key.isEmpty()) continue
+                    val previous = owners.put(key, exercise.id)
+                    assertTrue(
+                        "key '$key' maps to both $previous and ${exercise.id}",
+                        previous == null || previous == exercise.id,
+                    )
+                }
+            }
+        }
     }
 
     @Test
     fun `editor samples are valid programs in their own language`() {
         val packs = loadPacks()
+        val catalog = buildExerciseCatalog(packs.values)
         for ((locale, pack) in packs) {
             val sample = pack.strings.getValue("editor.sample")
-            val parsed = ProgramTemplateParser.parse("custom-sample", sample, locale)
+            val parsed = ProgramTemplateParser.parse("custom-sample", sample, locale, catalog)
             assertTrue("$locale sample errors: ${parsed.errors}", parsed.isValid)
             assertTrue(parsed.program!!.name.isNotBlank())
         }
     }
 
     @Test
-    fun `missing key falls back to korean`() {
-        val packs = loadPacks()
-        val strings = AppStrings(packs, packs.getValue("en"))
-        assertEquals(packs.getValue("ko").strings["app_name"], strings["app_name"])
-        assertEquals("비어있는키", strings["비어있는키"])
+    fun `pack parser rejects malformed packs and normalizes locale tags`() {
+        val ok = parseLanguagePack("""{"locale":"pt_br","name":"Português","strings":{"a":"Olá"}}""")
+        assertEquals("pt-BR", ok.locale)
+        assertTrue(runCatching { parseLanguagePack("{") }.isFailure)
+        assertTrue(runCatching { parseLanguagePack("""{"name":"X","strings":{"a":"x"}}""") }.isFailure)
+        assertTrue(runCatching { parseLanguagePack("""{"locale":"en","name":"X","strings":{"a":" "}}""") }.isFailure)
+        assertTrue(
+            runCatching {
+                parseLanguagePack("""{"locale":"en","name":"X","strings":{"a":"x"},"exerciseAliases":{"squat":[]}}""")
+            }.isFailure,
+        )
+        assertTrue(
+            runCatching {
+                parseLanguagePack("""{"locale":"en","name":"X","strings":{"a":"x"},"exerciseAliases":{"squat":[" "]}}""")
+            }.isFailure,
+        )
+    }
+
+    @Test
+    fun `pack parser ignores the legacy inline templates field`() {
+        val pack = parseLanguagePack(
+            """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":{"base-5x5":{"name":"5×5 ベース","days":["A","B"]}}}""",
+        )
+        assertEquals("ja", pack.locale)
+        assertEquals("日本語", pack.name)
+        assertEquals("x", pack.strings.getValue("a"))
+    }
+
+    @Test
+    fun `missing key falls back to english`() {
+        val english = LanguagePack(
+            locale = "en",
+            name = "English",
+            strings = mapOf("only_in_english" to "Fallback", "app_name" to "FreeLift"),
+        )
+        val korean = LanguagePack(
+            locale = "ko",
+            name = "한국어",
+            strings = mapOf("app_name" to "FreeLift"),
+        )
+        val packs = mapOf("en" to english, "ko" to korean)
+        val fromKorean = AppStrings(packs, korean)
+        assertEquals("Fallback", fromKorean["only_in_english"])
+        assertEquals("FreeLift", fromKorean["app_name"])
+        assertEquals("비어있는키", fromKorean["비어있는키"])
+        val fromEnglish = AppStrings(packs, english)
+        assertEquals("Fallback", fromEnglish["only_in_english"])
+        assertEquals("missing.key", fromEnglish["missing.key"])
     }
 
     @Test

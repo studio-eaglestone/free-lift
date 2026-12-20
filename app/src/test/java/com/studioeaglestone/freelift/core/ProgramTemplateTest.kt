@@ -6,57 +6,67 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class ProgramTemplateTest {
 
-    private fun templateDir(): File =
-        File(System.getProperty("workoutTemplateDir") ?: "workout-template")
-
     private fun parse(text: String, locale: String = "en"): TemplateParseResult =
-        ProgramTemplateParser.parse("test", text.trimIndent(), locale)
+        ProgramTemplateParser.parse("test", text.trimIndent(), locale, TestExercises.catalog)
 
     @Test
-    fun `every built in template file parses in both languages`() {
-        val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
-        assertTrue(files.size >= 3)
-        val ids = files.map { it.name.removeSuffix(".txt") }
-        assertTrue(ids.containsAll(listOf("base-5x5", "beginner-linear-5x5", "base-5x5-plus")))
-
-        for (file in files) {
-            for (locale in listOf("ko", "en")) {
-                val id = file.name.removeSuffix(".txt")
-                val result = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), locale)
-                assertTrue("$id ($locale): ${result.errors}", result.isValid)
-                val program = result.program!!
-                assertTrue(program.name.isNotBlank())
-                assertTrue(program.description.isNotBlank())
-                assertTrue(program.days.isNotEmpty())
-                assertTrue(program.days.all { day -> day.title.isNotBlank() && day.exercises.isNotEmpty() })
+    fun `every language folder has complete templates that parse and match english`() {
+        for (locale in TestLanguagePacks.locales) {
+            val templates = TestLanguagePacks.templates.getValue(locale)
+            assertEquals("$locale template ids", BUILT_IN_TEMPLATE_IDS, templates.keys)
+            for (id in BUILT_IN_TEMPLATE_IDS) {
+                val program = TestTemplates.load(id, locale)
+                assertTrue("$locale/$id name is blank", program.name.isNotBlank())
+                assertTrue("$locale/$id description is blank", program.description.isNotBlank())
+                assertTrue("$locale/$id has no days", program.days.isNotEmpty())
+                assertTrue(
+                    "$locale/$id has an empty day",
+                    program.days.all { day -> day.title.isNotBlank() && day.exercises.isNotEmpty() },
+                )
             }
         }
     }
 
     @Test
-    fun `built in templates show english text without korean`() {
-        val files = templateDir().listFiles { file -> file.extension == "txt" }.orEmpty()
+    fun `built in template files use one language and no korean outside korean`() {
         val hangul = Regex("[\\uAC00-\\uD7A3]")
-        for (file in files) {
-            val id = file.name.removeSuffix(".txt")
-            val program = ProgramTemplateParser.parse(id, file.readText(Charsets.UTF_8), "en").program!!
-            assertFalse("$id name has Korean", hangul.containsMatchIn(program.name))
-            assertFalse("$id description has Korean", hangul.containsMatchIn(program.description))
-            for (day in program.days) {
-                assertFalse("$id day has Korean", hangul.containsMatchIn(day.title))
+        val localeTags = Regex("\\[[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?]")
+        for (locale in TestLanguagePacks.locales) {
+            for ((id, text) in TestLanguagePacks.templates.getValue(locale)) {
+                assertFalse("$locale/$id has locale tags", localeTags.containsMatchIn(text))
+                if (LocaleTags.language(locale) != "ko") {
+                    assertFalse("$locale/$id has Korean text", hangul.containsMatchIn(text))
+                }
             }
+        }
+    }
+
+    @Test
+    fun `localized templates use their own language text`() {
+        val en = TestTemplates.load("base-5x5", "en")
+        val ko = TestTemplates.load("base-5x5", "ko")
+        val vi = TestTemplates.load("base-5x5", "vi")
+        assertEquals("Base 5×5", en.name)
+        assertEquals("기본 5×5", ko.name)
+        assertEquals("5×5 cơ bản", vi.name)
+        assertEquals(listOf("Workout A", "Workout B"), en.days.map { it.title })
+        assertEquals(listOf("운동 A", "운동 B"), ko.days.map { it.title })
+        assertEquals(listOf("Buổi A", "Buổi B"), vi.days.map { it.title })
+        for (program in listOf(en, ko, vi)) {
+            assertEquals(listOf("squat", "bench", "row"), program.days[0].exercises.map { it.id })
+            assertEquals(listOf("squat", "ohp", "deadlift"), program.days[1].exercises.map { it.id })
+            assertEquals("exercise.squat", program.days[0].exercises[0].nameKey)
         }
     }
 
     @Test
     fun `base template matches the original program`() {
-        val program = TestTemplates.load()
-        assertEquals("기본 5×5", program.name)
-        assertEquals(listOf("운동 A", "운동 B"), program.days.map { it.title })
+        val program = TestTemplates.load(locale = "en")
+        assertEquals("Base 5×5", program.name)
+        assertEquals(listOf("Workout A", "Workout B"), program.days.map { it.title })
         assertEquals(listOf("squat", "bench", "row"), program.days[0].exercises.map { it.id })
         assertEquals(listOf("squat", "ohp", "deadlift"), program.days[1].exercises.map { it.id })
 
@@ -75,13 +85,14 @@ class ProgramTemplateTest {
     @Test
     fun `localized headers and descriptions pick the requested language`() {
         val text = """
-            name: 나만의 운동 | My Workout
-            description: 한국어 설명 | English description
-            ## 운동 A | Workout A
+            name: 나만의 운동 | My Workout | Chương trình của tôi
+            description: 한국어 설명 | English description | Mô tả tiếng Việt
+            ## 운동 A | Workout A | Buổi A
             Squat / 5x5 / 20kg
         """
         val ko = parse(text, "ko").program!!
         val en = parse(text, "en").program!!
+        val vi = parse(text, "vi").program!!
 
         assertEquals("나만의 운동", ko.name)
         assertEquals("한국어 설명", ko.description)
@@ -92,6 +103,94 @@ class ProgramTemplateTest {
         assertEquals("My Workout", en.name)
         assertEquals("English description", en.description)
         assertEquals("Workout A", en.days.first().title)
+
+        assertEquals("Chương trình của tôi", vi.name)
+        assertEquals("Mô tả tiếng Việt", vi.description)
+        assertEquals("Buổi A", vi.days.first().title)
+
+        val fallback = parse("name: 나만의 운동 | My Workout\n## 운동 A | Workout A\nSquat / 5x5 / 20kg", "vi").program!!
+        assertEquals("My Workout", fallback.name)
+        assertEquals("Workout A", fallback.days.first().title)
+    }
+
+    @Test
+    fun `locale tagged text picks matching base language and english fallback`() {
+        val text = """
+            name: [ko] 나만의 운동 | [en] My Workout | [vi] Chương trình của tôi | [ja] 私のプログラム
+            description: [ko] 한국어 설명 | [en] English description | [vi] Mô tả tiếng Việt | [ja] 説明
+            ## [ko] 운동 A | [en] Workout A | [vi] Buổi A | [ja] ワークアウト A
+            Squat / 5x5 / 20kg
+            [ko] 플랭크 | [en] Plank | [vi] Plank | [ja] プランク / 3x30s / 60s
+        """
+        val ja = parse(text, "ja").program!!
+        assertEquals("私のプログラム", ja.name)
+        assertEquals("説明", ja.description)
+        assertEquals("ワークアウト A", ja.days.first().title)
+        assertEquals("플랭크", parse(text, "ko-KR").program!!.days.first().exercises[1].name)
+        assertEquals("Chương trình của tôi", parse(text, "vi-VN").program!!.name)
+        assertEquals("Buổi A", parse(text, "vi-VN").program!!.days.first().title)
+        assertEquals("My Workout", parse(text, "th-TH").program!!.name)
+        assertEquals("Workout A", parse(text, "th-TH").program!!.days.first().title)
+        assertEquals("custom-plank", ja.days.first().exercises[1].id)
+        assertEquals("プランク", ja.days.first().exercises[1].name)
+
+        val noEnglish = parse(
+            "name: [ja] 日本語 | [fr] Français\n## [ja] 日 | [fr] Jour\nSquat / 5x5 / 20kg",
+            "de",
+        ).program!!
+        assertEquals("日本語", noEnglish.name)
+        assertEquals("日", noEnglish.days.first().title)
+    }
+
+    @Test
+    fun `tagged custom exercises keep stable unicode ids across languages`() {
+        val text = """
+            name: Bilingual
+            ## Day
+            [ko] 플랭크 | [en] Plank / 3x30 / 0kg
+            [ja] スクワット / 5x5 / 20kg
+            [ar] ضغط الصدر / 5x5 / 20kg
+            [ar] ضغط الكتف / 5x5 / 20kg
+        """
+        val ko = parse(text, "ko").program!!.days.first().exercises
+        val en = parse(text, "en").program!!.days.first().exercises
+        val ja = parse(text, "ja").program!!.days.first().exercises
+        assertEquals("custom-plank", ko[0].id)
+        assertEquals("custom-plank", en[0].id)
+        assertEquals("플랭크", ko[0].name)
+        assertEquals("Plank", en[0].name)
+        assertEquals("Plank", ja[0].name)
+        assertEquals("custom-スクワット", ko[1].id)
+        assertEquals("custom-スクワット", en[1].id)
+        assertEquals("custom-スクワット", ja[1].id)
+        assertEquals("スクワット", ja[1].name)
+        assertEquals("custom-ضغط-الصدر", en[2].id)
+        assertEquals("custom-ضغط-الكتف", en[3].id)
+        assertFalse(en[2].id == en[3].id)
+    }
+
+    @Test
+    fun `built in exercises resolve by id and by every language name`() {
+        val expected = mapOf(
+            "squat" to listOf("squat", "SQUAT", "Squat", "스쿼트", "Gánh đùi"),
+            "bench" to listOf("bench", "Bench Press", "벤치프레스", "Đẩy ngực"),
+            "row" to listOf("row", "Bent Over Row", "바벨 로우", "Kéo tạ đòn"),
+            "ohp" to listOf("ohp", "OHP", "오버헤드 프레스", "Đẩy vai"),
+            "deadlift" to listOf("deadlift", "Deadlift", "데드리프트", "Kéo tạ đất"),
+        )
+        for ((id, names) in expected) {
+            for (name in names) {
+                val result = parse("name: Names\n## Day 1\n$name / 5x5 / 20kg", "en")
+                assertTrue("$name errors: ${result.errors}", result.isValid)
+                val exercise = result.program!!.days.first().exercises.first()
+                assertEquals(name, id, exercise.id)
+                assertEquals(name, "exercise.$id", exercise.nameKey)
+            }
+        }
+
+        val duplicate = parse("name: Dup\n## Day 1\nsquat / 5x5 / 20kg\n스쿼트 / 5x5 / 20kg", "en")
+        assertFalse(duplicate.isValid)
+        assertTrue(duplicate.errors.any { it.messageKey == "template.error.duplicate_exercise" })
     }
 
     @Test
@@ -216,11 +315,7 @@ class ProgramTemplateTest {
 
     @Test
     fun `popular split templates declare their default schedule`() {
-        val ppl = ProgramTemplateParser.parse(
-            "push-pull-legs",
-            File(templateDir(), "push-pull-legs.txt").readText(Charsets.UTF_8),
-            "en",
-        ).program!!
+        val ppl = TestTemplates.load("push-pull-legs", "en")
         assertEquals(3, ppl.days.size)
         assertEquals(setOf(1, 3, 5), ppl.schedule?.normalizedWeekdays)
         val plank = ppl.days.last().exercises.last()
@@ -228,14 +323,74 @@ class ProgramTemplateTest {
         assertEquals(ExerciseType.TIME, plank.type)
         assertEquals(30, plank.reps)
 
-        val upperLower = ProgramTemplateParser.parse(
-            "upper-lower-4-day",
-            File(templateDir(), "upper-lower-4-day.txt").readText(Charsets.UTF_8),
-            "en",
-        ).program!!
+        val upperLower = TestTemplates.load("upper-lower-4-day", "en")
         assertEquals(4, upperLower.days.size)
         assertEquals(setOf(1, 2, 4, 5), upperLower.schedule?.normalizedWeekdays)
         assertEquals(3, TestTemplates.load().schedule?.normalizedWeekdays?.size)
+    }
+
+    @Test
+    fun `built in templates keep custom exercise ids aligned to english`() {
+        val english = TestTemplates.load("base-5x5-plus", "en")
+        val vietnamese = TestTemplates.load("base-5x5-plus", "vi")
+        val korean = TestTemplates.load("base-5x5-plus", "ko")
+        val englishIds = english.days.map { day -> day.exercises.map { it.id } }
+        assertEquals(englishIds, vietnamese.days.map { day -> day.exercises.map { it.id } })
+        assertEquals(englishIds, korean.days.map { day -> day.exercises.map { it.id } })
+        val sitUp = vietnamese.days[0].exercises.last()
+        assertEquals("custom-sit-up", sitUp.id)
+        assertEquals("Gập bụng", sitUp.name)
+        val plank = vietnamese.days[1].exercises.last()
+        assertEquals("custom-plank", plank.id)
+        assertEquals("Plank", plank.name)
+        val koreanSitUp = korean.days[0].exercises.last()
+        assertEquals("custom-sit-up", koreanSitUp.id)
+        assertEquals("싯업", koreanSitUp.name)
+    }
+
+    @Test
+    fun `built in parse rejects structure drift and missing canonical`() {
+        val canonicalText = TestTemplates.text("base-5x5", "en")
+        val canonical = ProgramTemplateParser.parse(
+            "base-5x5",
+            canonicalText,
+            "en",
+            TestExercises.catalog,
+        ).program!!
+        val viText = TestTemplates.text("base-5x5", "vi")
+        assertTrue(
+            ProgramTemplateParser.parseBuiltIn("base-5x5", viText, "vi", TestExercises.catalog, canonical).isValid,
+        )
+
+        val drift = listOf(
+            viText.replace("squat / 5x5 / 20kg", "squat / 5x5 / 25kg"),
+            viText.replace("squat / 5x5 / 20kg", "squat / 3x5 / 20kg"),
+            viText.replace("schedule: mon,wed,fri", "schedule: mon,tue"),
+            viText.substringBefore("## Buổi B").trimEnd(),
+            canonicalText.replaceFirst("squat / 5x5 / 20kg", "deadlift / 5x5 / 20kg"),
+            canonicalText.replaceFirst("squat / 5x5 / 20kg", "Plank / 5x5 / 20kg"),
+            canonicalText.replace("row / 5x5 / 30kg\n", ""),
+        )
+        for (text in drift) {
+            val result = ProgramTemplateParser.parseBuiltIn(
+                "base-5x5",
+                text,
+                "vi",
+                TestExercises.catalog,
+                canonical,
+            )
+            assertFalse("accepted drift: $text", result.isValid)
+            assertEquals("template.error.structure", result.errors.single().messageKey)
+        }
+        assertFalse(
+            ProgramTemplateParser.parseBuiltIn(
+                "base-5x5",
+                viText,
+                "vi",
+                TestExercises.catalog,
+                canonical = null,
+            ).isValid,
+        )
     }
 
     @Test
@@ -322,7 +477,7 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `all template error keys exist in both language packs`() {
+    fun `all template error keys exist in all language packs`() {
         val keys = listOf(
             "template.error_line",
             "template.error.day_title",
@@ -338,29 +493,13 @@ class ProgramTemplateTest {
             "template.error.increment",
             "template.error.rest",
             "template.error.schedule",
+            "template.error.structure",
         )
-        for (locale in listOf("ko", "en")) {
-            val file = File(System.getProperty("languagePackDir") ?: "language-pack", "$locale.json")
-            val strings = parseLanguagePackStrings(file.readText(Charsets.UTF_8))
+        for (locale in TestLanguagePacks.locales) {
+            val strings = TestLanguagePacks.packs.getValue(locale).strings
             for (key in keys) {
                 assertNotNull("$locale missing $key", strings[key])
             }
         }
-    }
-
-    private fun parseLanguagePackStrings(json: String): Map<String, String> {
-        val root = org.json.JSONObject(json).getJSONObject("strings")
-        val result = mutableMapOf<String, String>()
-        fun flatten(obj: org.json.JSONObject, prefix: String) {
-            for (key in obj.keys()) {
-                val path = if (prefix.isEmpty()) key else "$prefix.$key"
-                when (val value = obj.get(key)) {
-                    is org.json.JSONObject -> flatten(value, path)
-                    is String -> result[path] = value
-                }
-            }
-        }
-        flatten(root, "")
-        return result
     }
 }

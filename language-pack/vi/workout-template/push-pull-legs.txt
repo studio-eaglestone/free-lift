@@ -1,0 +1,26 @@
+// Push Pull Legs 3 ngày
+name: Push Pull Legs 3 ngày
+description: 3 buổi mỗi tuần: đẩy, kéo và chân. Tạ tăng khi hoàn thành mọi hiệp.
+schedule: mon,wed,fri
+
+## Đẩy
+bench / 4x6 / 20kg
+Đẩy vai tạ đơn / 3x10 / 7.5kg
+Đẩy tạ đơn ghế dốc lên / 3x10 / 7.5kg
+Nâng vai ngang / 3x15 / 5kg
+Duỗi tay sau cáp / 3x12 / 10kg
+
+## Kéo
+deadlift / 3x5 / 40kg
+row / 4x6 / 30kg
+Kéo xô cáp / 3x10 / 20kg
+Kéo cáp về mặt / 3x15 / 10kg
+Cuộn tay tạ đơn / 3x10 / 7.5kg
+
+## Chân
+squat / 4x6 / 20kg
+Deadlift Romania / 3x8 / 30kg
+Đẩy chân / 3x10 / 40kg
+Cuộn chân sau / 3x12 / 20kg
+Nâng bắp chân / 4x12 / 20kg
+Plank / 3x30s / 60s

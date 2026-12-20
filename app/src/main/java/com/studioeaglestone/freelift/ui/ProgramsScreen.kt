@@ -128,7 +128,7 @@ fun ProgramsScreen(
                     val custom = summary.id in data.customPrograms
                     openEditor(
                         if (custom) summary.id else null,
-                        viewModel.templateText(summary.id).orEmpty(),
+                        viewModel.templateText(summary.id, locale).orEmpty(),
                     )
                 },
                 onDelete = { pendingDeleteId = summary.id },
@@ -197,7 +197,7 @@ fun ProgramsScreen(
                 val custom = summary.id in data.customPrograms
                 openEditor(
                     if (custom) summary.id else null,
-                    viewModel.templateText(summary.id).orEmpty(),
+                    viewModel.templateText(summary.id, locale).orEmpty(),
                 )
             },
             onDelete = { pendingDeleteId = it },

@@ -73,9 +73,7 @@ import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.i18n.AppStrings
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -868,7 +866,7 @@ private fun CalendarCard(
                     Text("‹ ${strings["history.calendar_prev"]}")
                 }
                 Text(
-                    text = monthLabel(year, month, localeCode),
+                    text = formatMonth(year, month, localeCode),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
@@ -1425,19 +1423,19 @@ private fun ChartCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = formatChartDate(values.first().first.time, strings.current.locale, showYear),
+                            text = formatDateWithYear(values.first().first.time, strings.current.locale, showYear),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (values.size >= 12) {
                             Text(
-                                text = formatChartDate(values[values.size / 2].first.time, strings.current.locale, showYear),
+                                text = formatDateWithYear(values[values.size / 2].first.time, strings.current.locale, showYear),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Text(
-                            text = formatChartDate(values.last().first.time, strings.current.locale, showYear),
+                            text = formatDateWithYear(values.last().first.time, strings.current.locale, showYear),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1448,7 +1446,7 @@ private fun ChartCard(
                     Text(
                         text = strings.format(
                             "history.chart_selected",
-                            "date" to formatChartDate(pair.first.time, strings.current.locale, showYear),
+                            "date" to formatDateWithYear(pair.first.time, strings.current.locale, showYear),
                             "value" to formatChartValue(metric, pair.second, unit, strings),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -1909,28 +1907,6 @@ private fun rangeLabelKey(range: ChartRange): String = when (range) {
     ChartRange.SIX_MONTHS -> "history.range_6m"
     ChartRange.ONE_YEAR -> "history.range_1y"
     ChartRange.ALL -> "history.range_all"
-}
-
-private fun monthLabel(year: Int, month: Int, localeCode: String): String {
-    val korean = localeCode == "ko"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    val pattern = if (korean) "yyyy년 M월" else "MMMM yyyy"
-    val calendar = Calendar.getInstance().apply {
-        set(year, month, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    return SimpleDateFormat(pattern, locale).format(Date(calendar.timeInMillis))
-}
-
-private fun formatChartDate(millis: Long, localeCode: String, withYear: Boolean): String {
-    if (!withYear) return formatShortDate(millis, localeCode)
-    val korean = localeCode == "ko"
-    val pattern = if (korean) "yyyy년 M월 d일" else "MMM d, yyyy"
-    val locale = if (korean) Locale.KOREAN else Locale.ENGLISH
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
 }
 
 private fun yearOf(millis: Long): Int = Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.YEAR)
