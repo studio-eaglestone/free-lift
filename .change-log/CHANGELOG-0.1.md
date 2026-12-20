@@ -99,7 +99,7 @@ This is the first FreeLift pre-release. It includes:
 </details>
 
 <details>
-<summary><b>📝 Documentation</b></summary>
+<summary><b>📝 Documentation and tooling</b></summary>
 
 - Updated README with a concise install section, latest release link, key screenshots, and Wiki links.
 - English user manual on the GitHub Wiki: Home, Install, User Guide, and FAQ, with current app screenshots.
