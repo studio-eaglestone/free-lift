@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.AppData
+import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DeloadPhase
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.WorkoutSchedule
@@ -57,18 +58,26 @@ fun PeriodizationCard(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = strings.format(
-                    "periodization.deload_banner",
-                    "done" to current.toString(),
-                    "total" to status.deloadTarget.toString(),
-                    "load" to load.toString(),
-                    "sets" to deloadSets.toString(),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+            Column(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = strings.format(
+                        "periodization.deload_banner",
+                        "done" to current.toString(),
+                        "total" to status.deloadTarget.toString(),
+                        "load" to load.toString(),
+                        "sets" to deloadSets.toString(),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = periodizationWeekLine(data, strings, now, deload = true),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         return
     }
@@ -101,6 +110,38 @@ fun PeriodizationCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (status.phase != DeloadPhase.COMPLETE) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = strings["periodization.week_goal_label"],
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = periodizationWeekLine(
+                                data = data,
+                                strings = strings,
+                                now = now,
+                                deload = status.phase == DeloadPhase.DELOAD,
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
             when (status.phase) {
                 DeloadPhase.TRAINING -> {
@@ -204,6 +245,22 @@ fun PeriodizationCard(
             }
         }
     }
+}
+
+fun periodizationWeekLine(data: AppData, strings: AppStrings, now: Long, deload: Boolean): String {
+    val week = CycleMath.progress(data, now)
+    val daysLeft = CycleMath.daysLeftInWeek(now)
+    val remaining = if (daysLeft <= 0) {
+        strings["periodization.week_last_day"]
+    } else {
+        strings.format("periodization.days_left", "days" to daysLeft.toString())
+    }
+    return strings.format(
+        if (deload) "periodization.week_deload" else "periodization.week_training",
+        "done" to week.thisWeekCompleted.toString(),
+        "target" to week.targetThisWeek.toString(),
+        "remaining" to remaining,
+    )
 }
 
 fun periodizationSummaryLine(data: AppData, settings: UserSettings, strings: AppStrings): String? {

@@ -155,7 +155,18 @@
       "periodization_change_hint": "변경한 기간은 현재 블록부터 적용됩니다.",
       "periodization_intro_title": "회복 주 이용 방법",
       "periodization_intro_body": "훈련 {training}주 후 {deload}주 동안 회복합니다. 회복 주에는 평소 무게의 {load}%, 세트는 5세트 대신 3세트처럼 줄여서 합니다. 회복 주가 끝나면 평소 무게로 이어집니다.",
-      "periodization_ok": "확인"
+      "periodization_ok": "확인",
+      "periodization_custom": "직접 입력",
+      "periodization_weeks_unit": "주",
+      "periodization_custom_training_title": "훈련 기간 직접 입력",
+      "periodization_custom_deload_title": "회복 기간 직접 입력",
+      "periodization_custom_range": "{min}–{max}주 사이로 입력하세요.",
+      "periodization_custom_save": "적용",
+      "failure_weight": "실패 후 다음 무게",
+      "failure_weight_description": "실패한 종목의 다음 무게를 정합니다. 끄면 같은 무게로 다시 하고, 3회 연속 실패하면 10% 디로드합니다.",
+      "failure_increase": "실패해도 다음에 증량",
+      "failure_increase_amount": "증가 폭",
+      "failure_increase_hint": "실패한 종목은 다음에 {weight}만큼 올립니다. 3회 연속 실패 시 10% 디로드는 적용하지 않습니다."
     },
     "workout": {
       "start": "운동 시작",
@@ -212,7 +223,8 @@
       "failure_streak_hint": "{count}회 연속 실패 · 같은 무게로 한 번 더",
       "deload_next_hint": "{count}회 연속 실패 · 다음에 실패하면 10% 디로드",
       "summary_new_badges": "새 배지 {count}개",
-      "summary_recovery": "회복"
+      "summary_recovery": "회복",
+      "summary_failed_increased": "실패 · 증량"
     },
     "programs": {
       "builtin": "기본 프로그램",
@@ -399,7 +411,8 @@
       "goal_hint": "모든 운동을 성공하면 도달하는 최대 목표예요.",
       "goal_format": "시작 {start} → 목표 {goal}",
       "active_summary": "{done}/{total}회 · {remaining}",
-      "complete": "12주 블록을 마쳤어요."
+      "complete": "12주 블록을 마쳤어요.",
+      "this_week_days_format": "이번 주 {done}/{target}회 · {remaining}"
     },
     "onboarding": {
       "welcome_value": "무료로, 광고 없이,\n5×5 근력 운동 기록.",
@@ -501,7 +514,12 @@
       "overdue_hint": "일주일 넘게 쉬었어요. 오늘은 첫 세트를 평소 무게의 {load}%로 가볍게 시작해 보세요.",
       "summary_next_deload": "다음은 {weeks}주 회복 주 · 평소 무게의 {load}%, 세트 수 줄임.",
       "summary_deload_progress": "회복 주 {done}/{total} 완료 · 평소 무게의 {load}%, 세트 수 줄임",
-      "summary_complete": "회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다."
+      "summary_complete": "회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다.",
+      "week_goal_label": "이번 주 목표",
+      "week_training": "훈련 {done}/{target}회 · {remaining}",
+      "week_deload": "회복 {done}/{target}회 · {remaining}",
+      "days_left": "{days}일 남음",
+      "week_last_day": "오늘 마지막 날"
     }
   }
 }

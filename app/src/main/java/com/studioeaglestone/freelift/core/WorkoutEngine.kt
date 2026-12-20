@@ -81,6 +81,7 @@ class WorkoutEngine {
         program: WorkoutProgram,
         weightFor: ((Exercise) -> Double)? = null,
         advanceProgress: Boolean = true,
+        failureIncreaseKg: Double = 0.0,
     ): AppData {
         val active = data.activeWorkout ?: return data
         val progress = data.progress.toMutableMap()
@@ -91,7 +92,7 @@ class WorkoutEngine {
             val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
             val failed = exercise.id in active.failedExercises || completed < exercise.sets
             val (next, deloaded) = if (advanceProgress) {
-                advance(current, failed, unit, exercise, data.incrementFor(exercise, unit))
+                advance(current, failed, unit, exercise, data.incrementFor(exercise, unit), failureIncreaseKg)
             } else {
                 current to false
             }
@@ -139,6 +140,7 @@ class WorkoutEngine {
         unit: WeightUnit,
         exercise: Exercise,
         stepKg: Double,
+        failureIncreaseKg: Double = 0.0,
     ): Pair<ExerciseProgress, Boolean> {
         if (exercise.type != ExerciseType.WEIGHT_REPS) {
             val currentTarget = current.targetValue ?: exercise.reps
@@ -157,6 +159,14 @@ class WorkoutEngine {
         if (!failed) {
             if (stepKg <= 0.0) return ExerciseProgress(current.weightKg) to false
             val next = WeightMath.roundToIncrement(current.weightKg + stepKg, unit)
+            return ExerciseProgress(next) to false
+        }
+
+        if (failureIncreaseKg > 0.0) {
+            val next = WeightMath.roundToIncrement(
+                max(minimumWeightKg(exercise, unit), current.weightKg + failureIncreaseKg),
+                unit,
+            )
             return ExerciseProgress(next) to false
         }
 

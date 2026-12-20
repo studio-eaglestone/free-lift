@@ -11,6 +11,21 @@ class PeriodizationTest {
     private val program = TestTemplates.load()
 
     @Test
+    fun `custom training and recovery weeks accept wider ranges and clamp`() {
+        assertEquals(12, PeriodizationCalculator.normalizedTrainingWeeks(12))
+        assertEquals(24, PeriodizationCalculator.normalizedTrainingWeeks(99))
+        assertEquals(1, PeriodizationCalculator.normalizedTrainingWeeks(0))
+        assertEquals(4, PeriodizationCalculator.normalizedDeloadWeeks(4))
+        assertEquals(8, PeriodizationCalculator.normalizedDeloadWeeks(99))
+        assertEquals(1, PeriodizationCalculator.normalizedDeloadWeeks(0))
+
+        val data = AppData(schedule = WorkoutScheduleSettings(mode = ScheduleMode.WEEKDAYS, weekdays = setOf(1, 3, 5)))
+        val status = PeriodizationCalculator.status(data, true, 12, 3)
+        assertEquals(36, status.trainingTarget)
+        assertEquals(9, status.deloadTarget)
+    }
+
+    @Test
     fun `deload sets drop by at least one and never increase`() {
         assertEquals(3, PeriodizationCalculator.deloadSets(5))
         assertEquals(2, PeriodizationCalculator.deloadSets(3))

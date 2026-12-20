@@ -37,6 +37,11 @@ object BackupSettingsCodec {
                 put("deloadWeeks", PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
                 put("restTimerSoundEnabled", settings.restTimerSoundEnabled)
                 put("celebrationAnimationEnabled", settings.celebrationAnimationEnabled)
+                put("failureIncreaseEnabled", settings.failureIncreaseEnabled)
+                put(
+                    "failureIncreaseSteps",
+                    settings.failureIncreaseSteps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
+                )
             },
         )
         root.put(
@@ -77,6 +82,9 @@ object BackupSettingsCodec {
         ),
         restTimerSoundEnabled = obj.optBoolean("restTimerSoundEnabled", true),
         celebrationAnimationEnabled = obj.optBoolean("celebrationAnimationEnabled", true),
+        failureIncreaseEnabled = obj.optBoolean("failureIncreaseEnabled", false),
+        failureIncreaseSteps = obj.optInt("failureIncreaseSteps", 1)
+            .coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
     )
 
     private fun decodeLanguage(obj: JSONObject): BackupLanguage {

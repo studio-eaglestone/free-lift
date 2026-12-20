@@ -1,6 +1,6 @@
 # Configurable Training Blocks and Recovery Weeks
 
-Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred).
+Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20).
 
 Status date: 2026-12-20
 
@@ -73,9 +73,41 @@ Add a section under Settings, near the warm-up and schedule controls. Suggested 
   - Description: "훈련 8주 후 1주는 무게와 세트를 줄여 회복합니다. 끄면 기존 5×5를 그대로 진행합니다."
   - When turned on for the first time, show a short explanation dialog with the current training
     length, recovery length, and the 90% / 3-set example.
-- **훈련 기간:** stepper or chips, 4–8 weeks, default 8.
-- **회복 기간:** stepper or chips, 1–2 weeks, default 1.
+- **훈련 기간:** chips 4–8 weeks (default 8) plus a **직접 입력** (Custom) chip for any value from 1 to 24 weeks.
+- **회복 기간:** chips 1–2 weeks (default 1) plus a **직접 입력** (Custom) chip for any value from 1 to 8 weeks.
 - Optional advanced control: recovery load (`90%` default) and set reduction (`60%` default).
+
+### Custom period input
+
+- The last chip in each row is **직접 입력** (Custom). It opens a small number dialog with the
+  allowed range shown under the field. The Apply button is enabled only for a valid number.
+- When a custom value is active, that last chip is selected and shows the value (for example
+  `12주`) instead of the label.
+- Changing a period still applies to the current block (`reconcile`). A shorter training period
+  that is already satisfied moves the block to its recovery week.
+
+### Week goal and remaining days (UX design)
+
+The user asked for this week's training goal and the days left when recovery weeks are enabled,
+and suggested the program card. Three places were compared:
+
+| Option | Place | Pros | Cons |
+| --- | --- | --- | --- |
+| A | Week strip header at the top of the Workout tab | Always visible and matches the day circles | Already shows done/target; not tied to recovery weeks |
+| B | 12-week starter block card (`CycleCard`) | Already has a "This week" line | Only for the starter block; mixes the 12-week countdown with the weekly goal |
+| C | Recovery weeks card (`PeriodizationCard`) | Appears only when the feature is on, sits under the week strip, and covers training and recovery weeks | Hidden during a training workout (only the recovery banner shows) |
+
+Decision: **Option C**, the program/recovery card the user pointed to. A compact row at the top of
+`PeriodizationCard` shows **이번 주 목표** on the left and the weekly line on the right:
+
+- Training phase: `훈련 1/3회 · 2일 남음`
+- Recovery phase: `회복 1/3회 · 2일 남음`
+- The same line is added under the recovery banner during a recovery workout.
+
+The weekly count uses the current calendar week (Monday–Sunday), the same count as the week
+strip. Days left count the days after today until Sunday; Sunday shows `오늘 마지막 날`.
+For consistency, while recovery weeks are on, the 12-week starter block card also appends the
+same days-left text to its existing weekly line.
 
 Changing a length mid-block should not delete history. Apply the new length carefully: clamp the
 remaining sessions in the current block, or state that the new length starts with the next block.
@@ -101,8 +133,8 @@ Settings (persisted in `settings_prefs`, included in JSON backups and cleared by
 
 ```text
 periodicDeloadEnabled: Boolean = false
-trainingWeeks: Int = 8          // 4..8
-deloadWeeks: Int = 1            // 1..2
+trainingWeeks: Int = 8          // 1..24 (presets 4..8)
+deloadWeeks: Int = 1            // 1..8 (presets 1..2)
 deloadLoadPercent: Int = 90
 deloadSetPercent: Int = 60
 ```

@@ -71,6 +71,27 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `failure increase option adds weight and skips the reactive deload`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(100.0)))
+        repeat(4) {
+            data = engine.startWorkout(data, now = 100L)
+            data = engine.finishWorkout(
+                data,
+                now = 200L,
+                unit = WeightUnit.KG,
+                program = program,
+                failureIncreaseKg = 2.5,
+            )
+            val squat = data.progress.getValue("squat")
+            assertTrue(data.history.first().entries.first { it.exerciseId == "squat" }.failed)
+        }
+        val squat = data.progress.getValue("squat")
+        assertEquals(110.0, squat.weightKg, 0.001)
+        assertEquals(0, squat.consecutiveFailures)
+        assertFalse(data.history.first().entries.first { it.exerciseId == "squat" }.deloaded)
+    }
+
+    @Test
     fun `failed flag is kept even when all sets are complete`() {
         var data = AppData()
         data = engine.startWorkout(data, now = 100L)

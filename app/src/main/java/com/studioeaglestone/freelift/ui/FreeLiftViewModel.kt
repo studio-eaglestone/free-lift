@@ -411,6 +411,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 null
             },
             advanceProgress = !wasDeload,
+            failureIncreaseKg = if (settings.failureIncreaseEnabled) {
+                settings.failureIncreaseSteps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS) *
+                    WeightMath.incrementKg(settings.unit)
+            } else {
+                0.0
+            },
         )
         if (finishedRaw == data) return
         val finished = PeriodizationCalculator.onWorkoutFinished(
@@ -516,6 +522,20 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun setCelebrationAnimationEnabled(enabled: Boolean) {
         val updated = settings.copy(celebrationAnimationEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setFailureIncreaseEnabled(enabled: Boolean) {
+        val updated = settings.copy(failureIncreaseEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setFailureIncreaseSteps(steps: Int) {
+        val updated = settings.copy(
+            failureIncreaseSteps = steps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
+        )
         settingsStore.save(updated)
         settings = updated
     }

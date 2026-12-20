@@ -156,7 +156,18 @@
       "periodization_change_hint": "Changes apply to the current block.",
       "periodization_intro_title": "How recovery weeks work",
       "periodization_intro_body": "After {training} training weeks, you do {deload} recovery week(s). A recovery workout uses {load}% of your normal weight and fewer sets, for example 3 sets instead of 5. Your normal weights return after the recovery week.",
-      "periodization_ok": "Got it"
+      "periodization_ok": "Got it",
+      "periodization_custom": "Custom",
+      "periodization_weeks_unit": "weeks",
+      "periodization_custom_training_title": "Custom training period",
+      "periodization_custom_deload_title": "Custom recovery period",
+      "periodization_custom_range": "Enter a number from {min} to {max}.",
+      "periodization_custom_save": "Apply",
+      "failure_weight": "Weight after a failure",
+      "failure_weight_description": "Choose the next weight after a failed exercise. Off repeats the same weight and deloads 10% after three failures.",
+      "failure_increase": "Increase weight after a failure",
+      "failure_increase_amount": "Increase amount",
+      "failure_increase_hint": "A failed exercise goes up by {weight} next time. The 10% deload after three failures is not used."
     },
     "workout": {
       "start": "Start workout",
@@ -213,7 +224,8 @@
       "failure_streak_hint": "{count} failure in a row · Repeat the same weight",
       "deload_next_hint": "{count} failures in a row · Next failure triggers a 10% deload",
       "summary_new_badges": "{count} new badges",
-      "summary_recovery": "Recovery"
+      "summary_recovery": "Recovery",
+      "summary_failed_increased": "Failed · increased"
     },
     "programs": {
       "builtin": "Built-in programs",
@@ -400,7 +412,8 @@
       "goal_hint": "Maximum goal if every workout succeeds.",
       "goal_format": "Start {start} → Goal {goal}",
       "active_summary": "{done}/{total} workouts · {remaining}",
-      "complete": "You finished the 12-week block."
+      "complete": "You finished the 12-week block.",
+      "this_week_days_format": "This week {done}/{target} · {remaining}"
     },
     "onboarding": {
       "welcome_value": "Free, ad-free\n5×5 strength logging.",
@@ -502,7 +515,12 @@
       "overdue_hint": "It has been over a week since your last workout. Start light today — about {load}% of your normal weight for the first set.",
       "summary_next_deload": "Next: {weeks} recovery week(s) · {load}% weight and fewer sets.",
       "summary_deload_progress": "Recovery week {done}/{total} done · {load}% weight and fewer sets",
-      "summary_complete": "Recovery week complete. Your normal weights return from the next workout."
+      "summary_complete": "Recovery week complete. Your normal weights return from the next workout.",
+      "week_goal_label": "This week's goal",
+      "week_training": "Training {done}/{target} · {remaining}",
+      "week_deload": "Recovery {done}/{target} · {remaining}",
+      "days_left": "{days} days left",
+      "week_last_day": "Ends today"
     }
   }
 }

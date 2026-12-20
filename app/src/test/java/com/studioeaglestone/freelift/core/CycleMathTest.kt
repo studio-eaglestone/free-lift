@@ -93,6 +93,14 @@ class CycleMathTest {
     }
 
     @Test
+    fun `days left in week counts after today and sunday is zero`() {
+        assertEquals(6, CycleMath.daysLeftInWeek(at(2026, Calendar.DECEMBER, 14, 12)))
+        assertEquals(4, CycleMath.daysLeftInWeek(at(2026, Calendar.DECEMBER, 16, 12)))
+        assertEquals(1, CycleMath.daysLeftInWeek(at(2026, Calendar.DECEMBER, 19, 12)))
+        assertEquals(0, CycleMath.daysLeftInWeek(at(2026, Calendar.DECEMBER, 20, 12)))
+    }
+
+    @Test
     fun `week days mark done days today and active workout`() {
         val now = at(2026, Calendar.DECEMBER, 18, 12)
         val cycleStart = at(2026, Calendar.DECEMBER, 1, 9)

@@ -155,7 +155,18 @@
       "periodization_change_hint": "Thay đổi áp dụng cho khối hiện tại.",
       "periodization_intro_title": "Tuần hồi phục hoạt động thế nào",
       "periodization_intro_body": "Sau {training} tuần luyện tập, bạn có {deload} tuần hồi phục. Buổi hồi phục dùng {load}% tạ thường và ít hiệp hơn, ví dụ 3 hiệp thay vì 5. Sau tuần hồi phục, bạn quay lại mức tạ thường.",
-      "periodization_ok": "Đã hiểu"
+      "periodization_ok": "Đã hiểu",
+      "periodization_custom": "Tùy chỉnh",
+      "periodization_weeks_unit": "tuần",
+      "periodization_custom_training_title": "Tùy chỉnh giai đoạn luyện tập",
+      "periodization_custom_deload_title": "Tùy chỉnh giai đoạn hồi phục",
+      "periodization_custom_range": "Nhập số từ {min} đến {max}.",
+      "periodization_custom_save": "Áp dụng",
+      "failure_weight": "Tạ sau khi thất bại",
+      "failure_weight_description": "Chọn mức tạ tiếp theo sau bài tập thất bại. Tắt để lặp lại mức tạ cũ và giảm 10% sau ba lần thất bại liên tiếp.",
+      "failure_increase": "Vẫn tăng tạ sau khi thất bại",
+      "failure_increase_amount": "Mức tăng",
+      "failure_increase_hint": "Bài tập thất bại sẽ tăng {weight} ở lần sau. Không áp dụng giảm 10% sau ba lần thất bại."
     },
     "workout": {
       "start": "Bắt đầu tập",
@@ -212,7 +223,8 @@
       "failure_streak_hint": "Thất bại {count} lần liên tiếp · Lặp lại mức tạ này",
       "deload_next_hint": "Thất bại {count} lần liên tiếp · Thất bại tiếp theo sẽ giảm 10% tạ",
       "summary_new_badges": "{count} huy hiệu mới",
-      "summary_recovery": "Hồi phục"
+      "summary_recovery": "Hồi phục",
+      "summary_failed_increased": "Thất bại · tăng tạ"
     },
     "programs": {
       "builtin": "Chương trình có sẵn",
@@ -399,7 +411,8 @@
       "goal_hint": "Mục tiêu tối đa khi mọi buổi tập đều thành công.",
       "goal_format": "Bắt đầu {start} → Mục tiêu {goal}",
       "active_summary": "{done}/{total} buổi · {remaining}",
-      "complete": "Bạn đã hoàn thành khối 12 tuần."
+      "complete": "Bạn đã hoàn thành khối 12 tuần.",
+      "this_week_days_format": "Tuần này {done}/{target} · {remaining}"
     },
     "onboarding": {
       "welcome_value": "Miễn phí, không quảng cáo,\nghi chép tập sức mạnh 5×5.",
@@ -501,7 +514,12 @@
       "overdue_hint": "Đã hơn một tuần từ buổi tập cuối. Hôm nay hãy bắt đầu nhẹ — khoảng {load}% tạ thường cho hiệp đầu.",
       "summary_next_deload": "Tiếp theo: {weeks} tuần hồi phục · {load}% tạ, ít hiệp hơn.",
       "summary_deload_progress": "Đã xong tuần hồi phục {done}/{total} · {load}% tạ, ít hiệp hơn.",
-      "summary_complete": "Xong tuần hồi phục. Mức tạ thường trở lại từ buổi tiếp theo."
+      "summary_complete": "Xong tuần hồi phục. Mức tạ thường trở lại từ buổi tiếp theo.",
+      "week_goal_label": "Mục tiêu tuần này",
+      "week_training": "Luyện tập {done}/{target} · {remaining}",
+      "week_deload": "Hồi phục {done}/{target} · {remaining}",
+      "days_left": "Còn {days} ngày",
+      "week_last_day": "Kết thúc hôm nay"
     }
   }
 }

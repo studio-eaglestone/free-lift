@@ -43,12 +43,14 @@ data class PeriodizationStatus(
  * changed by a recovery week; only the session snapshot uses the reduced load and sets.
  */
 object PeriodizationCalculator {
-    const val MIN_TRAINING_WEEKS = 4
-    const val MAX_TRAINING_WEEKS = 8
+    const val MIN_TRAINING_WEEKS = 1
+    const val MAX_TRAINING_WEEKS = 24
     const val DEFAULT_TRAINING_WEEKS = 8
     const val MIN_DELOAD_WEEKS = 1
-    const val MAX_DELOAD_WEEKS = 2
+    const val MAX_DELOAD_WEEKS = 8
     const val DEFAULT_DELOAD_WEEKS = 1
+    val PRESET_TRAINING_WEEKS = 4..8
+    val PRESET_DELOAD_WEEKS = 1..2
     const val DELOAD_LOAD_PERCENT = 90
     const val DELOAD_SET_PERCENT = 60
 

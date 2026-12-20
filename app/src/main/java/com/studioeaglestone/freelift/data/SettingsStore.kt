@@ -15,10 +15,13 @@ data class UserSettings(
     val deloadWeeks: Int = PeriodizationCalculator.DEFAULT_DELOAD_WEEKS,
     val restTimerSoundEnabled: Boolean = true,
     val celebrationAnimationEnabled: Boolean = true,
+    val failureIncreaseEnabled: Boolean = false,
+    val failureIncreaseSteps: Int = 1,
 ) {
     companion object {
         const val DEFAULT_REST_SECONDS = 180
         const val DEFAULT_REMINDER_MINUTE = 18 * 60
+        const val MAX_FAILURE_INCREASE_STEPS = 10
         val REST_OPTIONS = listOf(60, 120, 180, 300)
         val REMINDER_TIME_OPTIONS = listOf(7 * 60, 9 * 60, 18 * 60, 20 * 60)
     }
@@ -43,6 +46,9 @@ class SettingsStore(context: Context) {
         ),
         restTimerSoundEnabled = prefs.getBoolean(KEY_REST_TIMER_SOUND_ENABLED, true),
         celebrationAnimationEnabled = prefs.getBoolean(KEY_CELEBRATION_ANIMATION_ENABLED, true),
+        failureIncreaseEnabled = prefs.getBoolean(KEY_FAILURE_INCREASE_ENABLED, false),
+        failureIncreaseSteps = prefs.getInt(KEY_FAILURE_INCREASE_STEPS, 1)
+            .coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
     )
 
     fun save(settings: UserSettings) {
@@ -57,6 +63,11 @@ class SettingsStore(context: Context) {
             .putInt(KEY_DELOAD_WEEKS, PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
             .putBoolean(KEY_REST_TIMER_SOUND_ENABLED, settings.restTimerSoundEnabled)
             .putBoolean(KEY_CELEBRATION_ANIMATION_ENABLED, settings.celebrationAnimationEnabled)
+            .putBoolean(KEY_FAILURE_INCREASE_ENABLED, settings.failureIncreaseEnabled)
+            .putInt(
+                KEY_FAILURE_INCREASE_STEPS,
+                settings.failureIncreaseSteps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
+            )
             .apply()
     }
 
@@ -112,5 +123,7 @@ class SettingsStore(context: Context) {
         const val KEY_DELOAD_WEEKS = "deload_weeks"
         const val KEY_REST_TIMER_SOUND_ENABLED = "rest_timer_sound_enabled"
         const val KEY_CELEBRATION_ANIMATION_ENABLED = "celebration_animation_enabled"
+        const val KEY_FAILURE_INCREASE_ENABLED = "failure_increase_enabled"
+        const val KEY_FAILURE_INCREASE_STEPS = "failure_increase_steps"
     }
 }

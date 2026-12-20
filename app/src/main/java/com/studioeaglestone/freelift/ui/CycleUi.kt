@@ -192,6 +192,7 @@ fun CycleCard(
     unit: WeightUnit,
     strings: AppStrings,
     now: Long,
+    showWeekDaysLeft: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val cycle = data.cycle ?: return
@@ -203,11 +204,26 @@ fun CycleCard(
         "sessions" to progress.remainingSessions.toString(),
         "days" to progress.remainingDays.toString(),
     )
-    val weekText = strings.format(
-        "cycle.this_week_format",
-        "done" to progress.thisWeekCompleted.toString(),
-        "target" to progress.targetThisWeek.toString(),
-    )
+    val weekText = if (showWeekDaysLeft) {
+        val daysLeft = CycleMath.daysLeftInWeek(now)
+        val remaining = if (daysLeft <= 0) {
+            strings["periodization.week_last_day"]
+        } else {
+            strings.format("periodization.days_left", "days" to daysLeft.toString())
+        }
+        strings.format(
+            "cycle.this_week_days_format",
+            "done" to progress.thisWeekCompleted.toString(),
+            "target" to progress.targetThisWeek.toString(),
+            "remaining" to remaining,
+        )
+    } else {
+        strings.format(
+            "cycle.this_week_format",
+            "done" to progress.thisWeekCompleted.toString(),
+            "target" to progress.targetThisWeek.toString(),
+        )
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),

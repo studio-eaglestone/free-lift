@@ -131,7 +131,13 @@ fun WorkoutScreen(
             if (active == null) {
                 WeekStrip(data = data, strings = strings, now = now)
                 if (showCycle) {
-                    CycleCard(data = data, unit = unit, strings = strings, now = now)
+                    CycleCard(
+                        data = data,
+                        unit = unit,
+                        strings = strings,
+                        now = now,
+                        showWeekDaysLeft = viewModel.settings.periodicDeloadEnabled,
+                    )
                 }
             } else {
                 WeekStrip(data = data, strings = strings, now = now, compact = true)
@@ -953,15 +959,19 @@ private fun SummaryEntryRow(
     recoveryWeek: Boolean = false,
 ) {
     val exerciseName = entry.displayName(strings)
+    val failedIncreased = entry.failed && !recoveryWeek &&
+        entry.exerciseType == ExerciseType.WEIGHT_REPS && entry.nextWeightKg > entry.weightKg
     val statusKey = when {
         recoveryWeek -> "workout.summary_recovery"
         entry.deloaded -> "workout.summary_deloaded"
+        failedIncreased -> "workout.summary_failed_increased"
         entry.exerciseType != ExerciseType.WEIGHT_REPS && !entry.failed -> "history.record_success"
         entry.failed -> "workout.summary_failed"
         else -> "workout.summary_increased"
     }
     val statusColor = when {
         entry.deloaded -> MaterialTheme.colorScheme.error
+        failedIncreased -> MaterialTheme.colorScheme.primary
         entry.failed -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.primary
     }
