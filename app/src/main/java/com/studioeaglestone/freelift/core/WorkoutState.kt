@@ -38,6 +38,8 @@ data class WorkoutSession(
     val startedAt: Long,
     val finishedAt: Long,
     val entries: List<SessionEntry>,
+    /** True when the session was done during a planned recovery week. */
+    val recoveryWeek: Boolean = false,
 )
 
 /** The calendar day a workout belongs to. A session that starts before midnight counts for its start day. */

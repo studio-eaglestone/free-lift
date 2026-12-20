@@ -29,7 +29,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -49,9 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -59,7 +56,6 @@ import com.studioeaglestone.freelift.BuildConfig
 import com.studioeaglestone.freelift.R
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
-import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -90,9 +86,6 @@ fun SettingsScreen(
     val languageOptions = remember(languageState) { buildLanguageOptions(languageState) }
     val currentLanguageName = languageOptions.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
-    var showPeriodizationIntro by rememberSaveable { mutableStateOf(false) }
-    var showCustomTrainingWeeks by rememberSaveable { mutableStateOf(false) }
-    var showCustomDeloadWeeks by rememberSaveable { mutableStateOf(false) }
     val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
     val weightExercises = activeProgram?.allExercises().orEmpty()
         .filter { it.type == ExerciseType.WEIGHT_REPS }
@@ -361,120 +354,6 @@ fun SettingsScreen(
         HorizontalDivider()
 
         SectionHeader(
-            title = strings["settings.periodization"],
-            description = strings["settings.periodization_description"],
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = strings["settings.periodization_enabled"],
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = viewModel.settings.periodicDeloadEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.setPeriodicDeloadEnabled(enabled)
-                    if (enabled) showPeriodizationIntro = true
-                },
-            )
-        }
-        if (viewModel.settings.periodicDeloadEnabled) {
-            val weekly = schedule.weeklyTarget()
-            Text(
-                text = strings["settings.periodization_training_weeks"],
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            val trainingWeeks = viewModel.settings.trainingWeeks
-            val customTraining = trainingWeeks !in PeriodizationCalculator.PRESET_TRAINING_WEEKS
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PeriodizationCalculator.PRESET_TRAINING_WEEKS.forEach { weeks ->
-                    FilterChip(
-                        selected = trainingWeeks == weeks,
-                        onClick = { viewModel.setTrainingWeeks(weeks) },
-                        label = { Text(weeksCountLabel(weeks, strings)) },
-                    )
-                }
-                FilterChip(
-                    selected = customTraining,
-                    onClick = { showCustomTrainingWeeks = true },
-                    label = {
-                        Text(
-                            if (customTraining) {
-                                weeksCountLabel(trainingWeeks, strings)
-                            } else {
-                                strings["settings.periodization_custom"]
-                            },
-                        )
-                    },
-                )
-            }
-            Text(
-                text = strings["settings.periodization_deload_weeks"],
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            val deloadWeeks = viewModel.settings.deloadWeeks
-            val customDeload = deloadWeeks !in PeriodizationCalculator.PRESET_DELOAD_WEEKS
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PeriodizationCalculator.PRESET_DELOAD_WEEKS.forEach { weeks ->
-                    FilterChip(
-                        selected = deloadWeeks == weeks,
-                        onClick = { viewModel.setDeloadWeeks(weeks) },
-                        label = { Text(weeksCountLabel(weeks, strings)) },
-                    )
-                }
-                FilterChip(
-                    selected = customDeload,
-                    onClick = { showCustomDeloadWeeks = true },
-                    label = {
-                        Text(
-                            if (customDeload) {
-                                weeksCountLabel(deloadWeeks, strings)
-                            } else {
-                                strings["settings.periodization_custom"]
-                            },
-                        )
-                    },
-                )
-            }
-            Text(
-                text = strings.format(
-                    "settings.periodization_plan",
-                    "training" to PeriodizationCalculator.trainingTarget(
-                        viewModel.settings.trainingWeeks,
-                        weekly,
-                    ).toString(),
-                    "deload" to PeriodizationCalculator.deloadTarget(
-                        viewModel.settings.deloadWeeks,
-                        weekly,
-                    ).toString(),
-                    "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = strings["settings.periodization_change_hint"],
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        HorizontalDivider()
-
-        SectionHeader(
             title = strings["settings.failure_weight"],
             description = strings["settings.failure_weight_description"],
         )
@@ -490,49 +369,6 @@ fun SettingsScreen(
             Switch(
                 checked = viewModel.settings.failureIncreaseEnabled,
                 onCheckedChange = { enabled -> viewModel.setFailureIncreaseEnabled(enabled) },
-            )
-        }
-        if (viewModel.settings.failureIncreaseEnabled) {
-            val unit = viewModel.settings.unit
-            val steps = viewModel.settings.failureIncreaseSteps
-                .coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS)
-            val increaseKg = steps * WeightMath.incrementKg(unit)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = strings["settings.failure_increase_amount"],
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                WeightStepButton(
-                    label = "−",
-                    onClick = { viewModel.setFailureIncreaseSteps(steps - 1) },
-                )
-                Text(
-                    text = WeightMath.format(increaseKg, unit),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    modifier = Modifier.widthIn(min = 72.dp),
-                )
-                WeightStepButton(
-                    label = "+",
-                    onClick = { viewModel.setFailureIncreaseSteps(steps + 1) },
-                )
-            }
-            Text(
-                text = strings.format(
-                    "settings.failure_increase_hint",
-                    "weight" to WeightMath.format(increaseKg, unit),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -696,59 +532,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showCustomTrainingWeeks) {
-        WeeksInputDialog(
-            title = strings["settings.periodization_custom_training_title"],
-            initialWeeks = viewModel.settings.trainingWeeks,
-            min = PeriodizationCalculator.MIN_TRAINING_WEEKS,
-            max = PeriodizationCalculator.MAX_TRAINING_WEEKS,
-            strings = strings,
-            onDismiss = { showCustomTrainingWeeks = false },
-            onConfirm = { weeks ->
-                viewModel.setTrainingWeeks(weeks)
-                showCustomTrainingWeeks = false
-            },
-        )
-    }
-
-    if (showCustomDeloadWeeks) {
-        WeeksInputDialog(
-            title = strings["settings.periodization_custom_deload_title"],
-            initialWeeks = viewModel.settings.deloadWeeks,
-            min = PeriodizationCalculator.MIN_DELOAD_WEEKS,
-            max = PeriodizationCalculator.MAX_DELOAD_WEEKS,
-            strings = strings,
-            onDismiss = { showCustomDeloadWeeks = false },
-            onConfirm = { weeks ->
-                viewModel.setDeloadWeeks(weeks)
-                showCustomDeloadWeeks = false
-            },
-        )
-    }
-
-    if (showPeriodizationIntro) {
-        val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT
-        AlertDialog(
-            onDismissRequest = { showPeriodizationIntro = false },
-            title = { Text(strings["settings.periodization_intro_title"]) },
-            text = {
-                Text(
-                    strings.format(
-                        "settings.periodization_intro_body",
-                        "training" to PeriodizationCalculator.normalizedTrainingWeeks(viewModel.settings.trainingWeeks).toString(),
-                        "deload" to PeriodizationCalculator.normalizedDeloadWeeks(viewModel.settings.deloadWeeks).toString(),
-                        "load" to load.toString(),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showPeriodizationIntro = false }) {
-                    Text(strings["settings.periodization_ok"])
-                }
-            },
-        )
-    }
-
     if (showLanguagePicker) {
         LanguagePickerDialog(
             strings = strings,
@@ -833,66 +616,6 @@ fun SettingsScreen(
     }
 }
 
-private fun weeksCountLabel(weeks: Int, strings: AppStrings): String =
-    if (weeks == 1) {
-        strings["settings.periodization_weeks_count_one"]
-    } else {
-        strings.format("settings.periodization_weeks_count", "weeks" to weeks.toString())
-    }
-
-@Composable
-private fun WeeksInputDialog(
-    title: String,
-    initialWeeks: Int,
-    min: Int,
-    max: Int,
-    strings: AppStrings,
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit,
-) {
-    var text by rememberSaveable { mutableStateOf(initialWeeks.toString()) }
-    val value = text.toIntOrNull()
-    val valid = value != null && value in min..max
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { input ->
-                    if (input.length <= 2 && input.all { it.isDigit() }) text = input
-                },
-                singleLine = true,
-                isError = text.isNotEmpty() && !valid,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                suffix = { Text(strings["settings.periodization_weeks_unit"]) },
-                supportingText = {
-                    Text(
-                        strings.format(
-                            "settings.periodization_custom_range",
-                            "min" to min.toString(),
-                            "max" to max.toString(),
-                        ),
-                    )
-                },
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { if (value != null && valid) onConfirm(value) },
-                enabled = valid,
-            ) {
-                Text(strings["settings.periodization_custom_save"])
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings["common.cancel"])
-            }
-        },
-    )
-}
-
 @Composable
 private fun WeightRow(
     label: String,
@@ -929,7 +652,7 @@ private fun WeightRow(
 }
 
 @Composable
-private fun WeightStepButton(label: String, onClick: () -> Unit) {
+internal fun WeightStepButton(label: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = CircleShape,

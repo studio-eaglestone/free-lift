@@ -2,29 +2,46 @@ package com.studioeaglestone.freelift.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DeloadPhase
+import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
+import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.data.UserSettings
@@ -62,6 +79,11 @@ fun PeriodizationCard(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                Text(
+                    text = strings["periodization.deload_now_title"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     text = strings.format(
                         "periodization.deload_banner",
@@ -150,16 +172,7 @@ fun PeriodizationCard(
                     } else {
                         status.trainingCompleted.toFloat() / status.trainingTarget
                     }
-                    LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        drawStopIndicator = {},
-                    )
+                    PeriodizationProgress(progress = progress)
                     Text(
                         text = if (status.trainingRemaining > 0) {
                             strings.format(
@@ -167,6 +180,13 @@ fun PeriodizationCard(
                                 "done" to status.trainingCompleted.toString(),
                                 "total" to status.trainingTarget.toString(),
                                 "remaining" to status.trainingRemaining.toString(),
+                                "time" to periodizationTimeLabel(
+                                    PeriodizationCalculator.estimatedDays(
+                                        status.trainingRemaining,
+                                        data.schedule.weeklyTarget(),
+                                    ),
+                                    strings,
+                                ),
                             )
                         } else {
                             strings.format(
@@ -211,16 +231,13 @@ fun PeriodizationCard(
                     } else {
                         status.deloadCompleted.toFloat() / status.deloadTarget
                     }
-                    LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
+                    Text(
+                        text = strings["periodization.deload_now_title"],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        drawStopIndicator = {},
                     )
+                    PeriodizationProgress(progress = progress)
                     Text(
                         text = strings.format(
                             "periodization.deload_banner",
@@ -232,6 +249,11 @@ fun PeriodizationCard(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = strings["periodization.deload_not_rest"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 DeloadPhase.COMPLETE -> {
@@ -245,6 +267,390 @@ fun PeriodizationCard(
             }
         }
     }
+}
+
+@Composable
+private fun PeriodizationProgress(progress: Float) {
+    LinearProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp)),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        drawStopIndicator = {},
+    )
+}
+
+/** Recovery-week settings and live block status shown in the Programs tab. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PeriodizationProgramSection(
+    data: AppData,
+    settings: UserSettings,
+    strings: AppStrings,
+    now: Long,
+    onToggle: (Boolean) -> Unit,
+    onTrainingWeeks: (Int) -> Unit,
+    onDeloadWeeks: (Int) -> Unit,
+    onCustomTraining: () -> Unit,
+    onCustomDeload: () -> Unit,
+    onProgressionSteps: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val unit = settings.unit
+    val status = PeriodizationCalculator.status(
+        data = data,
+        periodicDeloadEnabled = settings.periodicDeloadEnabled,
+        trainingWeeks = settings.trainingWeeks,
+        deloadWeeks = settings.deloadWeeks,
+    )
+    val weekly = data.schedule.weeklyTarget()
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = strings["periodization.title"],
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = settings.periodicDeloadEnabled,
+                    onCheckedChange = onToggle,
+                )
+            }
+            Text(
+                text = strings["settings.periodization_description"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (settings.periodicDeloadEnabled) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        when (status.phase) {
+                            DeloadPhase.TRAINING -> {
+                                val time = periodizationTimeLabel(
+                                    PeriodizationCalculator.estimatedDays(status.trainingRemaining, weekly),
+                                    strings,
+                                )
+                                Text(
+                                    text = strings.format(
+                                        "periodization.until_deload",
+                                        "remaining" to status.trainingRemaining.toString(),
+                                        "time" to time,
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                PeriodizationProgress(
+                                    progress = if (status.trainingTarget == 0) {
+                                        0f
+                                    } else {
+                                        status.trainingCompleted.toFloat() / status.trainingTarget
+                                    },
+                                )
+                                Text(
+                                    text = strings.format(
+                                        "periodization.training_count",
+                                        "done" to status.trainingCompleted.toString(),
+                                        "total" to status.trainingTarget.toString(),
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DeloadPhase.DELOAD -> {
+                                val time = periodizationTimeLabel(
+                                    PeriodizationCalculator.estimatedDays(status.deloadRemaining, weekly),
+                                    strings,
+                                )
+                                Text(
+                                    text = strings["periodization.deload_now_title"],
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                PeriodizationProgress(
+                                    progress = if (status.deloadTarget == 0) {
+                                        0f
+                                    } else {
+                                        status.deloadCompleted.toFloat() / status.deloadTarget
+                                    },
+                                )
+                                Text(
+                                    text = strings.format(
+                                        "periodization.deload_remaining",
+                                        "done" to status.deloadCompleted.toString(),
+                                        "total" to status.deloadTarget.toString(),
+                                        "time" to time,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = strings["periodization.deload_not_rest"],
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DeloadPhase.COMPLETE -> {
+                                Text(
+                                    text = strings["periodization.complete"],
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        val lastSession = data.history.maxByOrNull { it.finishedAt }
+                        if (lastSession != null) {
+                            Text(
+                                text = strings.format(
+                                    "periodization.last_workout",
+                                    "date" to formatShortDate(lastSession.finishedAt, strings.current.locale),
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = lastSessionWeights(lastSession, strings, unit),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = strings["settings.periodization_training_weeks"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val trainingWeeks = settings.trainingWeeks
+                val customTraining = trainingWeeks !in PeriodizationCalculator.PRESET_TRAINING_WEEKS
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    PeriodizationCalculator.PRESET_TRAINING_WEEKS.forEach { weeks ->
+                        FilterChip(
+                            selected = trainingWeeks == weeks,
+                            onClick = { onTrainingWeeks(weeks) },
+                            label = { Text(weeksCountLabel(weeks, strings)) },
+                        )
+                    }
+                    FilterChip(
+                        selected = customTraining,
+                        onClick = onCustomTraining,
+                        label = {
+                            Text(
+                                if (customTraining) {
+                                    weeksCountLabel(trainingWeeks, strings)
+                                } else {
+                                    strings["settings.periodization_custom"]
+                                },
+                            )
+                        },
+                    )
+                }
+
+                Text(
+                    text = strings["settings.periodization_deload_weeks"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val deloadWeeks = settings.deloadWeeks
+                val customDeload = deloadWeeks !in PeriodizationCalculator.PRESET_DELOAD_WEEKS
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    PeriodizationCalculator.PRESET_DELOAD_WEEKS.forEach { weeks ->
+                        FilterChip(
+                            selected = deloadWeeks == weeks,
+                            onClick = { onDeloadWeeks(weeks) },
+                            label = { Text(weeksCountLabel(weeks, strings)) },
+                        )
+                    }
+                    FilterChip(
+                        selected = customDeload,
+                        onClick = onCustomDeload,
+                        label = {
+                            Text(
+                                if (customDeload) {
+                                    weeksCountLabel(deloadWeeks, strings)
+                                } else {
+                                    strings["settings.periodization_custom"]
+                                },
+                            )
+                        },
+                    )
+                }
+
+                val steps = settings.progressionSteps
+                    .coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS)
+                val increaseKg = steps * WeightMath.incrementKg(unit)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = strings["periodization.progression_increase"],
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    WeightStepButton(
+                        label = "−",
+                        onClick = { onProgressionSteps(steps - 1) },
+                    )
+                    Text(
+                        text = WeightMath.format(increaseKg, unit),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        modifier = Modifier.widthIn(min = 72.dp),
+                    )
+                    WeightStepButton(
+                        label = "+",
+                        onClick = { onProgressionSteps(steps + 1) },
+                    )
+                }
+                Text(
+                    text = strings["periodization.progression_hint"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = strings.format(
+                        "settings.periodization_plan",
+                        "training" to PeriodizationCalculator.trainingTarget(
+                            settings.trainingWeeks,
+                            weekly,
+                        ).toString(),
+                        "deload" to PeriodizationCalculator.deloadTarget(
+                            settings.deloadWeeks,
+                            weekly,
+                        ).toString(),
+                        "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = strings["settings.periodization_change_hint"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+internal fun weeksCountLabel(weeks: Int, strings: AppStrings): String =
+    if (weeks == 1) {
+        strings["settings.periodization_weeks_count_one"]
+    } else {
+        strings.format("settings.periodization_weeks_count", "weeks" to weeks.toString())
+    }
+
+internal fun periodizationTimeLabel(days: Int, strings: AppStrings): String =
+    if (days >= 14) {
+        strings.format("periodization.weeks_left", "weeks" to ((days + 6) / 7).toString())
+    } else {
+        strings.format("periodization.days_left", "days" to days.coerceAtLeast(1).toString())
+    }
+
+private fun lastSessionWeights(
+    session: com.studioeaglestone.freelift.core.WorkoutSession,
+    strings: AppStrings,
+    unit: WeightUnit,
+): String = session.entries.joinToString(" · ") { entry ->
+    val value = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+        WeightMath.format(entry.weightKg, unit)
+    } else {
+        targetValueLabel(entry.exerciseType, entry.targetReps, strings)
+    }
+    "${entry.displayName(strings)} $value"
+}
+
+@Composable
+internal fun WeeksInputDialog(
+    title: String,
+    initialWeeks: Int,
+    min: Int,
+    max: Int,
+    strings: AppStrings,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(initialWeeks.toString()) }
+    val value = text.toIntOrNull()
+    val valid = value != null && value in min..max
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { input ->
+                    if (input.length <= 2 && input.all { it.isDigit() }) text = input
+                },
+                singleLine = true,
+                isError = text.isNotEmpty() && !valid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                suffix = { Text(strings["settings.periodization_weeks_unit"]) },
+                supportingText = {
+                    Text(
+                        strings.format(
+                            "settings.periodization_custom_range",
+                            "min" to min.toString(),
+                            "max" to max.toString(),
+                        ),
+                    )
+                },
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (value != null && valid) onConfirm(value) },
+                enabled = valid,
+            ) {
+                Text(strings["settings.periodization_custom_save"])
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["common.cancel"])
+            }
+        },
+    )
 }
 
 fun periodizationWeekLine(data: AppData, strings: AppStrings, now: Long, deload: Boolean): String {

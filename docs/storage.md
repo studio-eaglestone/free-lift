@@ -16,11 +16,11 @@ Workout data is stored in a private SQLite database: `freelift.db` in the app's 
 | Table | Contents |
 | --- | --- |
 | `meta` | One JSON row with small app state: profile, onboarding flag, active program, active workout, progress, goals, schedule, cycle, and seen badges. Encoded by `AppDataCodec`. |
-| `sessions` | One row per finished workout: id, day index, day title, start and finish time. |
+| `sessions` | One row per finished workout: id, day index, day title, start and finish time, and a recovery-week flag (`recovery_week`, added in database version 2). |
 | `session_entries` | One row per exercise in a session: exercise id, name, type, weight, sets, reps, failure and deload flags, next weight and next target. Foreign key to `sessions` with `ON DELETE CASCADE`. |
 | `custom_programs` | User-made program templates by id. |
 
-Small settings stay in `SharedPreferences`: `settings_prefs` (unit, rest time, warm-up, reminder, rest timer) and `language_prefs` (selected locale).
+Small settings stay in `SharedPreferences`: `settings_prefs` (unit, rest time, warm-up, reminder, rest timer, periodic recovery weeks, per-workout increase, failure increase) and `language_prefs` (selected locale).
 
 ### Language pack cache
 

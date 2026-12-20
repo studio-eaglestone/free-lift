@@ -15,13 +15,13 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - The Workout tab shows the current program, next workout day, and exercises with sets, reps, and target weight.
 - Mark a set done with the round button. Each set is saved immediately.
-- Mark a set as failed. Consecutive failures repeat the same weight and can trigger a 10% deload. Optionally, a failed exercise can start its next workout with a chosen higher weight (1–10 steps of 2.5 kg or 5 lb). This replaces the 3-failure deload.
+- Mark a set as failed. Consecutive failures repeat the same weight and can trigger a 10% deload. Optionally, a failed exercise can start its next workout higher by the **매 운동 증량** amount (1–10 steps of 2.5 kg or 5 lb). This replaces the 3-failure deload.
 - When a workout succeeds, the weight for the next session goes up automatically.
 - Bodyweight exercises track reps and timed exercises track seconds. Each success adds reps or seconds to the target as the program defines.
 - Cancel a workout started by mistake. Unfinished sets are recorded as failed when you finish early.
 - The workout summary shows increases, failures, deloads, the next workout, and any new badges. A short paper-confetti celebration plays when it opens if the celebration switch is on and system animations are enabled.
 - The 12-week starter block tracks 36 workouts, the current week, remaining workouts, and an optional goal if every session succeeds.
-- Optional periodic recovery weeks: after 4–8 training weeks (default 8), take 1–2 recovery weeks (default 1) at 90% weight with fewer sets (3 instead of 5). The training and recovery periods also accept custom values (1–24 and 1–8 weeks). Progress is frozen during recovery and normal weights return afterward. Recovery weeks can also be started early with confirmation. While this is on, the recovery card shows the current week's goal and the days left in the week, and during a recovery workout the banner shows the same weekly line.
+- Optional periodic recovery weeks: set them up in the Programs tab. After 4–8 training weeks (default 8), take 1–2 recovery weeks (default 1) at 90% weight with fewer sets (3 instead of 5). The training and recovery periods also accept custom values (1–24 and 1–8 weeks). Progress is frozen during recovery and normal weights return afterward. Recovery weeks can also be started early with confirmation. The Programs tab card shows the time until the recovery week, block progress, and the last workout's target weights. On the Workout tab, a recovery week shows **지금은 회복 주입니다** without blocking the workout, and the card shows the current week's goal and days left.
 
 ## Rest timer
 
@@ -55,7 +55,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Graph ranges: 4 weeks, 6 months, 1 year, and all time. Long ranges are grouped when needed.
 - Big 3 total (squat, bench press, and deadlift).
 - Weekly report with sessions, volume, and comparison with last week.
-- Attendance calendar with workout, scheduled, today, and in-progress markers.
+- Attendance calendar with workout, rest day, scheduled, today, and in-progress markers. Recovery-week workout days use a separate color and are grouped together per week, with the recovery count in the month summary.
 - Weekly streak, total workouts, total volume, badges, and goal weights.
 - Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order.
 - Export your history as JSON.
@@ -69,7 +69,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Backup and import
 
-- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback settings, periodic recovery week settings, failure-weight settings, and workout reminder settings.
+- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback settings, periodic recovery week settings, per-workout increase, failure-weight settings, and workout reminder settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
 - Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.

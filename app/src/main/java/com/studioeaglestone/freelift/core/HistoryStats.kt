@@ -51,6 +51,10 @@ data class MonthDayInfo(
     val sessionCount: Int,
     val scheduled: Boolean,
     val inProgress: Boolean,
+    /** A past day since the first workout with no session. */
+    val rest: Boolean = false,
+    /** The day has a session done during a planned recovery week. */
+    val recovery: Boolean = false,
 )
 
 data class ExercisePoint(
@@ -170,6 +174,11 @@ object HistoryStats {
         val totalCells = ((leading + daysInMonth + 6) / 7) * 7
         val todayStart = startOfDay(now)
         val doneByDay = data.history.groupingBy { startOfDay(it.dayAnchorMillis()) }.eachCount()
+        val recoveryDays = data.history
+            .filter { it.recoveryWeek }
+            .map { startOfDay(it.dayAnchorMillis()) }
+            .toSet()
+        val firstSessionDay = data.history.minOfOrNull { startOfDay(it.dayAnchorMillis()) }
         val activeStart = data.activeWorkout?.startedAt?.let { startOfDay(it) }
         val schedule = data.schedule
         val weekdays = schedule.normalizedWeekdays
@@ -181,14 +190,18 @@ object HistoryStats {
             val isToday = date == todayStart
             val scheduled = inMonth && schedule.mode == ScheduleMode.WEEKDAYS &&
                 WorkoutSchedule.isoWeekday(date) in weekdays
+            val sessionCount = doneByDay[date] ?: 0
             MonthDayInfo(
                 dateMillis = date,
                 dayOfMonth = cellCal.get(Calendar.DAY_OF_MONTH),
                 inMonth = inMonth,
                 isToday = isToday,
-                sessionCount = doneByDay[date] ?: 0,
+                sessionCount = sessionCount,
                 scheduled = scheduled,
                 inProgress = inMonth && activeStart == date,
+                rest = inMonth && date < todayStart && sessionCount == 0 && activeStart != date &&
+                    firstSessionDay != null && date >= firstSessionDay,
+                recovery = inMonth && date in recoveryDays,
             )
         }
     }

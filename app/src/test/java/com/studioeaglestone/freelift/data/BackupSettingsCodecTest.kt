@@ -24,7 +24,7 @@ class BackupSettingsCodecTest {
             reminderMinuteOfDay = 20 * 60,
             warmupEnabled = false,
             failureIncreaseEnabled = true,
-            failureIncreaseSteps = 3,
+            progressionSteps = 3,
         )
         val json = BackupSettingsCodec.encode(
             dataJson = AppDataCodec.encode(AppData(onboardingDone = true)),
@@ -71,7 +71,7 @@ class BackupSettingsCodecTest {
                     put("reminderEnabled", true)
                     put("reminderMinuteOfDay", 99_999)
                     put("warmupEnabled", false)
-                    put("failureIncreaseSteps", 99)
+                    put("progressionSteps", 99)
                 },
             )
             put(
@@ -92,11 +92,27 @@ class BackupSettingsCodecTest {
                 reminderEnabled = true,
                 reminderMinuteOfDay = 23 * 60 + 59,
                 warmupEnabled = false,
-                failureIncreaseSteps = UserSettings.MAX_FAILURE_INCREASE_STEPS,
+                progressionSteps = UserSettings.MAX_PROGRESSION_STEPS,
             ),
             decoded.settings,
         )
         assertEquals(BackupLanguage(followSystem = true, locale = null), decoded.language)
+    }
+
+    @Test
+    fun `older failure increase steps map to progression steps`() {
+        val json = JSONObject(AppDataCodec.encode(AppData(onboardingDone = true))).apply {
+            put(
+                "settings",
+                JSONObject().apply {
+                    put("failureIncreaseSteps", 3)
+                },
+            )
+        }.toString()
+
+        val decoded = BackupSettingsCodec.decode(json)!!
+
+        assertEquals(3, decoded.settings!!.progressionSteps)
     }
 
     @Test

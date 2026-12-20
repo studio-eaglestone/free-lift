@@ -80,7 +80,7 @@ class WorkoutEngineTest {
                 now = 200L,
                 unit = WeightUnit.KG,
                 program = program,
-                failureIncreaseKg = 2.5,
+                increaseOnFailure = true,
             )
             val squat = data.progress.getValue("squat")
             assertTrue(data.history.first().entries.first { it.exerciseId == "squat" }.failed)

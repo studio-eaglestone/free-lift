@@ -1,14 +1,14 @@
 # Configurable Training Blocks and Recovery Weeks
 
-Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20).
+Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20; controls moved to the Programs tab with block status, per-workout increase, recovery banner, and calendar grouping added 2026-12-20).
 
 Status date: 2026-12-20
 
 ## Goal
 
 Let the user run a repeating strength block such as **8 training weeks + 1 recovery week**, with both
-lengths configurable, and turn this on or off in Settings like the warm-up display. When it is on,
-the app should explain the current block and the upcoming recovery week automatically.
+lengths configurable, and turn this on or off in the Programs tab. When it is on, the app should
+explain the current block and the upcoming recovery week automatically.
 
 The user asked for web research and brainstorming first. This document records the research,
 options, and a recommended design for a later implementation.
@@ -65,9 +65,11 @@ new block early when a workout is missed.
 - Inside a recovery week, show a clear banner: **회복 주 1/3 · 평소 무게의 90%, 3세트만**.
 - After the last recovery workout, show: **회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다.**
 
-## Settings design
+## Program tab settings and status
 
-Add a section under Settings, near the warm-up and schedule controls. Suggested Korean labels:
+Add a **주기적 회복 주** card to the Programs tab, under the active program card. The periodic
+recovery controls moved here from Settings; Settings keeps only the failure-increase switch.
+Labels:
 
 - **주기적 회복 주** `[켜짐/꺼짐]`
   - Description: "훈련 8주 후 1주는 무게와 세트를 줄여 회복합니다. 끄면 기존 5×5를 그대로 진행합니다."
@@ -75,7 +77,31 @@ Add a section under Settings, near the warm-up and schedule controls. Suggested 
     length, recovery length, and the 90% / 3-set example.
 - **훈련 기간:** chips 4–8 weeks (default 8) plus a **직접 입력** (Custom) chip for any value from 1 to 24 weeks.
 - **회복 기간:** chips 1–2 weeks (default 1) plus a **직접 입력** (Custom) chip for any value from 1 to 8 weeks.
+- **매 운동 증량:** − / + stepper (`progressionSteps`, default 1, range 1..10; each step is 2.5 kg
+  or 5 lb). It sets the increase added after every workout for all weighted exercises, and it is
+  the same amount used when **실패해도 다음에 증량** is on in Settings.
 - Optional advanced control: recovery load (`90%` default) and set reduction (`60%` default).
+
+### Block status in the Program tab
+
+While the option is on, the Programs tab card shows:
+
+- **Training phase:** **회복 주까지 N회 · 약 M주 남음** (M is estimated from the weekly schedule),
+  a block progress bar, and the training session count.
+- **Recovery phase:** **지금은 회복 주입니다**, the recovery progress bar, remaining recovery
+  sessions and estimated time, and the note that it is not a rest week.
+- **Last workout target weights:** the date and the weights of the latest finished session.
+
+On the Workout tab, during a recovery week the banner and card show **지금은 회복 주입니다** with
+the 90% load and reduced sets. Recovery weeks never block training: the user can still start and
+finish a normal workout.
+
+### Calendar
+
+- Past days since the first workout with no session show as **쉰 날** (Rest day) with a neutral dot.
+- A finished recovery-week session stores `recoveryWeek = true`. The calendar draws those days in
+  the recovery color, joins recovery days in the same week under one rounded group background, adds
+  **회복 주** to the legend, and shows the recovery count in the month summary.
 
 ### Custom period input
 
@@ -135,9 +161,13 @@ Settings (persisted in `settings_prefs`, included in JSON backups and cleared by
 periodicDeloadEnabled: Boolean = false
 trainingWeeks: Int = 8          // 1..24 (presets 4..8)
 deloadWeeks: Int = 1            // 1..8 (presets 1..2)
+progressionSteps: Int = 1       // 1..10 steps of 2.5 kg or 5 lb
 deloadLoadPercent: Int = 90
 deloadSetPercent: Int = 60
 ```
+
+Each finished `WorkoutSession` also stores `recoveryWeek: Boolean` so the calendar can group
+recovery days. In `freelift.db` version 2 this is the `recovery_week` column on `sessions`.
 
 Workout data (persisted in `AppData` / `freelift.db` meta JSON):
 

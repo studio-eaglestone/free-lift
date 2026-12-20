@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
@@ -45,6 +46,7 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
+import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 
 private const val MODE_ACTIVE = "active"
@@ -74,6 +76,9 @@ fun ProgramsScreen(
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var incrementExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPeriodizationIntro by rememberSaveable { mutableStateOf(false) }
+    var showCustomTrainingWeeks by rememberSaveable { mutableStateOf(false) }
+    var showCustomDeloadWeeks by rememberSaveable { mutableStateOf(false) }
     val incrementExercise = incrementExerciseId?.let { id ->
         viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
     }
@@ -209,6 +214,17 @@ fun ProgramsScreen(
             },
             onDelete = { pendingDeleteId = it },
             onEditIncrement = { incrementExerciseId = it.id },
+            settings = viewModel.settings,
+            now = System.currentTimeMillis(),
+            onSetPeriodicDeloadEnabled = { enabled ->
+                viewModel.setPeriodicDeloadEnabled(enabled)
+                if (enabled) showPeriodizationIntro = true
+            },
+            onSetTrainingWeeks = viewModel::setTrainingWeeks,
+            onSetDeloadWeeks = viewModel::setDeloadWeeks,
+            onCustomTraining = { showCustomTrainingWeeks = true },
+            onCustomDeload = { showCustomDeloadWeeks = true },
+            onSetProgressionSteps = viewModel::setProgressionSteps,
         )
     }
 
@@ -308,6 +324,62 @@ fun ProgramsScreen(
             },
         )
     }
+
+    if (showCustomTrainingWeeks) {
+        WeeksInputDialog(
+            title = strings["settings.periodization_custom_training_title"],
+            initialWeeks = viewModel.settings.trainingWeeks,
+            min = PeriodizationCalculator.MIN_TRAINING_WEEKS,
+            max = PeriodizationCalculator.MAX_TRAINING_WEEKS,
+            strings = strings,
+            onDismiss = { showCustomTrainingWeeks = false },
+            onConfirm = { weeks ->
+                viewModel.setTrainingWeeks(weeks)
+                showCustomTrainingWeeks = false
+            },
+        )
+    }
+
+    if (showCustomDeloadWeeks) {
+        WeeksInputDialog(
+            title = strings["settings.periodization_custom_deload_title"],
+            initialWeeks = viewModel.settings.deloadWeeks,
+            min = PeriodizationCalculator.MIN_DELOAD_WEEKS,
+            max = PeriodizationCalculator.MAX_DELOAD_WEEKS,
+            strings = strings,
+            onDismiss = { showCustomDeloadWeeks = false },
+            onConfirm = { weeks ->
+                viewModel.setDeloadWeeks(weeks)
+                showCustomDeloadWeeks = false
+            },
+        )
+    }
+
+    if (showPeriodizationIntro) {
+        AlertDialog(
+            onDismissRequest = { showPeriodizationIntro = false },
+            title = { Text(strings["settings.periodization_intro_title"]) },
+            text = {
+                Text(
+                    strings.format(
+                        "settings.periodization_intro_body",
+                        "training" to PeriodizationCalculator.normalizedTrainingWeeks(
+                            viewModel.settings.trainingWeeks,
+                        ).toString(),
+                        "deload" to PeriodizationCalculator.normalizedDeloadWeeks(
+                            viewModel.settings.deloadWeeks,
+                        ).toString(),
+                        "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showPeriodizationIntro = false }) {
+                    Text(strings["settings.periodization_ok"])
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -323,6 +395,14 @@ private fun ProgramActive(
     onEdit: (ProgramSummary) -> Unit,
     onDelete: (String) -> Unit,
     onEditIncrement: (Exercise) -> Unit,
+    settings: UserSettings,
+    now: Long,
+    onSetPeriodicDeloadEnabled: (Boolean) -> Unit,
+    onSetTrainingWeeks: (Int) -> Unit,
+    onSetDeloadWeeks: (Int) -> Unit,
+    onCustomTraining: () -> Unit,
+    onCustomDeload: () -> Unit,
+    onSetProgressionSteps: (Int) -> Unit,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
@@ -422,6 +502,19 @@ private fun ProgramActive(
                 Text(strings["programs.create"], maxLines = 1)
             }
         }
+
+        PeriodizationProgramSection(
+            data = data,
+            settings = settings,
+            strings = strings,
+            now = now,
+            onToggle = onSetPeriodicDeloadEnabled,
+            onTrainingWeeks = onSetTrainingWeeks,
+            onDeloadWeeks = onSetDeloadWeeks,
+            onCustomTraining = onCustomTraining,
+            onCustomDeload = onCustomDeload,
+            onProgressionSteps = onSetProgressionSteps,
+        )
 
         program.days.forEachIndexed { index, day ->
             Card(

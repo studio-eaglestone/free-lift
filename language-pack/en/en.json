@@ -147,7 +147,7 @@
       "celebration_animation": "Workout celebration animation",
       "celebration_animation_description": "Show a short paper-confetti burst when a workout finishes.",
       "periodization": "Recovery weeks",
-      "periodization_description": "Train for several weeks, then take a recovery week with lighter weights and fewer sets. Turn off to use normal 5×5.",
+      "periodization_description": "Also called a deload. Train for several weeks, then take a recovery week with lighter weights and fewer sets. Turn off to use normal 5×5.",
       "periodization_enabled": "Periodic recovery weeks",
       "periodization_training_weeks": "Training period",
       "periodization_weeks_count": "{weeks} weeks",
@@ -165,10 +165,8 @@
       "periodization_custom_range": "Enter a number from {min} to {max}.",
       "periodization_custom_save": "Apply",
       "failure_weight": "Weight after a failure",
-      "failure_weight_description": "Choose the next weight after a failed exercise. Off repeats the same weight and deloads 10% after three failures.",
-      "failure_increase": "Increase weight after a failure",
-      "failure_increase_amount": "Increase amount",
-      "failure_increase_hint": "A failed exercise goes up by {weight} next time. The 10% deload after three failures is not used."
+      "failure_weight_description": "A failed exercise starts the next workout higher by the workout increase. Off repeats the same weight and deloads 10% after three failures.",
+      "failure_increase": "Increase weight after a failure"
     },
     "workout": {
       "start": "Start workout",
@@ -294,6 +292,7 @@
       "goals_input_hint": "Goal weight",
       "calendar_title": "Attendance calendar",
       "calendar_summary": "{count} workouts this month",
+      "calendar_summary_recovery": "{count} workouts this month · {recovery} recovery workouts",
       "calendar_prev": "Previous month",
       "calendar_next": "Next month",
       "calendar_today": "Today",
@@ -302,12 +301,16 @@
       "calendar_a11y_scheduled": "Day {day}, scheduled",
       "calendar_a11y_empty": "Day {day}",
       "calendar_a11y_active": "Day {day}, workout in progress",
+      "calendar_a11y_rest": "Day {day}, rest day",
+      "calendar_a11y_recovery": "Day {day}, {count} recovery workouts",
       "calendar_no_sessions": "No workout recorded on this day.",
       "calendar_day_sessions": "Workouts on {date}",
       "calendar_legend_done": "Workout day",
       "calendar_legend_scheduled": "Scheduled",
       "calendar_legend_today": "Today",
       "calendar_legend_active": "In progress",
+      "calendar_legend_rest": "Rest day",
+      "calendar_legend_recovery": "Recovery week",
       "graph_title": "Growth graph",
       "metric_weight": "Weight",
       "metric_e1rm": "e1RM",
@@ -504,7 +507,7 @@
     "periodization": {
       "title": "Periodic recovery week",
       "block_format": "Block {block}",
-      "training_progress": "{done}/{total} training workouts · recovery in {remaining}",
+      "training_progress": "{done}/{total} training workouts · recovery in {remaining} ({time})",
       "training_progress_done": "{done}/{total} training workouts done",
       "before_deload_hint": "Next: {weeks} recovery week(s) at {load}% weight and fewer sets.",
       "deload_banner": "Recovery week {done}/{total} · {load}% weight, {sets} sets only",
@@ -521,7 +524,16 @@
       "week_training": "Training {done}/{target} · {remaining}",
       "week_deload": "Recovery {done}/{target} · {remaining}",
       "days_left": "{days} days left",
-      "week_last_day": "Ends today"
+      "week_last_day": "Ends today",
+      "weeks_left": "about {weeks} weeks left",
+      "until_deload": "Recovery in {remaining} workouts · {time}",
+      "training_count": "{done}/{total} training workouts",
+      "deload_now_title": "You are in a recovery week",
+      "deload_remaining": "Recovery week {done}/{total} · {time}",
+      "deload_not_rest": "This is not a rest week. Train with lighter weights and fewer sets. You can still work out as usual.",
+      "progression_increase": "Increase each workout",
+      "progression_hint": "Add this much weight after each workout. When the failure increase is on, a failed exercise goes up by the same amount.",
+      "last_workout": "Last workout target weights · {date}"
     }
   }
 }

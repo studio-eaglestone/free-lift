@@ -10,6 +10,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -59,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -908,6 +912,7 @@ private fun GoalsDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarCard(
     year: Int,
@@ -940,8 +945,17 @@ private fun CalendarCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    val recoveryCount = monthDays.count { it.inMonth && it.recovery }
                     Text(
-                        text = strings.format("history.calendar_summary", "count" to monthCount.toString()),
+                        text = if (recoveryCount > 0) {
+                            strings.format(
+                                "history.calendar_summary_recovery",
+                                "count" to monthCount.toString(),
+                                "recovery" to recoveryCount.toString(),
+                            )
+                        } else {
+                            strings.format("history.calendar_summary", "count" to monthCount.toString())
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -976,8 +990,11 @@ private fun CalendarCard(
                 }
             }
             monthDays.chunked(7).forEach { week ->
+                val recoveryIndices = week.mapIndexedNotNull { index, day ->
+                    if (day.recovery) index else null
+                }
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    week.forEach { day ->
+                    week.forEachIndexed { index, day ->
                         val description = when {
                             !day.inMonth -> strings.format(
                                 "history.calendar_a11y_empty",
@@ -987,6 +1004,11 @@ private fun CalendarCard(
                                 "history.calendar_a11y_active",
                                 "day" to day.dayOfMonth.toString(),
                             )
+                            day.sessionCount > 0 && day.recovery -> strings.format(
+                                "history.calendar_a11y_recovery",
+                                "day" to day.dayOfMonth.toString(),
+                                "count" to day.sessionCount.toString(),
+                            )
                             day.sessionCount > 0 -> strings.format(
                                 "history.calendar_a11y_done",
                                 "day" to day.dayOfMonth.toString(),
@@ -994,6 +1016,10 @@ private fun CalendarCard(
                             )
                             day.isToday -> strings.format(
                                 "history.calendar_a11y_today",
+                                "day" to day.dayOfMonth.toString(),
+                            )
+                            day.rest -> strings.format(
+                                "history.calendar_a11y_rest",
                                 "day" to day.dayOfMonth.toString(),
                             )
                             day.scheduled -> strings.format(
@@ -1005,10 +1031,25 @@ private fun CalendarCard(
                                 "day" to day.dayOfMonth.toString(),
                             )
                         }
+                        val groupModifier = if (day.recovery) {
+                            val shape = when {
+                                index == recoveryIndices.first() && index == recoveryIndices.last() ->
+                                    RoundedCornerShape(12.dp)
+                                index == recoveryIndices.first() ->
+                                    RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
+                                index == recoveryIndices.last() ->
+                                    RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
+                                else -> RectangleShape
+                            }
+                            Modifier.background(MaterialTheme.colorScheme.secondaryContainer, shape)
+                        } else {
+                            Modifier
+                        }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
+                                .then(groupModifier)
                                 .clickable(enabled = day.inMonth) { onSelectDate(day.dateMillis) }
                                 .clearAndSetSemantics { contentDescription = description },
                             contentAlignment = Alignment.Center,
@@ -1020,7 +1061,11 @@ private fun CalendarCard(
                                 .then(
                                     when {
                                         done -> Modifier.background(
-                                            MaterialTheme.colorScheme.primary,
+                                            if (day.recovery) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
                                             CircleShape,
                                         )
                                         day.inProgress -> Modifier.background(
@@ -1056,25 +1101,33 @@ private fun CalendarCard(
                                     )
                                 }
                             }
-                            if (day.inMonth && day.scheduled && !done) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 3.dp)
-                                        .size(4.dp)
-                                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                                )
+                            if (day.inMonth && !done) {
+                                val dotColor = when {
+                                    day.rest -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f)
+                                    day.scheduled -> MaterialTheme.colorScheme.primary
+                                    else -> null
+                                }
+                                if (dotColor != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 3.dp)
+                                            .size(4.dp)
+                                            .background(dotColor, CircleShape),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 LegendItem(color = MaterialTheme.colorScheme.primary, label = strings["history.calendar_legend_done"])
+                LegendItem(color = MaterialTheme.colorScheme.onSecondaryContainer, label = strings["history.calendar_legend_recovery"])
+                LegendItem(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f), label = strings["history.calendar_legend_rest"])
                 LegendItem(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), label = strings["history.calendar_legend_scheduled"])
                 LegendItem(color = MaterialTheme.colorScheme.secondary, label = strings["history.calendar_legend_today"])
                 LegendItem(color = MaterialTheme.colorScheme.primaryContainer, label = strings["history.calendar_legend_active"])

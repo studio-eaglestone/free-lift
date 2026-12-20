@@ -104,6 +104,31 @@ class HistoryStatsTest {
     }
 
     @Test
+    fun `month days mark rest days after first workout and recovery sessions`() {
+        val now = at(2026, Calendar.DECEMBER, 19, 12)
+        val normal = session(at(2026, Calendar.DECEMBER, 15, 10), 20.0, 5, 5)
+        val recovery = session(at(2026, Calendar.DECEMBER, 17, 10), 18.0, 3, 3).copy(recoveryWeek = true)
+        val data = AppData(history = listOf(normal, recovery))
+
+        val days = HistoryStats.monthDays(data, 2026, Calendar.DECEMBER, now)
+
+        val day14 = days.first { it.inMonth && it.dayOfMonth == 14 }
+        assertFalse(day14.rest)
+        val day15 = days.first { it.inMonth && it.dayOfMonth == 15 }
+        assertFalse(day15.rest)
+        val day16 = days.first { it.inMonth && it.dayOfMonth == 16 }
+        assertTrue(day16.rest)
+        assertFalse(day16.recovery)
+        val day17 = days.first { it.inMonth && it.dayOfMonth == 17 }
+        assertTrue(day17.recovery)
+        assertFalse(day17.rest)
+        val day19 = days.first { it.inMonth && it.dayOfMonth == 19 }
+        assertFalse(day19.rest)
+        val day21 = days.first { it.inMonth && it.dayOfMonth == 21 }
+        assertFalse(day21.rest)
+    }
+
+    @Test
     fun `points merge same day, track pr, e1rm, volume and failures`() {
         val data = AppData(
             history = listOf(

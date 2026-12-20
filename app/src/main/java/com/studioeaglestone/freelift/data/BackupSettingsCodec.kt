@@ -39,8 +39,8 @@ object BackupSettingsCodec {
                 put("celebrationAnimationEnabled", settings.celebrationAnimationEnabled)
                 put("failureIncreaseEnabled", settings.failureIncreaseEnabled)
                 put(
-                    "failureIncreaseSteps",
-                    settings.failureIncreaseSteps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
+                    "progressionSteps",
+                    settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
                 )
             },
         )
@@ -83,8 +83,10 @@ object BackupSettingsCodec {
         restTimerSoundEnabled = obj.optBoolean("restTimerSoundEnabled", true),
         celebrationAnimationEnabled = obj.optBoolean("celebrationAnimationEnabled", true),
         failureIncreaseEnabled = obj.optBoolean("failureIncreaseEnabled", false),
-        failureIncreaseSteps = obj.optInt("failureIncreaseSteps", 1)
-            .coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
+        progressionSteps = obj.optInt(
+            "progressionSteps",
+            obj.optInt("failureIncreaseSteps", 1),
+        ).coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
     )
 
     private fun decodeLanguage(obj: JSONObject): BackupLanguage {

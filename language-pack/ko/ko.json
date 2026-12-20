@@ -146,7 +146,7 @@
       "celebration_animation": "운동 완료 축포 효과",
       "celebration_animation_description": "운동을 마치면 짧게 축포 효과를 보여 줍니다.",
       "periodization": "주기적 회복 주",
-      "periodization_description": "여러 주 훈련 후 회복 주에는 무게와 세트를 줄입니다. 끄면 기존 5×5를 그대로 진행합니다.",
+      "periodization_description": "디로드(회복 주) 설정입니다. 여러 주 훈련 후 회복 주에는 무게와 세트를 줄입니다. 끄면 기존 5×5를 그대로 진행합니다.",
       "periodization_enabled": "주기적 회복 주 사용",
       "periodization_training_weeks": "훈련 기간",
       "periodization_weeks_count": "{weeks}주",
@@ -164,10 +164,8 @@
       "periodization_custom_range": "{min}–{max}주 사이로 입력하세요.",
       "periodization_custom_save": "적용",
       "failure_weight": "실패 후 다음 무게",
-      "failure_weight_description": "실패한 종목의 다음 무게를 정합니다. 끄면 같은 무게로 다시 하고, 3회 연속 실패하면 10% 디로드합니다.",
-      "failure_increase": "실패해도 다음에 증량",
-      "failure_increase_amount": "증가 폭",
-      "failure_increase_hint": "실패한 종목은 다음에 {weight}만큼 올립니다. 3회 연속 실패 시 10% 디로드는 적용하지 않습니다."
+      "failure_weight_description": "실패한 종목은 다음 운동에서 매 운동 증량만큼 올려서 시작합니다. 끄면 같은 무게로 다시 하고, 3회 연속 실패하면 10% 디로드합니다.",
+      "failure_increase": "실패해도 다음에 증량"
     },
     "workout": {
       "start": "운동 시작",
@@ -293,6 +291,7 @@
       "goals_input_hint": "목표 무게",
       "calendar_title": "출석 달력",
       "calendar_summary": "이번 달 {count}회 운동",
+      "calendar_summary_recovery": "이번 달 {count}회 운동 · 회복 주 {recovery}회",
       "calendar_prev": "이전 달",
       "calendar_next": "다음 달",
       "calendar_today": "오늘",
@@ -301,12 +300,16 @@
       "calendar_a11y_scheduled": "{day}일, 예정일",
       "calendar_a11y_empty": "{day}일",
       "calendar_a11y_active": "{day}일, 운동 진행 중",
+      "calendar_a11y_rest": "{day}일, 쉰 날",
+      "calendar_a11y_recovery": "{day}일, 회복 주 운동 {count}회",
       "calendar_no_sessions": "이 날에는 운동 기록이 없어요.",
       "calendar_day_sessions": "{date} 기록",
       "calendar_legend_done": "운동한 날",
       "calendar_legend_scheduled": "예정일",
       "calendar_legend_today": "오늘",
       "calendar_legend_active": "진행 중",
+      "calendar_legend_rest": "쉰 날",
+      "calendar_legend_recovery": "회복 주",
       "graph_title": "성장 그래프",
       "metric_weight": "무게",
       "metric_e1rm": "e1RM",
@@ -503,7 +506,7 @@
     "periodization": {
       "title": "주기적 회복 주",
       "block_format": "{block}번째 블록",
-      "training_progress": "훈련 {done}/{total}회 · 회복 주까지 {remaining}회",
+      "training_progress": "훈련 {done}/{total}회 · 회복 주까지 {remaining}회 ({time})",
       "training_progress_done": "훈련 {done}/{total}회 완료",
       "before_deload_hint": "다음 단계: {weeks}주 회복 주 · 평소 무게의 {load}%, 세트 수 줄임",
       "deload_banner": "회복 주 {done}/{total} · 평소 무게의 {load}%, {sets}세트만",
@@ -520,7 +523,16 @@
       "week_training": "훈련 {done}/{target}회 · {remaining}",
       "week_deload": "회복 {done}/{target}회 · {remaining}",
       "days_left": "{days}일 남음",
-      "week_last_day": "오늘 마지막 날"
+      "week_last_day": "오늘 마지막 날",
+      "weeks_left": "약 {weeks}주 남음",
+      "until_deload": "회복 주까지 {remaining}회 · {time}",
+      "training_count": "훈련 {done}/{total}회",
+      "deload_now_title": "지금은 회복 주입니다",
+      "deload_remaining": "회복 주 {done}/{total}회 · {time}",
+      "deload_not_rest": "쉬는 주가 아니라 무게와 세트를 줄여 하는 주입니다. 원하면 그대로 운동해도 됩니다.",
+      "progression_increase": "매 운동 증량",
+      "progression_hint": "운동을 마칠 때마다 이만큼 무게를 올립니다. 실패해도 증량이 켜져 있으면 같은 폭으로 올립니다.",
+      "last_workout": "지난 운동 목표 중량 · {date}"
     }
   }
 }

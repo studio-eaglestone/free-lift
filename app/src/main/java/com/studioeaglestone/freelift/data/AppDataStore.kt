@@ -156,6 +156,7 @@ class AppDataStore(context: Context) {
             put(COLUMN_DAY_TITLE, session.dayTitle)
             put(COLUMN_STARTED_AT, session.startedAt)
             put(COLUMN_FINISHED_AT, session.finishedAt)
+            put(COLUMN_RECOVERY_WEEK, if (session.recoveryWeek) 1 else 0)
         }
         db.insertOrThrow(TABLE_SESSIONS, null, values)
         session.entries.forEachIndexed { position, entry -> insertEntry(db, session.id, position, entry) }
@@ -279,6 +280,7 @@ class AppDataStore(context: Context) {
                     startedAt = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_STARTED_AT)),
                     finishedAt = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_FINISHED_AT)),
                     entries = entriesBySession[id].orEmpty(),
+                    recoveryWeek = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_RECOVERY_WEEK)) != 0,
                 )
             }
         }
@@ -314,7 +316,8 @@ class AppDataStore(context: Context) {
                     $COLUMN_DAY_INDEX INTEGER NOT NULL,
                     $COLUMN_DAY_TITLE TEXT NOT NULL,
                     $COLUMN_STARTED_AT INTEGER NOT NULL,
-                    $COLUMN_FINISHED_AT INTEGER NOT NULL
+                    $COLUMN_FINISHED_AT INTEGER NOT NULL,
+                    $COLUMN_RECOVERY_WEEK INTEGER NOT NULL DEFAULT 0
                 )
                 """.trimIndent(),
             )
@@ -344,14 +347,18 @@ class AppDataStore(context: Context) {
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            // Version 1 is the first database schema.
+            if (oldVersion < 2) {
+                db.execSQL(
+                    "ALTER TABLE $TABLE_SESSIONS ADD COLUMN $COLUMN_RECOVERY_WEEK INTEGER NOT NULL DEFAULT 0",
+                )
+            }
         }
     }
 
     private companion object {
         const val TAG = "AppDataStore"
         const val DATABASE_NAME = "freelift.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
 
         const val LEGACY_PREFS_NAME = "workout_data"
         const val LEGACY_KEY_DATA = "data_json"
@@ -374,6 +381,7 @@ class AppDataStore(context: Context) {
         const val COLUMN_DAY_TITLE = "day_title"
         const val COLUMN_STARTED_AT = "started_at"
         const val COLUMN_FINISHED_AT = "finished_at"
+        const val COLUMN_RECOVERY_WEEK = "recovery_week"
         const val COLUMN_EXERCISE_ID = "exercise_id"
         const val COLUMN_WEIGHT_KG = "weight_kg"
         const val COLUMN_COMPLETED_SETS = "completed_sets"
@@ -393,6 +401,7 @@ class AppDataStore(context: Context) {
             COLUMN_DAY_TITLE,
             COLUMN_STARTED_AT,
             COLUMN_FINISHED_AT,
+            COLUMN_RECOVERY_WEEK,
         )
 
         val ENTRY_COLUMNS = arrayOf(

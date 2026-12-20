@@ -111,6 +111,7 @@ object AppDataCodec {
                         .put("dayTitle", session.dayTitle)
                         .put("startedAt", session.startedAt)
                         .put("finishedAt", session.finishedAt)
+                        .put("recoveryWeek", session.recoveryWeek)
                         .put("entries", JSONArray().apply {
                             for (entry in session.entries) {
                                 val json = JSONObject()
@@ -171,6 +172,7 @@ object AppDataCodec {
                 dayTitle = session.optString("dayTitle", ""),
                 startedAt = session.optLong("startedAt", 0L),
                 finishedAt = session.optLong("finishedAt", 0L),
+                recoveryWeek = session.optBoolean("recoveryWeek", false),
                 entries = session.optJSONArray("entries").orEmptyObjects().map { entry ->
                     SessionEntry(
                         exerciseId = entry.optString("exerciseId"),

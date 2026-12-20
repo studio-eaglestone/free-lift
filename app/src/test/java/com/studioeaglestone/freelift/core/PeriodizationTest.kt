@@ -26,6 +26,14 @@ class PeriodizationTest {
     }
 
     @Test
+    fun `estimated days follow the weekly session pace`() {
+        assertEquals(0, PeriodizationCalculator.estimatedDays(0, 3))
+        assertEquals(7, PeriodizationCalculator.estimatedDays(3, 3))
+        assertEquals(5, PeriodizationCalculator.estimatedDays(2, 3))
+        assertEquals(3, PeriodizationCalculator.estimatedDays(1, 3))
+    }
+
+    @Test
     fun `deload sets drop by at least one and never increase`() {
         assertEquals(3, PeriodizationCalculator.deloadSets(5))
         assertEquals(2, PeriodizationCalculator.deloadSets(3))
@@ -167,9 +175,11 @@ class PeriodizationTest {
             program = deloadProgram,
             weightFor = { 90.0 },
             advanceProgress = false,
+            recoveryWeek = true,
         )
         assertEquals(100.0, finished.progress.getValue("squat").weightKg, 0.001)
         assertEquals(0, finished.progress.getValue("squat").consecutiveFailures)
+        assertTrue(finished.history.first().recoveryWeek)
         val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
         assertEquals(90.0, entry.weightKg, 0.001)
         assertEquals(3, entry.targetSets)

@@ -66,6 +66,14 @@ object PeriodizationCalculator {
     fun deloadTarget(deloadWeeks: Int, weeklySessions: Int): Int =
         normalizedDeloadWeeks(deloadWeeks) * weeklySessions.coerceAtLeast(1)
 
+    /** Rough calendar days needed to finish [remainingSessions] at the current weekly pace. */
+    fun estimatedDays(remainingSessions: Int, weeklySessions: Int): Int =
+        if (remainingSessions <= 0) {
+            0
+        } else {
+            ceil(remainingSessions * 7.0 / weeklySessions.coerceAtLeast(1)).toInt()
+        }
+
     fun isDeloadPhase(
         data: AppData,
         periodicDeloadEnabled: Boolean,

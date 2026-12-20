@@ -146,7 +146,7 @@
       "celebration_animation": "Hiệu ứng chúc mừng khi xong buổi",
       "celebration_animation_description": "Hiện pháo giấy ngắn khi kết thúc buổi tập.",
       "periodization": "Tuần hồi phục định kỳ",
-      "periodization_description": "Sau vài tuần luyện tập, dành một tuần hồi phục với tạ nhẹ hơn và ít hiệp hơn. Tắt để tập 5×5 như bình thường.",
+      "periodization_description": "Còn gọi là deload. Sau vài tuần luyện tập, dành một tuần hồi phục với tạ nhẹ hơn và ít hiệp hơn. Tắt để tập 5×5 như bình thường.",
       "periodization_enabled": "Bật tuần hồi phục định kỳ",
       "periodization_training_weeks": "Giai đoạn luyện tập",
       "periodization_weeks_count": "{weeks} tuần",
@@ -164,10 +164,8 @@
       "periodization_custom_range": "Nhập số từ {min} đến {max}.",
       "periodization_custom_save": "Áp dụng",
       "failure_weight": "Tạ sau khi thất bại",
-      "failure_weight_description": "Chọn mức tạ tiếp theo sau bài tập thất bại. Tắt để lặp lại mức tạ cũ và giảm 10% sau ba lần thất bại liên tiếp.",
-      "failure_increase": "Vẫn tăng tạ sau khi thất bại",
-      "failure_increase_amount": "Mức tăng",
-      "failure_increase_hint": "Bài tập thất bại sẽ tăng {weight} ở lần sau. Không áp dụng giảm 10% sau ba lần thất bại."
+      "failure_weight_description": "Bài tập thất bại sẽ tăng theo mức tăng mỗi buổi ở lần sau. Tắt để giữ nguyên mức tạ và giảm 10% sau ba lần thất bại liên tiếp.",
+      "failure_increase": "Vẫn tăng tạ sau khi thất bại"
     },
     "workout": {
       "start": "Bắt đầu tập",
@@ -293,6 +291,7 @@
       "goals_input_hint": "Mức tạ mục tiêu",
       "calendar_title": "Lịch chuyên cần",
       "calendar_summary": "Tháng này {count} buổi tập",
+      "calendar_summary_recovery": "{count} buổi tập tháng này · {recovery} buổi hồi phục",
       "calendar_prev": "Tháng trước",
       "calendar_next": "Tháng sau",
       "calendar_today": "Hôm nay",
@@ -301,12 +300,16 @@
       "calendar_a11y_scheduled": "Ngày {day}, ngày tập dự kiến",
       "calendar_a11y_empty": "Ngày {day}",
       "calendar_a11y_active": "Ngày {day}, đang tập",
+      "calendar_a11y_rest": "Ngày {day}, nghỉ",
+      "calendar_a11y_recovery": "Ngày {day}, tập hồi phục {count} buổi",
       "calendar_no_sessions": "Ngày này không có buổi tập.",
       "calendar_day_sessions": "Buổi tập ngày {date}",
       "calendar_legend_done": "Ngày đã tập",
       "calendar_legend_scheduled": "Ngày dự kiến",
       "calendar_legend_today": "Hôm nay",
       "calendar_legend_active": "Đang tập",
+      "calendar_legend_rest": "Ngày nghỉ",
+      "calendar_legend_recovery": "Tuần hồi phục",
       "graph_title": "Biểu đồ tiến bộ",
       "metric_weight": "Mức tạ",
       "metric_e1rm": "e1RM",
@@ -503,7 +506,7 @@
     "periodization": {
       "title": "Tuần hồi phục định kỳ",
       "block_format": "Khối {block}",
-      "training_progress": "Đã luyện {done}/{total} buổi · còn {remaining} buổi tới tuần hồi phục",
+      "training_progress": "Đã luyện {done}/{total} buổi · còn {remaining} buổi tới tuần hồi phục ({time})",
       "training_progress_done": "Đã xong {done}/{total} buổi luyện tập",
       "before_deload_hint": "Tiếp theo: {weeks} tuần hồi phục · {load}% tạ, ít hiệp hơn",
       "deload_banner": "Tuần hồi phục {done}/{total} · {load}% tạ, chỉ {sets} hiệp",
@@ -520,7 +523,16 @@
       "week_training": "Luyện tập {done}/{target} · {remaining}",
       "week_deload": "Hồi phục {done}/{target} · {remaining}",
       "days_left": "Còn {days} ngày",
-      "week_last_day": "Kết thúc hôm nay"
+      "week_last_day": "Kết thúc hôm nay",
+      "weeks_left": "còn khoảng {weeks} tuần",
+      "until_deload": "Hồi phục sau {remaining} buổi · {time}",
+      "training_count": "Đã luyện {done}/{total} buổi",
+      "deload_now_title": "Bạn đang ở tuần hồi phục",
+      "deload_remaining": "Tuần hồi phục {done}/{total} · {time}",
+      "deload_not_rest": "Đây không phải tuần nghỉ. Hãy tập với tạ nhẹ hơn và ít hiệp hơn. Bạn vẫn có thể tập như bình thường.",
+      "progression_increase": "Mức tăng mỗi buổi",
+      "progression_hint": "Cộng thêm mức này sau mỗi buổi tập. Khi bật tăng tạ sau thất bại, bài tập thất bại cũng tăng mức này.",
+      "last_workout": "Mục tiêu buổi tập gần nhất · {date}"
     }
   }
 }

@@ -411,12 +411,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 null
             },
             advanceProgress = !wasDeload,
-            failureIncreaseKg = if (settings.failureIncreaseEnabled) {
-                settings.failureIncreaseSteps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS) *
-                    WeightMath.incrementKg(settings.unit)
-            } else {
-                0.0
-            },
+            increaseOnFailure = settings.failureIncreaseEnabled,
+            recoveryWeek = wasDeload,
         )
         if (finishedRaw == data) return
         val finished = PeriodizationCalculator.onWorkoutFinished(
@@ -532,12 +528,24 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         settings = updated
     }
 
-    fun setFailureIncreaseSteps(steps: Int) {
-        val updated = settings.copy(
-            failureIncreaseSteps = steps.coerceIn(1, UserSettings.MAX_FAILURE_INCREASE_STEPS),
-        )
+    /** Sets the weight added after every workout for all weighted exercises. */
+    fun setProgressionSteps(steps: Int) {
+        val safe = steps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS)
+        val updated = settings.copy(progressionSteps = safe)
         settingsStore.save(updated)
         settings = updated
+        val incrementKg = safe * WeightMath.incrementKg(settings.unit)
+        val ids = buildSet {
+            addAll(Exercises.all.map { it.id })
+            addAll(
+                activeProgram().allExercises()
+                    .filter { it.type == ExerciseType.WEIGHT_REPS }
+                    .map { it.id },
+            )
+            addAll(data.progress.keys)
+            addAll(data.incrementOverridesKg.keys)
+        }
+        update(data.copy(incrementOverridesKg = data.incrementOverridesKg + ids.associateWith { incrementKg }))
     }
 
     fun incrementKgFor(exerciseId: String): Double {
