@@ -106,6 +106,8 @@ tasks.named("preBuild").configure { dependsOn(syncBundledLanguageAssets) }
 
 tasks.withType<Test>().configureEach {
     systemProperty("languagePackDir", rootProject.file("language-pack").absolutePath)
+    systemProperty("releaseNotesDir", rootProject.file(".change-log").absolutePath)
+    systemProperty("appVersionName", appVersionName)
     systemProperty("cucumber.publish.quiet", "true")
 }
 

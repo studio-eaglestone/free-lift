@@ -2,10 +2,14 @@
 FreeLift release note template.
 
 1. Copy this file to .change-log/CHANGELOG-<version>.md before publishing.
+   For a x.y.0 version, .change-log/CHANGELOG-<major>.<minor>.md is also accepted.
 2. Replace <version> with the version, for example 0.3.0 or 0.2.1.
 3. Replace **Pre-release** with **Stable** when the version is 1.0.0 or newer.
 4. Keep only the categories that apply. Do not add empty categories.
-5. Keep the same order and structure as the published releases.
+5. Keep this exact order and structure. Do not rename, reorder, or add headings.
+   ReleaseNotesTest checks the format and fails the build when it drifts.
+6. Replace every placeholder before you commit. The test rejects leftover placeholders.
+7. Run ./gradlew :app:testDebugUnitTest before you publish a release.
 -->
 
 <div align="center">

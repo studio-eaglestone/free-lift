@@ -81,6 +81,19 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "FreeLift versionName=$VERSION_NAME versionCode=$VERSION_CODE"
 
+      - name: Validate release notes
+        run: |
+          set -euo pipefail
+          NOTES_FILE=".change-log/CHANGELOG-${VERSION}.md"
+          if [ ! -f "$NOTES_FILE" ] && [[ "$VERSION" == *.0 ]]; then
+            NOTES_FILE=".change-log/CHANGELOG-${VERSION%.*}.md"
+          fi
+          if [ ! -s "$NOTES_FILE" ]; then
+            echo "::error::Missing release notes for v${VERSION}. Add .change-log/CHANGELOG-${VERSION}.md from .change-log/TEMPLATE.md before running the release workflow."
+            exit 1
+          fi
+          echo "Using release notes: $NOTES_FILE"
+
       - name: Validate tag
         if: github.ref_type == 'tag'
         run: |
@@ -243,19 +256,16 @@ jobs:
             echo "::error::A GitHub Release already exists for $TAG_NAME. Delete it before re-running this workflow."
             exit 1
           fi
-          NOTES_FILE=""
-          for CANDIDATE in ".change-log/CHANGELOG-${VERSION}.md" ".change-log/CHANGELOG-${VERSION%.*}.md"; do
-            if [ -s "$CANDIDATE" ]; then
-              NOTES_FILE="$CANDIDATE"
-              break
-            fi
-          done
-          if [ -n "$NOTES_FILE" ]; then
-            echo "Using release notes from $NOTES_FILE"
-            RELEASE_ARGS+=(--notes-file "$NOTES_FILE")
-          else
-            RELEASE_ARGS+=(--generate-notes)
+          NOTES_FILE=".change-log/CHANGELOG-${VERSION}.md"
+          if [ ! -s "$NOTES_FILE" ] && [[ "$VERSION" == *.0 ]]; then
+            NOTES_FILE=".change-log/CHANGELOG-${VERSION%.*}.md"
           fi
+          if [ ! -s "$NOTES_FILE" ]; then
+            echo "::error::Missing release notes file for v${VERSION}. The build job should have rejected this run."
+            exit 1
+          fi
+          echo "Using release notes from $NOTES_FILE"
+          RELEASE_ARGS+=(--notes-file "$NOTES_FILE")
           case "$VERSION" in
             0.*) RELEASE_ARGS+=(--prerelease) ;;
           esac
