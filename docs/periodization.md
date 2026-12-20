@@ -135,8 +135,11 @@ exercise uses `base + cycle increase`, failure streaks reset, and the new block 
 start weights. A **다음 주기 예** line previews the result (for example, `스쿼트 60 → 62.5 kg`).
 
 The Workout tab shows the same rules as a single compact line on the recovery card, or in a small
-**훈련 방식** card when planned recovery weeks are off. During a recovery workout the banner stays
-short; the full rule box is only in the Programs tab.
+**훈련 방식** card when planned recovery weeks are off. While planned recovery weeks are on, the
+12-week starter block card is hidden on the Workout tab and its line is omitted from the workout
+summary, because the recovery card is the current cycle tracker; turning planned recovery weeks off
+shows the 12-week starter block again. During a recovery workout the banner stays short; the full
+rule box is only in the Programs tab.
 
 ### Cycle start date and next cycle increase
 

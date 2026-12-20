@@ -86,6 +86,7 @@ fun WorkoutScreen(
     val exercises = viewModel.displayExercises(program, dayIndex)
     val deloadActive = viewModel.isDeloadActive()
     val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
+    val showStarterCycle = showCycle && !viewModel.settings.periodicDeloadEnabled
     val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
 
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -136,7 +137,7 @@ fun WorkoutScreen(
         ) {
             if (active == null) {
                 WeekStrip(data = data, strings = strings, now = now)
-                if (showCycle) {
+                if (showStarterCycle) {
                     CycleCard(
                         data = data,
                         unit = unit,
@@ -207,7 +208,7 @@ fun WorkoutScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (active != null && showCycle) {
+            if (active != null && showStarterCycle) {
                 Text(
                     text = cycleActiveSummary(data, strings, now),
                     style = MaterialTheme.typography.bodyMedium,

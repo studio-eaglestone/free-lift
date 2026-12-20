@@ -201,7 +201,9 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             strings = strings,
             unit = viewModel.settings.unit,
             nextDayTitle = nextDayTitle,
-            cycleLine = if (viewModel.data.activeProgramId == DEFAULT_PROGRAM_ID) {
+            cycleLine = if (viewModel.data.activeProgramId == DEFAULT_PROGRAM_ID &&
+                !viewModel.settings.periodicDeloadEnabled
+            ) {
                 cycleSummaryLine(viewModel.data, strings, System.currentTimeMillis())
             } else {
                 null
