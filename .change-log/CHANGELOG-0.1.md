@@ -46,7 +46,7 @@ This is the first FreeLift pre-release. It includes:
   - Beginner Linear 5×5
   - Push Pull Legs 3-Day
   - Upper Lower 4-Day
-- Custom programs written as text with a syntax guide, copy-and-edit for built-in programs, custom exercises, bodyweight and timed exercises, and bilingual `Korean | English` text.
+- Custom programs written as text with a syntax guide, copy-and-edit for built-in programs with a clean single-language template for the active language, custom exercises, bodyweight and timed exercises, and language-tagged text for custom programs.
 - Program search by program or exercise, with program changes locked after sets or failures are recorded in a workout.
 
 ### History and progress
@@ -62,7 +62,7 @@ This is the first FreeLift pre-release. It includes:
 
 ### Settings, schedules, and reminders
 
-- Korean, English, and Vietnamese. More languages can be searched and downloaded from GitHub in the language picker after you confirm.
+- English and Korean are built in. Other languages, including Vietnamese, can be searched and downloaded from GitHub in the language picker after you confirm, together with their localized built-in program templates. Built-in programs switch automatically with the language; custom programs stay as written.
 - kg and lb units.
 - Default rest time, warm-up display, and current exercise weights.
 - Workout schedule by weekdays or by an interval with rest days between workouts.
@@ -91,7 +91,7 @@ This is the first FreeLift pre-release. It includes:
 
 ### Documentation
 
-- Updated README with a concise install section, latest release link, key screenshots, and Wiki links.
+- Updated README and documentation under `docs/` with a concise install section, latest release link, current screenshots, and Wiki links.
 - English user manual on the GitHub Wiki: Home, Install, User Guide, and FAQ, with current app screenshots.
 - Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `docs/THIRD_PARTY_NOTICES.md`.
 

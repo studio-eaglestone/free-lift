@@ -2,7 +2,7 @@
 
 This file records the follow-up work after the brand-name cleanup and the documentation update.
 
-Status date: 2026-12-19
+Status date: 2026-12-20
 
 ## Priorities and status
 
@@ -165,4 +165,4 @@ Implemented the local-first remote language pack framework. The current v2 desig
 - The GitHub listing uses one recursive Git Trees API request; template files are fetched from fixed raw URLs. Validation checks file completeness, size caps, UTF-8, Git blob SHA-1, schema, template parsing, structural equality with English, Hangul purity for non-Korean locales, and stable custom exercise IDs.
 - One process-wide `LanguageRepository` exposes an observable snapshot. Downloaded packs, templates, and the cached catalogue live in the separate `language_packs.db` SQLite database (version 2).
 - Remote files keep HTTPS host checks, rate-limit headers, size and Git blob SHA-1 checks, and a reparse before activation. No background sync, analytics, or developer server exists.
-- Privacy, storage, architecture, feature, language, development, README, security, and Wiki documents were updated.
+- Privacy, storage, architecture, feature, language, development, README, security, and Wiki documents were updated. Repository and Wiki screenshots were refreshed from the final debug APK, including English, Korean, and downloaded Vietnamese language pickers.
