@@ -2064,17 +2064,19 @@ private fun EditSessionDialog(
                                         update(draft.copy(targetReps = draft.targetReps + 1))
                                     },
                                 )
+                                val allowedSets = entry.targetSets + entry.extraSets.coerceAtLeast(0)
                                 EditStepperRow(
                                     label = strings["history.edit_completed_sets"],
-                                    value = "${draft.completedSets}/${entry.targetSets}",
+                                    value = "${draft.completedSets}/$allowedSets",
                                     minusEnabled = draft.completedSets > 0,
-                                    plusEnabled = draft.completedSets < entry.targetSets,
+                                    plusEnabled = draft.completedSets < allowedSets,
                                     onMinus = {
                                         update(
                                             draft.copy(
                                                 completedSets = HistoryEditRules.clampCompletedSets(
                                                     draft.completedSets - 1,
                                                     entry.targetSets,
+                                                    entry.extraSets,
                                                 ),
                                             ),
                                         )
@@ -2085,6 +2087,7 @@ private fun EditSessionDialog(
                                                 completedSets = HistoryEditRules.clampCompletedSets(
                                                     draft.completedSets + 1,
                                                     entry.targetSets,
+                                                    entry.extraSets,
                                                 ),
                                             ),
                                         )
@@ -2251,6 +2254,18 @@ private fun SessionDetailEntryRow(
                 } else {
                     MaterialTheme.colorScheme.primary
                 },
+            )
+        }
+        if (HistoryStats.hasCustomReps(entry)) {
+            val perSet = HistoryStats.repsPerSet(entry).joinToString(" · ")
+            Text(
+                text = if (entry.exerciseType == ExerciseType.TIME) {
+                    strings.format("history.seconds_per_set", "values" to perSet)
+                } else {
+                    strings.format("history.reps_per_set", "values" to perSet)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {

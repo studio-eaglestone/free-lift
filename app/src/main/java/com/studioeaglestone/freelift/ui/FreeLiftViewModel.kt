@@ -370,10 +370,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         update(engine.startWorkout(withCycleWeights, now()))
     }
 
-    fun completeSet(exerciseId: String) {
+    fun completeSet(exerciseId: String, reps: Int? = null) {
         val program = workoutProgram()
         val before = data.activeWorkout?.completedSets?.get(exerciseId) ?: 0
-        val updated = engine.completeSet(data, exerciseId, now(), program)
+        val updated = engine.completeSet(data, exerciseId, now(), program, reps)
         val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
         update(updated)
         if (after > before) {
@@ -392,6 +392,28 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             val baseRest = exercise?.restSeconds ?: settings.restSeconds
             val seconds = RestTimerRules.durationSeconds(baseRest, afterFailed)
             startRestTimer(seconds, afterFailed)
+        }
+    }
+
+    fun setCompletedReps(exerciseId: String, setIndex: Int, reps: Int) {
+        val program = workoutProgram()
+        val updated = engine.setCompletedReps(data, exerciseId, setIndex, reps, now(), program)
+        if (updated != data) update(updated)
+    }
+
+    fun addExtraSet(exerciseId: String) {
+        val program = workoutProgram()
+        val updated = engine.addExtraSet(data, exerciseId, now(), program)
+        if (updated == data) return
+        update(updated)
+        val active = updated.activeWorkout ?: return
+        val exercises = program.exercisesFor(active.dayIndex)
+        if (!WorkoutInsights.hasRemainingSets(exercises, active)) return
+        if (restRemainingSeconds == null) {
+            val exercise = exercises.firstOrNull { it.id == exerciseId }
+            val afterFailed = exerciseId in active.failedExercises
+            val baseRest = exercise?.restSeconds ?: settings.restSeconds
+            startRestTimer(RestTimerRules.durationSeconds(baseRest, afterFailed), afterFailed)
         }
     }
 

@@ -53,9 +53,10 @@ object WorkoutInsights {
     }
 
     private fun isValidEntry(entry: SessionEntry): Boolean {
-        if (entry.targetSets <= 0 || entry.completedSets < 0 || entry.completedSets > entry.targetSets) {
+        if (entry.targetSets <= 0 || entry.completedSets < 0 || entry.extraSets < 0) {
             return false
         }
+        if (entry.completedSets > entry.targetSets + entry.extraSets) return false
         if (entry.targetReps <= 0) return false
         return when (entry.exerciseType) {
             ExerciseType.WEIGHT_REPS -> entry.weightKg.isFinite() && entry.weightKg > 0.0
@@ -64,16 +65,16 @@ object WorkoutInsights {
     }
 
     fun setProgress(exercises: List<Exercise>, active: ActiveWorkout): SetProgress {
-        val total = exercises.sumOf { it.sets.coerceAtLeast(0) }
+        val total = exercises.sumOf { exercise -> active.totalSets(exercise).coerceAtLeast(0) }
         val done = exercises.sumOf { exercise ->
-            (active.completedSets[exercise.id] ?: 0).coerceIn(0, exercise.sets.coerceAtLeast(0))
+            (active.completedSets[exercise.id] ?: 0).coerceIn(0, active.totalSets(exercise).coerceAtLeast(0))
         }
         return SetProgress(done = done, total = total)
     }
 
     fun hasRemainingSets(exercises: List<Exercise>, active: ActiveWorkout): Boolean =
         exercises.any { exercise ->
-            (active.completedSets[exercise.id] ?: 0) < exercise.sets
+            (active.completedSets[exercise.id] ?: 0) < active.totalSets(exercise)
         }
 
     /**
@@ -89,11 +90,12 @@ object WorkoutInsights {
         targetFor: (Exercise) -> Int,
     ): RestTarget? {
         val index = exercises.indexOfFirst { exercise ->
-            (active.completedSets[exercise.id] ?: 0) < exercise.sets
+            (active.completedSets[exercise.id] ?: 0) < active.totalSets(exercise)
         }
         if (index < 0) return null
         val exercise = exercises[index]
         val doneSets = (active.completedSets[exercise.id] ?: 0).coerceAtLeast(0)
+        val totalSets = active.totalSets(exercise)
         val weightKg = weightFor(exercise).takeIf { exercise.type == ExerciseType.WEIGHT_REPS }
         val targetValue = targetFor(exercise)
 
@@ -101,7 +103,7 @@ object WorkoutInsights {
             return RestTarget.WorkingSet(
                 exercise = exercise,
                 setNumber = doneSets + 1,
-                totalSets = exercise.sets,
+                totalSets = totalSets,
                 weightKg = weightKg,
                 targetValue = targetValue,
             )
@@ -124,7 +126,7 @@ object WorkoutInsights {
                 return RestTarget.WorkingSet(
                     exercise = exercise,
                     setNumber = 1,
-                    totalSets = exercise.sets,
+                    totalSets = totalSets,
                     weightKg = weightKg,
                     targetValue = targetValue,
                 )
@@ -142,7 +144,7 @@ object WorkoutInsights {
         return RestTarget.WorkingSet(
             exercise = exercise,
             setNumber = 1,
-            totalSets = exercise.sets,
+            totalSets = totalSets,
             weightKg = weightKg,
             targetValue = targetValue,
         )

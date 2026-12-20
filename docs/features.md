@@ -15,8 +15,10 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - The Workout tab starts with a week strip whose header shows the weekly goal and days left, a compact planned-deload strip with expandable details, then the next workout with today's weights and a `Last:` line from the latest normal session.
 - Start workout, Complete set, and Finish workout share one docked action area at the bottom. A muted Finish early action stays at the end of the list while sets remain.
-- During a workout the header shows the day and completed working sets. Only the current exercise shows warm-up rows, the `Last:` line, an optional goal line, and the plate calculator button. Set circles have 48 dp touch targets and TalkBack labels.
-- Mark a set done with a set circle or the docked Complete set button. Each set is saved immediately.
+- During a workout the header shows the day and completed working sets. Only the current exercise shows warm-up rows before its first working set, the `Last:` line, an optional goal line, and the plate calculator button. Set circles have 48 dp touch targets and TalkBack labels.
+- Mark a set done with a set circle or the docked Complete set button. Each set is saved immediately with the target reps.
+- To record different actual reps, tap **Reps** beside the docked action, change the count, and complete the set. This does not add a control row or extra step to the normal one-tap flow. Tap a completed set circle to correct its recorded reps later; a circle shows the number when it differs from the target, and a set below target marks the exercise as failed.
+- After all planned sets of an exercise are done, **+ Add set** appears on that exercise card. An extra set is optional, does not change progression, and is stored with the other recorded sets.
 - Mark a set as failed. Choose the failure rule in the Programs tab's **Training style** card: repeat the weight and deload 10% after three consecutive failures (default), repeat with no automatic deload, or increase the next weight by the **Increase each workout** amount (1–10 steps of 2.5 kg or 5 lb). Planned deload weeks are a separate switch.
 - The **Training style** card also has one-tap presets (beginner 5×5, 5×5 + deload week, wave 5×5), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase.
 - When a workout succeeds, the weight for the next session goes up automatically.
@@ -36,7 +38,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Warm-ups and calculators
 
-- Warm-up rows appear only on the current exercise card while a workout is active when warm-up display is on in Settings. The Settings toggle includes its source note.
+- Warm-up rows appear only on the current exercise card before its first working set while a workout is active when warm-up display is on in Settings. The Settings toggle includes its source note.
 - Warm-up sets use working-weight percentages: empty bar × 5, 50% × 3, 75% × 1 (deadlift 70% × 2). This is a simplified mix of ExRx.net and Starting Strength/StrongLifts practice, not an official standard. See [warmup-review.md](warmup-review.md).
 - Warm-up calculator and plate calculator are available for the current exercise during a workout.
 - The plate calculator opens as a bottom sheet with the exact or closest load, a per-side plate diagram and text list, an editable target weight, a bar weight change action, and a link to **My equipment**. It uses the saved bar weight and plate counts for the current unit (kg or lb), never suggests plates the user does not own, and never changes the workout weight.
@@ -61,7 +63,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Weekly report with sessions, volume, and comparison with last week.
 - Attendance calendar with workout, rest day, scheduled, today, and in-progress markers. Recovery-week workout days use a separate color and are grouped together per week, with the recovery count in the month summary.
 - Weekly streak, total workouts, total volume, badges, and goal weights.
-- Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order.
+- Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order. Sessions with actual reps that differ from the target or with extra sets show the reps recorded per set, and volume uses the recorded reps.
 - Export your history as JSON.
 
 ## Onboarding

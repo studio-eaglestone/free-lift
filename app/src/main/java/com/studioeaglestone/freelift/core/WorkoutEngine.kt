@@ -18,15 +18,72 @@ class WorkoutEngine {
         return data.copy(activeWorkout = null)
     }
 
-    fun completeSet(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
+    fun completeSet(
+        data: AppData,
+        exerciseId: String,
+        now: Long,
+        program: WorkoutProgram,
+        reps: Int? = null,
+    ): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated
         val exercise = currentExercise(program, active, exerciseId) ?: return updated
         val done = active.completedSets[exerciseId] ?: 0
-        if (done >= exercise.sets) return updated
+        if (done >= active.totalSets(exercise)) return updated
 
+        val target = updated.targetFor(exercise)
+        val recorded = (reps ?: target).coerceIn(1, MAX_SET_VALUE)
+        val prior = active.completedReps[exerciseId].orEmpty()
+        val previous = List(done) { index -> prior.getOrNull(index) ?: target }
+        val newReps = previous + recorded
         val newSets = active.completedSets + (exerciseId to done + 1)
-        return updated.copy(activeWorkout = active.copy(completedSets = newSets))
+        return updated.copy(
+            activeWorkout = active.copy(
+                completedSets = newSets,
+                completedReps = active.completedReps + (exerciseId to newReps),
+            ),
+        )
+    }
+
+    /** Corrects the actual reps or seconds of a completed working set. */
+    fun setCompletedReps(
+        data: AppData,
+        exerciseId: String,
+        setIndex: Int,
+        reps: Int,
+        now: Long,
+        program: WorkoutProgram,
+    ): AppData {
+        val updated = startWorkout(data, now)
+        val active = updated.activeWorkout ?: return updated
+        val exercise = currentExercise(program, active, exerciseId) ?: return updated
+        val done = active.completedSets[exerciseId] ?: 0
+        if (setIndex !in 0 until done) return updated
+
+        val target = updated.targetFor(exercise)
+        val prior = active.completedReps[exerciseId].orEmpty()
+        val newReps = List(done) { index -> prior.getOrNull(index) ?: target }.toMutableList()
+        newReps[setIndex] = reps.coerceIn(1, MAX_SET_VALUE)
+        return updated.copy(
+            activeWorkout = active.copy(
+                completedReps = active.completedReps + (exerciseId to newReps),
+            ),
+        )
+    }
+
+    /** Adds one extra set after every planned and previously added set is done. */
+    fun addExtraSet(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
+        val updated = startWorkout(data, now)
+        val active = updated.activeWorkout ?: return updated
+        val exercise = currentExercise(program, active, exerciseId) ?: return updated
+        val done = active.completedSets[exerciseId] ?: 0
+        val extra = active.extraSets[exerciseId] ?: 0
+        if (done < active.totalSets(exercise) || extra >= MAX_EXTRA_SETS) return updated
+        return updated.copy(
+            activeWorkout = active.copy(
+                extraSets = active.extraSets + (exerciseId to extra + 1),
+            ),
+        )
     }
 
     fun completeWarmupSet(
@@ -91,8 +148,15 @@ class WorkoutEngine {
         val entries = program.exercisesFor(active.dayIndex).map { exercise ->
             val current = progress[exercise.id] ?: ExerciseProgress(exercise.defaultWeightKg)
             val currentTarget = current.targetValue ?: exercise.reps
-            val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
-            val failed = exercise.id in active.failedExercises || completed < exercise.sets
+            val totalSets = active.totalSets(exercise)
+            val completed = (active.completedSets[exercise.id] ?: 0).coerceIn(0, totalSets)
+            val recordedReps = List(completed) { index ->
+                active.completedReps[exercise.id]?.getOrNull(index) ?: currentTarget
+            }
+            val plannedReps = recordedReps.take(exercise.sets)
+            val failed = exercise.id in active.failedExercises ||
+                completed < exercise.sets ||
+                plannedReps.any { value -> value < currentTarget }
             val (next, deloaded) = if (advanceProgress) {
                 advance(
                     current,
@@ -121,6 +185,8 @@ class WorkoutEngine {
                 exerciseName = exercise.name,
                 exerciseType = exercise.type,
                 nextTargetValue = next.targetValue.takeIf { exercise.type != ExerciseType.WEIGHT_REPS },
+                repsPerSet = recordedReps,
+                extraSets = totalSets - exercise.sets,
             )
         }
 
@@ -209,6 +275,8 @@ class WorkoutEngine {
 
     companion object {
         const val MAX_CONSECUTIVE_FAILURES = 3
+        const val MAX_EXTRA_SETS = 10
+        const val MAX_SET_VALUE = 999
         const val REPS_INCREMENT = 1
         const val TIME_INCREMENT_SECONDS = 5
         private const val DELOAD_FACTOR = 0.9

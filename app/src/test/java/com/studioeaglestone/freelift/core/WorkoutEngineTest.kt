@@ -300,4 +300,72 @@ class WorkoutEngineTest {
         data = engine.adjustWeight(data, plank, -2.5, WeightUnit.KG)
         assertEquals(0.0, data.weightFor(plank), 0.001)
     }
+
+    @Test
+    fun `actual reps are stored per set and used for volume`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 7)
+        repeat(4) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(listOf(7, 5, 5, 5, 5), entry.repsPerSet)
+        assertEquals(5, entry.completedSets)
+        assertEquals(0, entry.extraSets)
+        assertFalse(entry.failed)
+        assertEquals(60.0 * 27, HistoryStats.entryVolumeKg(entry), 0.001)
+        assertEquals(62.5, finished.progress.getValue("squat").weightKg, 0.001)
+    }
+
+    @Test
+    fun `reps below target mark the exercise failed and keep the weight`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 4)
+        repeat(4) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertTrue(entry.failed)
+        assertEquals(60.0, finished.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(1, finished.progress.getValue("squat").consecutiveFailures)
+    }
+
+    @Test
+    fun `completed set reps can be corrected before finishing`() {
+        var data = AppData()
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program)
+        data = engine.setCompletedReps(data, "squat", setIndex = 0, reps = 8, now = 100L, program = program)
+        assertEquals(listOf(8), data.activeWorkout?.completedReps?.get("squat"))
+
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+        assertEquals(8, finished.history.first().entries.first { it.exerciseId == "squat" }.repsPerSet.first())
+    }
+
+    @Test
+    fun `extra set is available after planned sets and does not fail a short extra set`() {
+        val squat = program.exercisesFor(0).first { it.id == "squat" }
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        repeat(2) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        assertEquals(data, engine.addExtraSet(data, "squat", now = 100L, program = program))
+
+        repeat(3) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        assertEquals(1, data.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(6, data.activeWorkout?.totalSets(squat))
+        assertEquals(data, engine.addExtraSet(data, "squat", now = 100L, program = program))
+
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 3)
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(6, entry.completedSets)
+        assertEquals(5, entry.targetSets)
+        assertEquals(1, entry.extraSets)
+        assertEquals(listOf(5, 5, 5, 5, 5, 3), entry.repsPerSet)
+        assertFalse(entry.failed)
+        assertEquals(62.5, finished.progress.getValue("squat").weightKg, 0.001)
+    }
 }
