@@ -1,0 +1,54 @@
+name: Feature request
+description: Suggest an idea or improvement for FreeLift.
+title: "[Feature]: "
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        FreeLift is free, local-first, and has no accounts, ads, analytics, cloud sync, or developer server. Suggestions that fit these rules are easier to adopt. The author decides whether a request is added to the [roadmap](https://github.com/studio-eaglestone/free-lift/blob/main/docs/ROADMAP.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem would this solve, or what is hard to do today?
+      placeholder: "When I ..., I cannot ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve the problem, or features from other apps you have in mind.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Workout
+        - Programs and training style
+        - History
+        - Settings
+        - Language
+        - Backup and import
+        - Reminders and notifications
+        - Accessibility
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I read the User Guide and FAQ and searched existing issues.
+          required: true
+        - label: I read CONTRIBUTING.md and understand that this project accepts issues only, not external pull requests.
+          required: true

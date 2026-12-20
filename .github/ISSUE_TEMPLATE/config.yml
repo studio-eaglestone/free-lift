@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: FreeLift User Guide, FAQ, and Troubleshooting
+    url: https://github.com/studio-eaglestone/free-lift/wiki
+    about: Read the user manual, FAQ, and troubleshooting guides before opening an issue.
+  - name: Report a security vulnerability
+    url: https://github.com/studio-eaglestone/free-lift/security/advisories/new
+    about: Report security problems privately through GitHub Security Advisories. Do not open a public issue.

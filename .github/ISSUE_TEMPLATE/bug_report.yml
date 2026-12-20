@@ -1,0 +1,76 @@
+name: Bug report
+description: Report a problem with FreeLift.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve FreeLift. Remove personal data from screenshots, backups, and pasted text before posting. For security problems, do not open a public issue: see [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/docs/SECURITY.md).
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Shown at the bottom of the Settings tab.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version and device
+      placeholder: "Android 14, Pixel 7"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Workout
+        - Programs and training style
+        - History
+        - Settings
+        - Language
+        - Backup and import
+        - Reminders and notifications
+        - Accessibility
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or extra details
+      description: Include a downloaded language pack name, reminder setting, or import source if it matters. Do not attach personal backup files or sensitive data.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I read the User Guide, FAQ, and Troubleshooting pages and searched existing issues.
+          required: true
+        - label: I removed secrets, keystores, and personal data from this report.
+          required: true
