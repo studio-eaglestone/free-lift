@@ -63,6 +63,8 @@ data class AppData(
     val schedule: WorkoutScheduleSettings = WorkoutScheduleSettings(),
     val seenAchievements: Set<String> = emptySet(),
     val goalWeightsKg: Map<String, Double> = emptyMap(),
+    /** Per-exercise progression increments chosen by the user, stored in kilograms. */
+    val incrementOverridesKg: Map<String, Double> = emptyMap(),
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =
@@ -75,3 +77,6 @@ fun AppData.weightFor(exercise: Exercise): Double =
 
 fun AppData.targetFor(exercise: Exercise): Int =
     progress[exercise.id]?.targetValue ?: exercise.reps
+
+fun AppData.incrementFor(exercise: Exercise, unit: WeightUnit): Double =
+    incrementOverridesKg[exercise.id] ?: exercise.incrementKg ?: WeightMath.incrementKg(unit)

@@ -207,7 +207,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         update(
             data.copy(
                 activeProgramId = id,
-                nextDayIndex = 0,
+                nextDayIndex = parsed.normalizedDayIndex(data.nextDayIndex),
                 progress = progress,
                 activeWorkout = null,
             ),
@@ -335,6 +335,11 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             ?: return
         val delta = direction * WeightMath.incrementKg(settings.unit)
         update(engine.adjustWeight(data, exercise, delta, settings.unit))
+    }
+
+    fun setExerciseIncrement(exerciseId: String, incrementKg: Double) {
+        val safe = if (incrementKg.isFinite() && incrementKg > 0.0) incrementKg else 0.0
+        update(data.copy(incrementOverridesKg = data.incrementOverridesKg + (exerciseId to safe)))
     }
 
     fun cancelWorkout() {

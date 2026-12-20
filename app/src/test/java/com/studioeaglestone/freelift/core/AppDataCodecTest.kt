@@ -161,6 +161,18 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps per exercise increment overrides`() {
+        val data = AppData(
+            onboardingDone = true,
+            incrementOverridesKg = mapOf("squat" to 5.0, "bench" to 0.0),
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(mapOf("squat" to 5.0, "bench" to 0.0), decoded.incrementOverridesKg)
+    }
+
+    @Test
     fun `decoding legacy data uses monday wednesday friday schedule`() {
         val decoded = AppDataCodec.decode("{}")
 

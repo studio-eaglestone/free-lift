@@ -82,7 +82,7 @@ class WorkoutEngine {
             val currentTarget = current.targetValue ?: exercise.reps
             val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
             val failed = exercise.id in active.failedExercises || completed < exercise.sets
-            val (next, deloaded) = advance(current, failed, unit, exercise)
+            val (next, deloaded) = advance(current, failed, unit, exercise, data.incrementFor(exercise, unit))
             progress[exercise.id] = next
 
             SessionEntry(
@@ -126,6 +126,7 @@ class WorkoutEngine {
         failed: Boolean,
         unit: WeightUnit,
         exercise: Exercise,
+        stepKg: Double,
     ): Pair<ExerciseProgress, Boolean> {
         if (exercise.type != ExerciseType.WEIGHT_REPS) {
             val currentTarget = current.targetValue ?: exercise.reps
@@ -142,7 +143,6 @@ class WorkoutEngine {
             return ExerciseProgress(current.weightKg, failures, nextTarget) to false
         }
         if (!failed) {
-            val stepKg = exercise.incrementKg ?: WeightMath.incrementKg(unit)
             if (stepKg <= 0.0) return ExerciseProgress(current.weightKg) to false
             val next = WeightMath.roundToIncrement(current.weightKg + stepKg, unit)
             return ExerciseProgress(next) to false

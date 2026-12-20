@@ -152,6 +152,27 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `per exercise increment override controls the next weight`() {
+        var data = AppData(
+            progress = mapOf("squat" to ExerciseProgress(20.0)),
+            incrementOverridesKg = mapOf("squat" to 5.0),
+        )
+        data = engine.startWorkout(data, now = 100L)
+        repeat(5) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        var finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+        assertEquals(25.0, finished.progress.getValue("squat").weightKg, 0.001)
+
+        var noIncrease = AppData(
+            progress = mapOf("squat" to ExerciseProgress(20.0)),
+            incrementOverridesKg = mapOf("squat" to 0.0),
+        )
+        noIncrease = engine.startWorkout(noIncrease, now = 300L)
+        repeat(5) { noIncrease = engine.completeSet(noIncrease, "squat", now = 300L, program = program) }
+        finished = engine.finishWorkout(noIncrease, now = 400L, unit = WeightUnit.KG, program = program)
+        assertEquals(20.0, finished.progress.getValue("squat").weightKg, 0.001)
+    }
+
+    @Test
     fun `custom template increment and no increment are respected`() {
         val custom = ProgramTemplateParser.parse(
             "custom-test",
