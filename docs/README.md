@@ -73,7 +73,7 @@ FreeLift is in early development (v0.2.0, Android 8.0+). The app runs on your de
 - **Progress that adjusts:** automatic weight increases, deloads, and a 12-week starter block.
 - **See your growth:** weight, e1RM and volume graphs, Big 3 total, weekly report, attendance calendar, streaks, badges, and goal weights.
 - **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
-- **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
+- **Make it yours:** text-based custom programs, per-exercise increments, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
 - **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
 - **Your language:** English and Korean built in; more languages, including Vietnamese, are downloaded with their localized built-in program templates from GitHub in the language picker.
 - **No hidden network traffic:** the app contacts GitHub only when you ask to search for or download a language pack. It sends no workout or profile data.
@@ -98,6 +98,9 @@ English and Korean are built in. Other languages, including Vietnamese, are avai
 - [Changelog 0.2](../.change-log/CHANGELOG-0.2.md)
 - [Changelog 0.1](../.change-log/CHANGELOG-0.1.md)
 - [Features](features.md)
+- [Warm-up review](warmup-review.md)
+- [Training blocks and recovery weeks](periodization.md)
+- [Celebration and feedback settings](celebration-settings.md)
 - [Architecture](architecture.md)
 - [Storage](storage.md)
 - [Development](development.md)

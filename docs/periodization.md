@@ -1,0 +1,161 @@
+# Configurable Training Blocks and Recovery Weeks
+
+Status: **Proposal only. Not implemented yet.**
+
+Status date: 2026-12-20
+
+## Goal
+
+Let the user run a repeating strength block such as **8 training weeks + 1 recovery week**, with both
+lengths configurable, and turn this on or off in Settings like the warm-up display. When it is on,
+the app should explain the current block and the upcoming recovery week automatically.
+
+The user asked for web research and brainstorming first. This document records the research,
+options, and a recommended design for a later implementation.
+
+## Research summary
+
+| Topic | What the sources support |
+| --- | --- |
+| Block length | Periodization reviews often use 4 ± 2-week blocks, commonly 3 loading weeks + 1 unloading week. A configurable range of 4–8 training weeks is reasonable. |
+| Deload frequency | Preplanned deloads are commonly every 4–8 weeks and last about 5–7 days. Expert consensus leans toward every 4–6 weeks for about 7 days, with wide individual variation. |
+| Deload volume | Coaches commonly reduce volume by about 30–50%. The NSCA practical guide suggests about 25–45% for low recovery needs, 40–60% for moderate needs, and more for high needs. |
+| Deload load | A common choice is about 10% less load while keeping the same exercises and technique focus. Volume reduction is the more universal element. |
+| Exercise choice | Keep the main lifts and reduce sets/reps or accessories. Do not introduce many unfamiliar exercises during a recovery week. |
+| Evidence limits | Most deload guidance is expert opinion or coaching surveys, not controlled trials. No trial establishes 8 training weeks + 1 recovery week as the best 5×5 schedule. |
+| 5×5 precedent | StrongLifts uses a reactive per-exercise deload after three failed sessions (about −10%). Starting Strength-style guidance also uses repeated-attempt resets. Those are different from a planned recovery week. |
+| 5/3/1 precedent | The classic 5/3/1 deload uses a light fourth week (5 reps at 40/50/60% of training max). That is a percentage-based template, not a natural 5×5 rule. |
+
+Recommendation: present the feature as a **planned recovery week (회복 주)**, not a full rest week.
+Default to **8 training weeks + 1 recovery week** because the user asked for it, while allowing
+**4–8 training weeks** and **1–2 recovery weeks**. State clearly that this is a practical plan, not
+a proven optimum.
+
+## Default recovery-week prescription
+
+For each weighted exercise, use the last normal working weight and show:
+
+- **Load:** 90% of the normal working weight, rounded to the selected unit's plate step.
+- **Sets:** 3 working sets instead of 5 (or 60% of the program's sets, rounded up).
+- **Reps:** same as the normal program.
+- **Progression:** freeze increments for the week.
+- **Effort:** stop short of failure. Do not count a planned recovery week as a failure streak.
+- **After the week:** return to the pre-recovery working weights and resume normal progression.
+
+Volume load drops by about 46% (`1 − 0.90 × 3/5`), inside the commonly reported 30–50% volume
+reduction range, and load drops by 10%. For programs that already use 1–3 sets per exercise, reduce
+sets by at least one or use 90% load only, so the recovery week does not become harder than a
+normal week.
+
+A planned recovery week must not permanently reduce the user's working weights. Store a snapshot
+of the pre-recovery weights. Keep the reactive failure deload (three misses → −10%) as a separate
+rule.
+
+## Counting and guidance
+
+Count **completed sessions**, not calendar weeks. This avoids skipping a recovery week or starting a
+new block early when a workout is missed.
+
+- Training target = `trainingWeeks × sessionsPerWeek` from the active schedule.
+- Recovery target = `recoveryWeeks × sessionsPerWeek`.
+- Example with three sessions a week and 8 + 1 weeks: **24 normal workouts + 3 recovery workouts**.
+- A missed workout is not counted. The block does not auto-advance.
+- Show the block number and session progress, for example: **2번째 블록 · 18/24회 완료**.
+- Show upcoming recovery week guidance on the Workout tab and in the workout summary.
+- Inside a recovery week, show a clear banner: **회복 주 1/3 · 평소 무게의 90%, 3세트만**.
+- After the last recovery workout, show: **회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다.**
+
+## Settings design
+
+Add a section under Settings, near the warm-up and schedule controls. Suggested Korean labels:
+
+- **주기적 회복 주** `[켜짐/꺼짐]`
+  - Description: "훈련 8주 후 1주는 무게와 세트를 줄여 회복합니다. 끄면 기존 5×5를 그대로 진행합니다."
+  - When turned on for the first time, show a short explanation dialog with the current training
+    length, recovery length, and the 90% / 3-set example.
+- **훈련 기간:** stepper or chips, 4–8 weeks, default 8.
+- **회복 기간:** stepper or chips, 1–2 weeks, default 1.
+- Optional advanced control: recovery load (`90%` default) and set reduction (`60%` default).
+
+Changing a length mid-block should not delete history. Apply the new length carefully: clamp the
+remaining sessions in the current block, or state that the new length starts with the next block.
+That decision must be explicit in the UI.
+
+## Edge cases
+
+- **Missed sessions:** do not count them and do not double up workouts. Show a gentle overdue note.
+- **Week or more off:** show a separate "light return" suggestion (for example −10% for one session)
+  distinct from a planned recovery week. Do not reset the block.
+- **Start recovery early:** offer an explicit secondary action with confirmation. Allowed only during
+  the training phase. It ends the current block and starts a new block after recovery.
+- **Settings turned off mid-block:** hide the recovery guidance and resume normal 5×5 behavior.
+  Keep logged history unchanged.
+- **Existing 12-week starter block:** the app already shows a 12-week / 36-workout starter block.
+  Decide whether the new feature replaces that card, layers on top as a separate "periodic recovery
+  week" setting, or only appears after the starter block. Recommended first step: keep the starter
+  block and add recovery-week state separately, then review the two cards together for clarity.
+
+## Data model draft
+
+Settings (persisted in `settings_prefs`, included in JSON backups and cleared by Reset app data):
+
+```text
+periodicDeloadEnabled: Boolean = false
+trainingWeeks: Int = 8          // 4..8
+deloadWeeks: Int = 1            // 1..2
+deloadLoadPercent: Int = 90
+deloadSetPercent: Int = 60
+```
+
+Workout data (persisted in `AppData` / `freelift.db` meta JSON):
+
+```text
+deloadBlock: {
+  blockNumber: Int
+  phase: "training" | "deload" | "complete"
+  startedAt: Long
+  completedTrainingSessions: Int
+  completedDeloadSessions: Int
+  baseWeightsKg: Map<exerciseId, Double>
+  source: "scheduled" | "early"
+}
+```
+
+A pure `PeriodizationCalculator` can own the block arithmetic and be unit tested without Android.
+`WorkoutEngine` can read the effective working weight and set count for the current phase, or the
+ViewModel can pass an effective program to the existing engine. Keep the recovery-week override
+separate from `progress` so the user's normal working weights remain easy to restore.
+
+## Implementation phases
+
+1. Add pure calculations, settings, backup/reset support, and unit tests.
+2. Add the Settings section and first-time explanation dialog.
+3. Add Workout tab/recovery banner and summary guidance.
+4. Add block progress card, missed-session handling, and early-start action.
+5. Review interaction with the existing 12-week starter block and update docs.
+
+## Open questions
+
+- Should the default be off or on? The request asks for an opt-in toggle, so default **off** is
+  safest until the user enables it.
+- Should weeks be counted by completed sessions only, or also advance automatically after a very
+  long break? Recommended: completed sessions only, with a separate return-after-break prompt.
+- Should the feature apply to all programs or only 5×5-style programs? Recommended: weighted
+  exercises in any program, using the same 90% / set-reduction rule.
+- Should the user be able to set recovery load per exercise? Not in the first version.
+
+## Sources
+
+- NSCA, "A Practical Guide to Deloading" — https://www.nsca.com/globalassets/certification/rscc/2026-renewal/scj--practical-guide-to-deloading.pdf
+- Sports Medicine – Open, Delphi consensus on deloading — https://link.springer.com/article/10.1186/s40798-023-00633-0
+- Sports Medicine – Open, athlete deload survey — https://link.springer.com/article/10.1186/s40798-024-00691-y
+- Frontiers in Sports and Active Living, coach deload survey — https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.1073223/full
+- "The Science and Practice of Periodization" — https://instituteofmotion.com/wp-content/uploads/2021/01/The_Science_and_Practice_of_Periodization.pdf
+- NSCA JSCR, "Periodization and Block Periodization in Sports" — https://journals.lww.com/nsca-jscr/fulltext/2021/08000/Periodization_and_Block_Periodization_in_Sports_.39.aspx
+- Coleman et al., PeerJ 2024, one-week training cessation trial — https://peerj.com/articles/16777
+- Sports Medicine meta-analysis of periodization — https://link.springer.com/article/10.1007/s40279-021-01636-1
+- ACSM position stand on progression models — https://journals.lww.com/acsm-msse/Fulltext/2009/03000/Progress_Models_in_Resistance_Training_for.26.aspx
+- StrongLifts Support, progression and reactive deload — https://support.stronglifts.com/article/71-progression
+- Starting Strength forum discussion of resets — https://startingstrength.com/resources/forum/general-q-and-a/92760-advanced-novice-transition-failure-10-deload-happens.html
+- JimWendler.com, 5/3/1 deload references — https://jimwendler.com/blogs/jimwendler-com/101077382-boring-but-big
+- Symmetric Strength, 5/3/1 deload summary — https://symmetricstrength.com/programs/wendler-531

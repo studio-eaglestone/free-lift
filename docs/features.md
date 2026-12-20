@@ -8,7 +8,8 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
 - The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), built-in exercises by stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or by name in any app language, custom exercises, and language-tagged names in `[ko] ... | [en] ... | [vi] ...` form.
-- You can copy and edit a built-in program. Switching programs is blocked while a workout has recorded sets.
+- You can copy and edit a built-in program. Switching programs keeps the next workout day instead of resetting to day A. Switching programs is blocked while a workout has recorded sets.
+- Change each weighted exercise's progression increment directly from the current program page. The override is saved in workout data, included in backups, and reset by Reset app data.
 
 ## Workout logging
 
@@ -27,11 +28,12 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Shows the remaining time in a bar at the bottom of the workout screen.
 - Add or subtract 15 seconds, or skip the rest.
 - A failed set gets extra rest.
-- Runs on a local vibration when it finishes.
+- Plays a CC0 boxing-bell sound and vibrates when it finishes.
 
 ## Warm-ups and calculators
 
-- Warm-up rows appear before working sets for each exercise when warm-up display is on in Settings.
+- Warm-up rows appear before working sets for each exercise when warm-up display is on in Settings. The Settings toggle includes its source note.
+- Warm-up sets use working-weight percentages: empty bar × 5, 50% × 3, 75% × 1 (deadlift 70% × 2). This is a simplified mix of ExRx.net and Starting Strength/StrongLifts practice, not an official standard. See [warmup-review.md](warmup-review.md).
 - Warm-up calculator and plate calculator are available during a workout.
 - The plate calculator shows plates per side and reports weight that cannot be loaded with the selected plates.
 - Switch between kg and lb in Settings. The change applies to weights, increments, and calculators.
