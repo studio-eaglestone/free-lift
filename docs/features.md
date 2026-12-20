@@ -72,13 +72,14 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Languages
 
-- Korean, English, and Vietnamese are built in. Adding another JSON pack to `language-pack/` on `main` adds a language without code changes or an app release.
+- English and Korean are built in. Other languages, including Vietnamese, live in `language-pack/<locale>/<locale>.json` plus single-language built-in program templates in `language-pack/<locale>/workout-template/*.txt`, and are downloaded when you choose them. Adding a complete locale folder to `main` publishes a language without code changes or an app release.
 - Change the language in Settings or on the welcome screen. When the phone language is not supported, English is used.
 - Local-first searchable language picker with native language names, locale codes, statuses, last-checked date, and **Follow system language**. Search filters bundled, downloaded, and previously listed packs on the device.
 - **Search online for more languages** asks for confirmation before connecting to GitHub. It checks connectivity first, warns when the connection is metered, shows a rate-limit reset time when needed, and keeps the previous list on failure.
-- Download a listed language from the picker after confirming the size and data use. Updates appear when the GitHub file SHA changes; removing a downloaded pack asks for confirmation, and removing the active pack returns to **Follow system language**. Bundled packs cannot be removed or replaced.
-- Downloaded packs are stored in `language_packs.db` with size, SHA, and download time. They are cache, not user data, and are not included in backups. See [storage.md](storage.md).
-- All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). Built-in program names, descriptions, and day titles can be translated with the optional `templates` field in a pack. See [languages.md](languages.md) and [remote-language-packs.md](remote-language-packs.md).
+- Download a listed language from the picker after confirming the total size and data use; the pack JSON and all five templates download together. Built-in programs switch to the new language automatically, and **Copy and edit** shows clean single-language template text with comments in that language. Custom programs are never changed by a language switch, download, update, or removal.
+- Updates appear when the JSON SHA or any template SHA changes; structural changes or mixed-language templates in an update are rejected. Removing a downloaded pack asks for confirmation and deletes its templates too; removing the active pack returns to **Follow system language**. Bundled packs cannot be removed or replaced.
+- Downloaded packs and templates are stored in `language_packs.db` (version 2) with size, SHA, and download time. They are cache, not user data, and are not included in backups. See [storage.md](storage.md).
+- All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). Built-in program names, descriptions, days, comments, and custom exercise names live in each locale's single-language template files. See [languages.md](languages.md) and [remote-language-packs-v2.md](remote-language-packs-v2.md).
 
 ## Not included
 

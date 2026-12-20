@@ -57,13 +57,13 @@
       "language_search_dialog_body_metered": "FreeLift will connect to GitHub to get the list of available languages. You are on mobile data, so this may use your data plan. It does not send your workout data.",
       "language_search_action": "Search",
       "language_download_dialog_title": "Download {language}?",
-      "language_download_dialog_body": "About {size}. FreeLift will download this language pack from GitHub and save it on this device. It does not send your workout data.",
-      "language_download_dialog_body_metered": "About {size}. FreeLift will download this language pack from GitHub and save it on this device. You are on mobile data, so this may use your data plan. It does not send your workout data.",
+      "language_download_dialog_body": "About {size}. FreeLift will download this language pack and its built-in program templates from GitHub and save it on this device. It does not send your workout data.",
+      "language_download_dialog_body_metered": "About {size}. FreeLift will download this language pack and its built-in program templates from GitHub and save it on this device. You are on mobile data, so this may use your data plan. It does not send your workout data.",
       "language_download_action": "Download",
       "language_update_dialog_title": "Update {language}?",
       "language_update_action": "Update",
       "language_remove_dialog_title": "Remove downloaded language?",
-      "language_remove_dialog_body": "FreeLift will delete the downloaded {language} pack from this device. You can download it again later.",
+      "language_remove_dialog_body": "FreeLift will delete the downloaded {language} pack and its built-in program templates from this device. You can download it again later.",
       "language_remove_action": "Remove",
       "language_offline": "You are offline. Connect to the internet and try again.",
       "language_rate_limited": "GitHub is limiting requests right now. Try again after {time}.",
@@ -423,7 +423,8 @@
         "weight": "Write weight like \"20kg\": {text}",
         "increment": "Write increment like \"+2.5kg\": {text}",
         "rest": "Write rest like \"180s\" or \"3m\": {text}",
-        "schedule": "Write the schedule like \"mon,wed,fri\" or \"interval 2\": {text}"
+        "schedule": "Write the schedule like \"mon,wed,fri\" or \"interval 2\": {text}",
+        "structure": "The template does not match the built-in workout structure."
       }
     },
     "notification": {

@@ -24,18 +24,20 @@ Small settings stay in `SharedPreferences`: `settings_prefs` (unit, rest time, w
 
 ### Language pack cache
 
-Downloaded language packs and the cached remote language list use a separate private SQLite database: `language_packs.db` in the app's `databases/` folder (`i18n/LanguagePackStore.kt`, `SQLiteOpenHelper`, WAL, version 1). The app avoids Room here too.
+Downloaded language packs and the cached remote language list use a separate private SQLite database: `language_packs.db` in the app's `databases/` folder (`i18n/LanguagePackStore.kt`, `SQLiteOpenHelper`, WAL, version 2). The app avoids Room here too. The version 2 upgrade drops and recreates the disposable cache tables, so v1 cached rows are discarded.
 
 | Table | Contents |
 | --- | --- |
 | `catalogue` | Last successful GitHub listing: locale, file name, Git blob SHA, size, and listing time |
+| `catalogue_templates` | Template metadata for each listed pack: locale, template id, file name, Git blob SHA, and size |
 | `meta` | Small key-value metadata; currently `last_checked_at` in epoch milliseconds |
 | `downloads` | Downloaded packs keyed by locale: file name, SHA, byte size, raw JSON text, and download time |
+| `downloaded_templates` | Downloaded single-language built-in templates keyed by locale and template id: file name, SHA, byte size, raw text, and download time |
 
-- Bundled packs in the APK (`language-pack/*.json`) are always authoritative; a remote file cannot replace a bundled locale.
-- A catalogue refresh replaces `catalogue` and updates `last_checked_at` in one transaction. A download or update writes one row with its download time in one transaction and is reparsed from the stored row before it becomes active. If a stored row fails validation on load, the app logs it, skips it, and deletes it.
-- Downloaded packs are cache, not user data. Backup export/import and Reset app data do not include or delete them; the **Remove** action in the language picker deletes a downloaded pack. Removing the active pack returns the app to **Follow system language**.
-- Validation before saving or activating a remote pack checks the 256 KiB size cap, UTF-8 text, listed size and Git blob SHA-1, strict `parseLanguagePack` schema including optional `templates`, locale/file-name identity, bundled-locale collision, exercise name/alias conflicts, and placeholder parity against bundled English. Storage format details are in [languages.md](languages.md) and [remote-language-packs.md](remote-language-packs.md).
+- Bundled packs and templates in the APK (`language-pack/en/`, `language-pack/ko/`) are always authoritative; a remote file cannot replace a bundled locale.
+- A catalogue refresh replaces `catalogue` and `catalogue_templates` and updates `last_checked_at` in one transaction. A download or update writes the pack row and all five template rows with its download time in one transaction and is reparsed from storage before it becomes active. Deleting a pack deletes its template rows in the same transaction. If a stored download or one of its templates fails validation on load, the app logs it, skips it, and deletes the stored pack.
+- Downloaded packs are cache, not user data. Backup export/import and Reset app data do not include or delete them; the **Remove** action in the language picker deletes a downloaded pack and its templates. Removing the active pack returns the app to **Follow system language**; custom programs are unchanged.
+- Validation before saving or activating a remote pack checks the exact five-template file set, JSON 256 KiB and template 32 KiB size caps, strict UTF-8, listed sizes and Git blob SHA-1, strict `parseLanguagePack` schema (the v1 `templates` field is ignored), locale/folder/file identity, bundled-locale collision, exercise name/alias conflicts, placeholder parity against bundled English, template parsing, structural equality with the English template, and no Hangul in non-Korean templates. Storage format details are in [languages.md](languages.md) and [remote-language-packs-v2.md](remote-language-packs-v2.md).
 
 ### Migration from the old store
 

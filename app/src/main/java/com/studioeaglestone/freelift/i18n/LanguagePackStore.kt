@@ -13,12 +13,31 @@ interface LanguagePackStore {
     fun deleteDownload(locale: String)
 }
 
-/** SQLite cache for the remote language catalogue and downloaded packs. */
+/** SQLite cache for the remote language catalogue, downloaded packs, and their templates. */
 class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
     private val helper = Helper(context.applicationContext)
 
     override fun loadCatalogue(): StoredCatalogue {
         val db = helper.readableDatabase
+        val templatesByLocale = linkedMapOf<String, MutableList<RemoteTemplateEntry>>()
+        db.query(
+            TABLE_CATALOGUE_TEMPLATES,
+            arrayOf(COLUMN_LOCALE, COLUMN_TEMPLATE_ID, COLUMN_FILE_NAME, COLUMN_SHA, COLUMN_SIZE_BYTES),
+            null,
+            null,
+            null,
+            null,
+            "$COLUMN_LOCALE, $COLUMN_TEMPLATE_ID",
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                templatesByLocale.getOrPut(cursor.getString(0)) { mutableListOf() } += RemoteTemplateEntry(
+                    templateId = cursor.getString(1),
+                    fileName = cursor.getString(2),
+                    sha = cursor.getString(3),
+                    sizeBytes = cursor.getLong(4),
+                )
+            }
+        }
         val entries = mutableListOf<RemotePackEntry>()
         db.query(
             TABLE_CATALOGUE,
@@ -30,11 +49,13 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
             COLUMN_LOCALE,
         ).use { cursor ->
             while (cursor.moveToNext()) {
+                val locale = cursor.getString(0)
                 entries += RemotePackEntry(
-                    locale = cursor.getString(0),
+                    locale = locale,
                     fileName = cursor.getString(1),
                     sha = cursor.getString(2),
                     sizeBytes = cursor.getLong(3),
+                    templates = templatesByLocale[locale].orEmpty(),
                 )
             }
         }
@@ -49,6 +70,7 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
+            db.delete(TABLE_CATALOGUE_TEMPLATES, null, null)
             db.delete(TABLE_CATALOGUE, null, null)
             for (entry in entries) {
                 val values = ContentValues().apply {
@@ -59,6 +81,16 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
                     put(COLUMN_LISTED_AT, checkedAt)
                 }
                 db.insertOrThrow(TABLE_CATALOGUE, null, values)
+                for (template in entry.templates) {
+                    val templateValues = ContentValues().apply {
+                        put(COLUMN_LOCALE, entry.locale)
+                        put(COLUMN_TEMPLATE_ID, template.templateId)
+                        put(COLUMN_FILE_NAME, template.fileName)
+                        put(COLUMN_SHA, template.sha)
+                        put(COLUMN_SIZE_BYTES, template.sizeBytes)
+                    }
+                    db.insertOrThrow(TABLE_CATALOGUE_TEMPLATES, null, templateValues)
+                }
             }
             val meta = ContentValues().apply {
                 put(COLUMN_KEY, META_LAST_CHECKED_AT)
@@ -72,8 +104,38 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
     }
 
     override fun loadDownloads(): List<StoredDownload> {
+        val db = helper.readableDatabase
+        val templatesByLocale = linkedMapOf<String, MutableMap<String, StoredTemplate>>()
+        db.query(
+            TABLE_DOWNLOADED_TEMPLATES,
+            arrayOf(
+                COLUMN_LOCALE,
+                COLUMN_TEMPLATE_ID,
+                COLUMN_FILE_NAME,
+                COLUMN_SHA,
+                COLUMN_SIZE_BYTES,
+                COLUMN_TEXT,
+            ),
+            null,
+            null,
+            null,
+            null,
+            "$COLUMN_LOCALE, $COLUMN_TEMPLATE_ID",
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val locale = cursor.getString(0)
+                val templateId = cursor.getString(1)
+                templatesByLocale.getOrPut(locale) { linkedMapOf() }[templateId] = StoredTemplate(
+                    templateId = templateId,
+                    fileName = cursor.getString(2),
+                    sha = cursor.getString(3),
+                    sizeBytes = cursor.getLong(4),
+                    text = cursor.getString(5),
+                )
+            }
+        }
         val result = mutableListOf<StoredDownload>()
-        helper.readableDatabase.query(
+        db.query(
             TABLE_DOWNLOADS,
             arrayOf(COLUMN_LOCALE, COLUMN_FILE_NAME, COLUMN_SHA, COLUMN_SIZE_BYTES, COLUMN_JSON, COLUMN_DOWNLOADED_AT),
             null,
@@ -83,13 +145,15 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
             COLUMN_LOCALE,
         ).use { cursor ->
             while (cursor.moveToNext()) {
+                val locale = cursor.getString(0)
                 result += StoredDownload(
-                    locale = cursor.getString(0),
+                    locale = locale,
                     fileName = cursor.getString(1),
                     sha = cursor.getString(2),
                     sizeBytes = cursor.getLong(3),
                     json = cursor.getString(4),
                     downloadedAt = cursor.getLong(5),
+                    templates = templatesByLocale[locale].orEmpty(),
                 )
             }
         }
@@ -97,24 +161,51 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
     }
 
     override fun saveDownload(download: StoredDownload) {
-        val values = ContentValues().apply {
-            put(COLUMN_LOCALE, download.locale)
-            put(COLUMN_FILE_NAME, download.fileName)
-            put(COLUMN_SHA, download.sha)
-            put(COLUMN_SIZE_BYTES, download.sizeBytes)
-            put(COLUMN_JSON, download.json)
-            put(COLUMN_DOWNLOADED_AT, download.downloadedAt)
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put(COLUMN_LOCALE, download.locale)
+                put(COLUMN_FILE_NAME, download.fileName)
+                put(COLUMN_SHA, download.sha)
+                put(COLUMN_SIZE_BYTES, download.sizeBytes)
+                put(COLUMN_JSON, download.json)
+                put(COLUMN_DOWNLOADED_AT, download.downloadedAt)
+            }
+            db.insertWithOnConflict(
+                TABLE_DOWNLOADS,
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_REPLACE,
+            )
+            db.delete(TABLE_DOWNLOADED_TEMPLATES, "$COLUMN_LOCALE = ?", arrayOf(download.locale))
+            for (template in download.templates.values) {
+                val templateValues = ContentValues().apply {
+                    put(COLUMN_LOCALE, download.locale)
+                    put(COLUMN_TEMPLATE_ID, template.templateId)
+                    put(COLUMN_FILE_NAME, template.fileName)
+                    put(COLUMN_SHA, template.sha)
+                    put(COLUMN_SIZE_BYTES, template.sizeBytes)
+                    put(COLUMN_TEXT, template.text)
+                }
+                db.insertOrThrow(TABLE_DOWNLOADED_TEMPLATES, null, templateValues)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
-        helper.writableDatabase.insertWithOnConflict(
-            TABLE_DOWNLOADS,
-            null,
-            values,
-            SQLiteDatabase.CONFLICT_REPLACE,
-        )
     }
 
     override fun deleteDownload(locale: String) {
-        helper.writableDatabase.delete(TABLE_DOWNLOADS, "$COLUMN_LOCALE = ?", arrayOf(locale))
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete(TABLE_DOWNLOADED_TEMPLATES, "$COLUMN_LOCALE = ?", arrayOf(locale))
+            db.delete(TABLE_DOWNLOADS, "$COLUMN_LOCALE = ?", arrayOf(locale))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private class Helper(context: Context) :
@@ -125,6 +216,20 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
         }
 
         override fun onCreate(db: SQLiteDatabase) {
+            createSchema(db)
+        }
+
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            // Language pack cache is disposable. Recreate it when the schema or pack layout changes.
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_CATALOGUE_TEMPLATES")
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_CATALOGUE")
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_META")
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_DOWNLOADED_TEMPLATES")
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_DOWNLOADS")
+            createSchema(db)
+        }
+
+        private fun createSchema(db: SQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TABLE $TABLE_CATALOGUE (
@@ -133,6 +238,18 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
                     $COLUMN_SHA TEXT NOT NULL,
                     $COLUMN_SIZE_BYTES INTEGER NOT NULL,
                     $COLUMN_LISTED_AT INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE $TABLE_CATALOGUE_TEMPLATES (
+                    $COLUMN_LOCALE TEXT NOT NULL,
+                    $COLUMN_TEMPLATE_ID TEXT NOT NULL,
+                    $COLUMN_FILE_NAME TEXT NOT NULL,
+                    $COLUMN_SHA TEXT NOT NULL,
+                    $COLUMN_SIZE_BYTES INTEGER NOT NULL,
+                    PRIMARY KEY ($COLUMN_LOCALE, $COLUMN_TEMPLATE_ID)
                 )
                 """.trimIndent(),
             )
@@ -151,26 +268,39 @@ class SqliteLanguagePackStore(context: Context) : LanguagePackStore {
                 )
                 """.trimIndent(),
             )
-        }
-
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            // Version 1 is the first language cache schema.
+            db.execSQL(
+                """
+                CREATE TABLE $TABLE_DOWNLOADED_TEMPLATES (
+                    $COLUMN_LOCALE TEXT NOT NULL,
+                    $COLUMN_TEMPLATE_ID TEXT NOT NULL,
+                    $COLUMN_FILE_NAME TEXT NOT NULL,
+                    $COLUMN_SHA TEXT NOT NULL,
+                    $COLUMN_SIZE_BYTES INTEGER NOT NULL,
+                    $COLUMN_TEXT TEXT NOT NULL,
+                    PRIMARY KEY ($COLUMN_LOCALE, $COLUMN_TEMPLATE_ID)
+                )
+                """.trimIndent(),
+            )
         }
     }
 
     private companion object {
         const val DATABASE_NAME = "language_packs.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
         const val TABLE_CATALOGUE = "catalogue"
+        const val TABLE_CATALOGUE_TEMPLATES = "catalogue_templates"
         const val TABLE_META = "meta"
         const val TABLE_DOWNLOADS = "downloads"
+        const val TABLE_DOWNLOADED_TEMPLATES = "downloaded_templates"
         const val COLUMN_LOCALE = "locale"
+        const val COLUMN_TEMPLATE_ID = "template_id"
         const val COLUMN_FILE_NAME = "file_name"
         const val COLUMN_SHA = "sha"
         const val COLUMN_SIZE_BYTES = "size_bytes"
         const val COLUMN_LISTED_AT = "listed_at"
         const val COLUMN_DOWNLOADED_AT = "downloaded_at"
         const val COLUMN_JSON = "json"
+        const val COLUMN_TEXT = "text"
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
         const val META_LAST_CHECKED_AT = "last_checked_at"

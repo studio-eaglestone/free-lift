@@ -25,6 +25,17 @@ if (releaseSigningReady) {
     }
 }
 
+val bundledLanguageAssetsDir = layout.buildDirectory.dir("generated/languageAssets").get().asFile
+val syncBundledLanguageAssets = tasks.register<Sync>("syncBundledLanguageAssets") {
+    description = "Copies only bundled language packs and templates into generated assets."
+    into(bundledLanguageAssetsDir)
+    for (locale in listOf("en", "ko")) {
+        from(rootProject.file("language-pack/$locale")) {
+            into("language-pack/$locale")
+        }
+    }
+}
+
 android {
     namespace = "com.studioeaglestone.freelift"
     compileSdk = 36
@@ -39,9 +50,8 @@ android {
 
     sourceSets {
         getByName("main") {
-            // Link language packs and program templates into the APK assets.
-            assets.srcDir(rootProject.file("language-pack"))
-            assets.srcDir(rootProject.file("workout-template"))
+            // Bundle only the default English and Korean packs with their templates.
+            assets.srcDir(bundledLanguageAssetsDir)
         }
     }
 
@@ -88,9 +98,10 @@ kotlin {
     }
 }
 
+tasks.named("preBuild").configure { dependsOn(syncBundledLanguageAssets) }
+
 tasks.withType<Test>().configureEach {
     systemProperty("languagePackDir", rootProject.file("language-pack").absolutePath)
-    systemProperty("workoutTemplateDir", rootProject.file("workout-template").absolutePath)
 }
 
 tasks.register("printVersion") {

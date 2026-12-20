@@ -7,7 +7,6 @@ import com.studioeaglestone.freelift.BuildConfig
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.LocaleTags
-import com.studioeaglestone.freelift.core.ProgramTemplateText
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -18,6 +17,8 @@ class LanguageRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val bundledPacks: Map<String, LanguagePack> = loadBundledPacks()
+    private val bundledTemplates: Map<String, Map<String, String>> =
+        loadBundledTemplates(bundledPacks.keys)
     private val networkMonitor: NetworkMonitor = AndroidNetworkMonitor(appContext)
     private val manager = LanguagePackManager(
         bundledPacks = bundledPacks,
@@ -27,6 +28,7 @@ class LanguageRepository private constructor(context: Context) {
             userAgent = "FreeLift/${BuildConfig.VERSION_NAME}",
         ),
         onWarning = { message -> Log.w(TAG, message) },
+        bundledTemplates = bundledTemplates,
     )
 
     val state: StateFlow<LanguagePackState> = manager.state
@@ -77,11 +79,21 @@ class LanguageRepository private constructor(context: Context) {
         return AppStrings(packs, current)
     }
 
-    fun templateTextsFor(locale: String): Map<String, ProgramTemplateText> {
-        val packs = state.value.packs
+    /**
+     * Returns clean built-in template text for [locale]. Missing templates fall back to bundled
+     * English, per template ID.
+     */
+    fun builtInTemplatesFor(locale: String): Map<String, String> {
+        val snapshot = state.value
         val normalized = normalizeLocale(locale)
-        val resolved = LocaleTags.resolveLocale(listOf(normalized), packs.keys, AppStrings.FALLBACK_LOCALE)
-        return resolved?.let { packs[it]?.templates }.orEmpty()
+        val resolved = LocaleTags.resolveLocale(
+            listOf(normalized),
+            snapshot.packs.keys,
+            AppStrings.FALLBACK_LOCALE,
+        )
+        val fallback = snapshot.templates[AppStrings.FALLBACK_LOCALE].orEmpty()
+        val localized = resolved?.let { snapshot.templates[it] }.orEmpty()
+        return fallback + localized
     }
 
     suspend fun refreshCatalogue(): CatalogueOutcome = manager.refreshCatalogue()
@@ -95,15 +107,16 @@ class LanguageRepository private constructor(context: Context) {
 
     private fun loadBundledPacks(): Map<String, LanguagePack> {
         val result = linkedMapOf<String, LanguagePack>()
-        val fileNames = appContext.assets.list("").orEmpty()
-            .filter { it.endsWith(".json") }
-            .sorted()
-        for (fileName in fileNames) {
+        val folders = appContext.assets.list("language-pack").orEmpty().sorted()
+        for (folder in folders) {
+            val fileName = "language-pack/$folder/$folder.json"
             val pack = runCatching {
                 val json = appContext.assets.open(fileName)
                     .bufferedReader(Charsets.UTF_8)
                     .use { it.readText() }
-                parseLanguagePack(json)
+                val parsed = parseLanguagePack(json)
+                require(parsed.locale == folder) { "locale does not match folder $folder" }
+                parsed
             }.getOrElse { error ->
                 Log.w(TAG, "Skipping language pack $fileName: ${error.message}")
                 null
@@ -113,6 +126,31 @@ class LanguageRepository private constructor(context: Context) {
                 continue
             }
             result[pack.locale] = pack
+        }
+        return result
+    }
+
+    private fun loadBundledTemplates(locales: Set<String>): Map<String, Map<String, String>> {
+        val result = linkedMapOf<String, Map<String, String>>()
+        for (locale in locales) {
+            val folder = "language-pack/$locale/workout-template"
+            val templates = linkedMapOf<String, String>()
+            val files = appContext.assets.list(folder).orEmpty()
+                .filter { it.endsWith(".txt") }
+                .sorted()
+            for (file in files) {
+                val id = file.removeSuffix(".txt")
+                val text = runCatching {
+                    appContext.assets.open("$folder/$file")
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                }.getOrElse { error ->
+                    Log.w(TAG, "Skipping template $folder/$file: ${error.message}")
+                    null
+                } ?: continue
+                templates[id] = text
+            }
+            result[locale] = templates
         }
         return result
     }

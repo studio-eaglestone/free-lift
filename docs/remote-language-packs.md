@@ -1,8 +1,10 @@
 # Remote language packs (design)
 
-Status: **implemented** (remote language packs v1). This document records the approved design and validation rules. See [Implementation status](#implementation-status) for what shipped.
+Status: **implemented** (remote language packs v1; revised by [remote-language-packs-v2.md](remote-language-packs-v2.md) for the folder layout, bundled-template scope, and template downloads). This document records the approved v1 design and validation rules. See [Implementation status](#implementation-status) for what originally shipped.
 
 ## Implementation status
+
+> **Superseded for current behavior:** v2 keeps only `en`/`ko` bundled, stores each locale in `language-pack/<locale>/<locale>.json` plus `workout-template/*.txt`, downloads all five single-language templates with the pack, and switches built-in programs automatically. The v1 `templates` JSON field and root `.json` layout are no longer read. See [remote-language-packs-v2.md](remote-language-packs-v2.md). The items below describe the original v1 release.
 
 - Optional `templates` in pack JSON overlays built-in program names, descriptions, and day titles; template `.txt` files are never downloaded. Custom programs are never overlaid.
 - One process-scoped `LanguageRepository` exposes `StateFlow<LanguagePackState>` with merged packs, a fully rebuilt `ExerciseCatalog`, cached catalogue, downloads, and last-checked time. `LanguagePackManager` owns refresh, download/update, and remove operations; every change rebuilds the catalog and publishes a new snapshot.

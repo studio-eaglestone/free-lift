@@ -93,20 +93,20 @@ app/src/main/java/com/studioeaglestone/freelift/
 ├── data/     SQLite data store, settings, templates, reminders
 ├── i18n/     language packs, validation, remote client, SQLite cache, snapshot manager
 └── ui/       Compose screens, ViewModel, theme
-language-pack/      ko.json, en.json, vi.json (bundled as APK assets)
-workout-template/   built-in program templates (bundled as APK assets)
+language-pack/      <locale>/<locale>.json and <locale>/workout-template/*.txt
+                    (only en and ko are packaged in the APK; vi and other locales are remote-only)
 ```
 
-`app/build.gradle.kts` adds `language-pack/` and `workout-template/` as asset source folders, so files in those folders are packaged in the APK. Unit tests also read these folders directly to check language key parity, exercise alias resolution, and template parsing.
+`app/build.gradle.kts` uses a Gradle `Sync` task to copy only `language-pack/en/` and `language-pack/ko/` into `build/generated/languageAssets`, which is added as the asset source folder for the APK. The root `workout-template/` folder no longer exists. Unit tests read every folder under `language-pack/` directly to check language key parity, exercise alias resolution, template structure, and language purity.
 
 ## Tests
 
 - `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
-- `app/src/test/.../i18n/LanguagePackTest.kt` discovers every pack in `language-pack/` and checks strict parsing, optional `templates` validation, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts.
-- `app/src/test/.../i18n/RemoteLanguagePackTest.kt` covers catalogue parsing, locale/file-name rules, Git blob SHA-1, size/UTF-8/schema/identity/bundled-locale checks, exercise conflict (including existing downloaded packs) and placeholder validation, and language option statuses.
-- `app/src/test/.../i18n/LanguagePackRemoteTest.kt` uses a fake transport to cover the GitHub client URL allowlist, manual redirect handling, rate-limit header classification, size limits, and transport failures without calling GitHub.
-- `app/src/test/.../i18n/LanguagePackManagerTest.kt` uses an in-memory store and fake remote to cover bundled plus downloaded merge, invalid or conflicting stored rows, catalogue refresh and failures, download validation and storage errors, update success/failure, removal, and exercise catalog rebuilds without calling GitHub.
-- `LocaleTagsTest` covers BCP 47 matching, `ExerciseIdsTest` covers Unicode IDs, and `ui/DateFormattingTest` covers CLDR skeleton selection with a test seam. Template tests loop over all bundled locales and an unsupported locale to check English fallback and `templates` overlay behavior.
+- `app/src/test/.../i18n/LanguagePackTest.kt` discovers every `<locale>/<locale>.json` pack in `language-pack/` (including remote-only `vi`) and checks strict parsing, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, no Hangul in non-Korean packs, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts. Repository template tests check all five single-language templates per locale, no mixed language tags, structure equality with English, and localized names/days.
+- `app/src/test/.../i18n/RemoteLanguagePackTest.kt` covers Git Trees catalogue parsing (v1 root files ignored, incomplete folders ignored, truncated response rejected, bad SHA/size rejected), locale/file-name rules, Git blob SHA-1, size/UTF-8/schema/identity/bundled-locale checks, exercise conflict and placeholder validation, template validation (missing/oversize/SHA/Hangul/structural drift), and language option statuses including template-only updates.
+- `app/src/test/.../i18n/LanguagePackRemoteTest.kt` uses a fake transport to cover the Git Trees URL and fixed raw URLs for the JSON plus all five templates, URL allowlist, manual redirect handling, rate-limit header classification, size limits, and transport failures without calling GitHub.
+- `app/src/test/.../i18n/LanguagePackManagerTest.kt` uses an in-memory store and fake remote to cover bundled plus downloaded merge, invalid or conflicting stored rows and templates, catalogue refresh and failures, download validation and storage errors, atomic save/reparse, template-only update success/failure, removal dropping templates, and exercise/template rebuilds without calling GitHub.
+- `LocaleTagsTest` covers BCP 47 matching, `ExerciseIdsTest` covers Unicode IDs, and `ui/DateFormattingTest` covers CLDR skeleton selection with a test seam. Template tests check locale-to-English per-ID fallback, built-in custom exercise ID alignment, and that custom programs keep their saved text.
 
 Run all unit tests with `./gradlew :app:testDebugUnitTest`.
 

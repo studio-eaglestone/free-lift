@@ -57,13 +57,13 @@
       "language_search_dialog_body_metered": "GitHub에 연결해 사용할 수 있는 언어 목록을 가져옵니다. 모바일 데이터라 요금이 들 수 있어요. 운동 기록은 보내지 않아요.",
       "language_search_action": "찾기",
       "language_download_dialog_title": "{language} 언어 팩을 내려받을까요?",
-      "language_download_dialog_body": "약 {size}예요. GitHub에서 이 언어 팩을 내려받아 기기에 저장합니다. 운동 기록은 보내지 않아요.",
-      "language_download_dialog_body_metered": "약 {size}예요. GitHub에서 이 언어 팩을 내려받아 기기에 저장합니다. 모바일 데이터라 요금이 들 수 있어요. 운동 기록은 보내지 않아요.",
+      "language_download_dialog_body": "약 {size}예요. GitHub에서 이 언어 팩과 내장 프로그램 템플릿을 내려받아 기기에 저장합니다. 운동 기록은 보내지 않아요.",
+      "language_download_dialog_body_metered": "약 {size}예요. GitHub에서 이 언어 팩과 내장 프로그램 템플릿을 내려받아 기기에 저장합니다. 지금 모바일 데이터를 쓰고 있어 요금제 데이터를 사용할 수 있어요. 운동 기록은 보내지 않아요.",
       "language_download_action": "내려받기",
       "language_update_dialog_title": "{language} 언어 팩을 업데이트할까요?",
       "language_update_action": "업데이트",
       "language_remove_dialog_title": "내려받은 언어를 삭제할까요?",
-      "language_remove_dialog_body": "기기에서 내려받은 {language} 언어 팩을 삭제합니다. 나중에 다시 내려받을 수 있어요.",
+      "language_remove_dialog_body": "기기에서 내려받은 {language} 언어 팩과 내장 프로그램 템플릿을 삭제합니다. 나중에 다시 내려받을 수 있어요.",
       "language_remove_action": "삭제",
       "language_offline": "오프라인이에요. 인터넷에 연결한 뒤 다시 시도하세요.",
       "language_rate_limited": "지금은 GitHub 요청이 제한됐어요. {time} 이후에 다시 시도하세요.",
@@ -423,7 +423,8 @@
         "weight": "무게는 \"20kg\"처럼 적어 주세요: {text}",
         "increment": "증량은 \"+2.5kg\"처럼 적어 주세요: {text}",
         "rest": "휴식은 \"180s\" 또는 \"3m\"처럼 적어 주세요: {text}",
-        "schedule": "일정은 \"mon,wed,fri\" 또는 \"interval 2\"처럼 적어 주세요: {text}"
+        "schedule": "일정은 \"mon,wed,fri\" 또는 \"interval 2\"처럼 적어 주세요: {text}",
+        "structure": "내장 운동 구조와 맞지 않는 템플릿이에요."
       }
     },
     "notification": {

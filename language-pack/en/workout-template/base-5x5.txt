@@ -1,0 +1,18 @@
+// Base 5×5
+// Format: exercise name / sets x reps / starting weight / increment (optional) / rest (optional)
+// Built-in exercises can use their fixed ID or a name in any installed language.
+// This built-in template uses one language only; use [locale] tags only in custom programs.
+name: Base 5×5
+description: Three workouts a week, alternating workout A and B.
+schedule: mon,wed,fri
+
+# Week 1
+## Workout A
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
+
+## Workout B
+squat / 5x5 / 20kg
+ohp / 5x5 / 20kg
+deadlift / 1x5 / 40kg

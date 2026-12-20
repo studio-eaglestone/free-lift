@@ -1,41 +1,30 @@
 package com.studioeaglestone.freelift.data
 
-import android.content.Context
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
-import com.studioeaglestone.freelift.core.ProgramTemplateText
+import com.studioeaglestone.freelift.core.TemplateParseResult
 
-/** Loads built-in workout templates from the workout-template/ asset folder. */
-class ProgramTemplateRepository(context: Context) {
-    private val appContext = context.applicationContext
-
-    val builtInTexts: Map<String, String> by lazy {
-        appContext.assets.list("")
-            .orEmpty()
-            .filter { it.endsWith(".txt") }
-            .sorted()
-            .mapNotNull { fileName ->
-                val id = fileName.removeSuffix(".txt")
-                val text = runCatching {
-                    appContext.assets.open(fileName).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                }.getOrNull()
-                if (text != null) id to text else null
-            }
-            .toMap()
-    }
+/** Parses built-in and custom program templates. Built-in text comes from the active language pack. */
+class ProgramTemplateRepository {
 
     fun summaries(
         customPrograms: Map<String, String>,
         locale: String,
         catalog: ExerciseCatalog,
-        templateTexts: Map<String, ProgramTemplateText> = emptyMap(),
+        builtInTemplates: Map<String, String>,
+        englishTemplates: Map<String, String> = builtInTemplates,
     ): List<ProgramSummary> {
-        val builtIns = builtInTexts.map { (id, text) ->
-            val result = ProgramTemplateParser.parse(id, text, locale, catalog, templateTexts[id])
+        val builtIns = BUILT_IN_TEMPLATE_IDS.mapNotNull { id ->
+            val text = builtInTemplates[id] ?: englishTemplates[id] ?: return@mapNotNull null
+            val result = parseBuiltIn(id, text, locale, catalog, englishTemplates[id])
             ProgramSummary(id = id, program = result.program, builtIn = true, errors = result.errors)
-        }.sortedBy { if (it.id == DEFAULT_PROGRAM_ID) 0 else 1 }
+        }.sortedWith(
+            compareBy<ProgramSummary> { if (it.id == DEFAULT_PROGRAM_ID) 0 else 1 }
+                .thenBy { it.id },
+        )
 
         val custom = customPrograms.map { (id, text) ->
             val result = ProgramTemplateParser.parse(id, text, locale, catalog)
@@ -43,5 +32,18 @@ class ProgramTemplateRepository(context: Context) {
         }.sortedBy { it.program?.name ?: it.id }
 
         return builtIns + custom
+    }
+
+    fun parseBuiltIn(
+        id: String,
+        text: String,
+        locale: String,
+        catalog: ExerciseCatalog,
+        canonicalEnglishText: String?,
+    ): TemplateParseResult {
+        val canonical = canonicalEnglishText?.let {
+            ProgramTemplateParser.parse(id, it, "en", catalog).program
+        }
+        return ProgramTemplateParser.parseBuiltIn(id, text, locale, catalog, canonical)
     }
 }

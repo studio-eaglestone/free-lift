@@ -157,10 +157,11 @@ FreeLift is owned and maintained only by its author. Nobody else can change the 
 
 **Status:** Done
 
-Implemented the local-first remote language pack framework described in [docs/remote-language-packs.md](docs/remote-language-packs.md):
+Implemented the local-first remote language pack framework. The current v2 design in [docs/remote-language-packs-v2.md](docs/remote-language-packs-v2.md) revises the original [v1 design](docs/remote-language-packs.md):
 
-- Bundled Korean, English, and Vietnamese packs stay authoritative. Remote packs add other locales and can translate built-in program names, descriptions, and day titles with the optional `templates` field.
-- One process-wide `LanguageRepository` exposes an observable snapshot. Downloaded packs and the cached GitHub catalogue live in the separate `language_packs.db` SQLite database.
-- The language picker lists bundled, downloaded, and cached remote packs with statuses, offers an explicit **Search online for more languages** action with confirmation and mobile-data warnings, and supports download, update, and removal.
-- Remote files are fetched from the fixed `main` branch with HTTPS host checks, size and Git blob SHA-1 checks, strict schema and identity checks, exercise name conflict checks, placeholder parity checks against English, and a reparse before activation. No background sync, analytics, or developer server was added.
-- The manifest now declares `INTERNET` and `ACCESS_NETWORK_STATE`; the release workflow checks a strict permission allowlist. Privacy, storage, architecture, feature, language, development, README, and Wiki documents were updated.
+- Only English (`en`) and Korean (`ko`) are bundled in the APK. Remote-only languages live under `language-pack/<locale>/<locale>.json` with five single-language built-in templates under `workout-template/`; the old root JSON files and mixed-language root `workout-template/` were removed.
+- Downloading, updating, or removing a pack applies the JSON and all five templates together. Built-in programs switch automatically with the language; custom programs are never changed.
+- The GitHub listing uses one recursive Git Trees API request; template files are fetched from fixed raw URLs. Validation checks file completeness, size caps, UTF-8, Git blob SHA-1, schema, template parsing, structural equality with English, Hangul purity for non-Korean locales, and stable custom exercise IDs.
+- One process-wide `LanguageRepository` exposes an observable snapshot. Downloaded packs, templates, and the cached catalogue live in the separate `language_packs.db` SQLite database (version 2).
+- Remote files keep HTTPS host checks, rate-limit headers, size and Git blob SHA-1 checks, and a reparse before activation. No background sync, analytics, or developer server exists.
+- Privacy, storage, architecture, feature, language, development, README, security, and Wiki documents were updated.

@@ -1,0 +1,15 @@
+// 5×5 tuyến tính cho người mới
+name: 5×5 tuyến tính cho người mới
+description: 3 buổi mỗi tuần, xen kẽ A và B với ít nhất một ngày nghỉ.
+schedule: mon,wed,fri
+
+# Week 1
+## Buổi A
+squat / 3x5 / 20kg
+bench / 3x5 / 20kg
+deadlift / 1x5 / 40kg
+
+## Buổi B
+squat / 3x5 / 20kg
+ohp / 3x5 / 20kg
+Bốc tạ / 5x3 / 20kg

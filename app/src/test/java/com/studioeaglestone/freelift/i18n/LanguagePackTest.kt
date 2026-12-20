@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.i18n
 
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.LocaleTags
@@ -9,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class LanguagePackTest {
 
@@ -57,11 +59,31 @@ class LanguagePackTest {
             val aliasOffenders = pack.exerciseAliases.values.flatten()
                 .filter { hangul.containsMatchIn(it) }
             assertTrue("$locale pack has Korean aliases: $aliasOffenders", aliasOffenders.isEmpty())
-            val templateOffenders = pack.templates.values.flatMap { template ->
-                listOfNotNull(template.name, template.description) + template.days
-            }.filter { hangul.containsMatchIn(it) }
-            assertTrue("$locale pack has Korean template text: $templateOffenders", templateOffenders.isEmpty())
         }
+    }
+
+    @Test
+    fun `every language folder has a matching pack and complete template set`() {
+        val dirs = TestLanguagePacks.rootDir.listFiles { file -> file.isDirectory }
+            .orEmpty()
+            .sortedBy { it.name }
+        assertTrue(dirs.isNotEmpty())
+        for (dir in dirs) {
+            val locale = dir.name
+            assertTrue("invalid locale folder: $locale", isValidRemoteLocaleTag(locale))
+            assertTrue("$locale pack file is missing", File(dir, "$locale.json").isFile)
+            val templateDir = File(dir, "workout-template")
+            val templateIds = templateDir.listFiles { file -> file.isFile && file.extension == "txt" }
+                .orEmpty()
+                .map { it.nameWithoutExtension }
+                .toSet()
+            assertEquals("$locale template set", BUILT_IN_TEMPLATE_IDS, templateIds)
+            assertFalse("legacy root pack file: $locale", File(TestLanguagePacks.rootDir, "$locale.json").exists())
+        }
+        assertFalse(
+            "legacy root workout-template folder",
+            File(TestLanguagePacks.rootDir.parentFile, "workout-template").exists(),
+        )
     }
 
     @Test
@@ -146,32 +168,13 @@ class LanguagePackTest {
     }
 
     @Test
-    fun `pack parser validates optional templates`() {
-        val ok = parseLanguagePack(
-            """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":{"base-5x5":{"name":"5×5 ベース","description":"説明","days":["A","B"]}}}""",
+    fun `pack parser ignores the legacy inline templates field`() {
+        val pack = parseLanguagePack(
+            """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":{"base-5x5":{"name":"5×5 ベース","days":["A","B"]}}}""",
         )
-        val template = ok.templates.getValue("base-5x5")
-        assertEquals("5×5 ベース", template.name)
-        assertEquals("説明", template.description)
-        assertEquals(listOf("A", "B"), template.days)
-        val partial = parseLanguagePack(
-            """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":{"base-5x5":{"days":["A"]}}}""",
-        )
-        assertTrue(partial.templates.getValue("base-5x5").name == null)
-        assertTrue(parseLanguagePack("""{"locale":"ja","name":"日本語","strings":{"a":"x"}}""").templates.isEmpty())
-
-        fun rejects(templates: String) {
-            val json = """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":$templates}"""
-            assertTrue("accepted $templates", runCatching { parseLanguagePack(json) }.isFailure)
-        }
-        rejects("[]")
-        rejects("""{"unknown-template":{"name":"X"}}""")
-        rejects("""{"base-5x5":{"extra":"X"}}""")
-        rejects("""{"base-5x5":{"name":" "}}""")
-        rejects("""{"base-5x5":{"description":3}}""")
-        rejects("""{"base-5x5":{"days":["A"," "]}}""")
-        rejects("""{"base-5x5":{"days":"A"}}""")
-        rejects("""{"base-5x5":[]}""")
+        assertEquals("ja", pack.locale)
+        assertEquals("日本語", pack.name)
+        assertEquals("x", pack.strings.getValue("a"))
     }
 
     @Test

@@ -1,9 +1,12 @@
 package com.studioeaglestone.freelift.i18n
 
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.LocaleTags
-import org.json.JSONArray
+import com.studioeaglestone.freelift.core.ProgramTemplateParser
+import com.studioeaglestone.freelift.core.alignBuiltInProgram
+import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
@@ -11,16 +14,37 @@ import java.security.MessageDigest
 import java.util.Locale
 
 const val MAX_REMOTE_PACK_BYTES = 256 * 1024
-const val MAX_CATALOGUE_RESPONSE_BYTES = 1024 * 1024
-const val MAX_CATALOGUE_ENTRIES = 1000
+const val MAX_REMOTE_TEMPLATE_BYTES = 32 * 1024
+const val MAX_CATALOGUE_RESPONSE_BYTES = 2 * 1024 * 1024
+const val MAX_CATALOGUE_ENTRIES = 10_000
 
 private val REMOTE_FILE_NAME = Regex("^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\\.json$")
+private val REMOTE_TEMPLATE_FILE_NAME = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*\\.txt$")
 private val REMOTE_SHA = Regex("^[0-9a-fA-F]{40,64}$")
 private val BCP47_TAG = Regex("^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")
 private val PLACEHOLDER = Regex("\\{([A-Za-z0-9_]+)\\}")
+private val HANGUL = Regex("[\\uAC00-\\uD7A3]")
+private val LOCALE_TAG_MARKER = Regex("\\[[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?]")
+
+data class RemoteTemplateEntry(
+    val templateId: String,
+    val fileName: String,
+    val sha: String,
+    val sizeBytes: Long,
+)
 
 data class RemotePackEntry(
     val locale: String,
+    val fileName: String,
+    val sha: String,
+    val sizeBytes: Long,
+    val templates: List<RemoteTemplateEntry> = emptyList(),
+) {
+    val totalSizeBytes: Long get() = sizeBytes + templates.sumOf { it.sizeBytes }
+}
+
+data class DownloadedTemplateInfo(
+    val templateId: String,
     val fileName: String,
     val sha: String,
     val sizeBytes: Long,
@@ -32,7 +56,10 @@ data class DownloadedPackInfo(
     val sha: String,
     val sizeBytes: Long,
     val downloadedAt: Long,
-)
+    val templates: Map<String, DownloadedTemplateInfo> = emptyMap(),
+) {
+    val totalSizeBytes: Long get() = sizeBytes + templates.values.sumOf { it.sizeBytes }
+}
 
 data class LanguagePackState(
     val packs: Map<String, LanguagePack>,
@@ -41,6 +68,7 @@ data class LanguagePackState(
     val downloads: Map<String, DownloadedPackInfo>,
     val lastCheckedAt: Long?,
     val bundledLocales: Set<String>,
+    val templates: Map<String, Map<String, String>> = emptyMap(),
 )
 
 enum class LanguageOptionStatus {
@@ -65,6 +93,14 @@ data class StoredCatalogue(
     val lastCheckedAt: Long?,
 )
 
+data class StoredTemplate(
+    val templateId: String,
+    val fileName: String,
+    val sha: String,
+    val sizeBytes: Long,
+    val text: String,
+)
+
 data class StoredDownload(
     val locale: String,
     val fileName: String,
@@ -72,6 +108,12 @@ data class StoredDownload(
     val sizeBytes: Long,
     val json: String,
     val downloadedAt: Long,
+    val templates: Map<String, StoredTemplate> = emptyMap(),
+)
+
+data class RemotePackFiles(
+    val packBytes: ByteArray,
+    val templates: Map<String, ByteArray>,
 )
 
 fun isValidRemoteLocaleTag(tag: String): Boolean =
@@ -81,32 +123,94 @@ fun isValidRemoteLocaleTag(tag: String): Boolean =
 
 fun remoteFileNameFor(locale: String): String = "$locale.json"
 
-/** Parses the GitHub Contents API response for the language-pack folder. */
+fun remoteTemplateFileNameFor(templateId: String): String = "$templateId.txt"
+
+private data class TreeBlob(
+    val sha: String,
+    val sizeBytes: Long,
+)
+
+/**
+ * Parses the GitHub Git Trees API response for the repository and keeps only complete
+ * language-pack/<locale>/ folders. Old v1 root files and unrelated paths are ignored.
+ */
 fun parseRemoteCatalogue(json: String): List<RemotePackEntry> {
-    val array = JSONArray(json)
-    require(array.length() < MAX_CATALOGUE_ENTRIES) { "catalogue has too many entries" }
-    val entries = linkedMapOf<String, RemotePackEntry>()
-    for (index in 0 until array.length()) {
-        val obj = array.optJSONObject(index) ?: continue
-        if (obj.optString("type") != "file") continue
-        val name = obj.optString("name")
-        if (!name.endsWith(".json")) continue
-        require(REMOTE_FILE_NAME.matches(name)) { "invalid file name: $name" }
-        val locale = name.removeSuffix(".json")
-        require(isValidRemoteLocaleTag(locale)) { "invalid locale tag: $locale" }
+    val root = JSONObject(json)
+    require(!root.optBoolean("truncated", false)) { "catalogue tree is truncated" }
+    val tree = root.optJSONArray("tree") ?: throw IllegalArgumentException("tree array is required")
+    require(tree.length() < MAX_CATALOGUE_ENTRIES) { "catalogue has too many entries" }
+
+    val packs = linkedMapOf<String, TreeBlob>()
+    val templates = linkedMapOf<String, MutableMap<String, TreeBlob>>()
+    val invalidLocales = mutableSetOf<String>()
+
+    fun readBlob(path: String, obj: JSONObject): TreeBlob {
         val sha = obj.optString("sha")
-        require(REMOTE_SHA.matches(sha)) { "invalid sha for $name" }
+        require(REMOTE_SHA.matches(sha)) { "invalid sha for $path" }
         val size = obj.optLong("size", -1L)
-        require(size > 0L) { "invalid size for $name" }
-        require(!entries.containsKey(locale)) { "duplicate locale in catalogue: $locale" }
-        entries[locale] = RemotePackEntry(
+        require(size > 0L) { "invalid size for $path" }
+        return TreeBlob(sha.lowercase(Locale.ROOT), size)
+    }
+
+    for (index in 0 until tree.length()) {
+        val obj = tree.optJSONObject(index) ?: continue
+        if (obj.optString("type") != "blob") continue
+        val path = obj.optString("path")
+        if (!path.startsWith("language-pack/")) continue
+        val parts = path.split('/')
+        if (parts.size == 3 && parts[2] == "${parts[1]}.json") {
+            val locale = parts[1]
+            require(isValidRemoteLocaleTag(locale)) { "invalid locale tag: $locale" }
+            val blob = readBlob(path, obj)
+            if (packs.containsKey(locale)) {
+                invalidLocales += locale
+            } else {
+                packs[locale] = blob
+            }
+        } else if (
+            parts.size == 4 &&
+            parts[2] == "workout-template" &&
+            parts[3].endsWith(".txt")
+        ) {
+            val locale = parts[1]
+            val templateId = parts[3].removeSuffix(".txt")
+            if (templateId !in BUILT_IN_TEMPLATE_IDS) continue
+            require(isValidRemoteLocaleTag(locale)) { "invalid locale tag: $locale" }
+            val fileName = parts[3]
+            require(REMOTE_TEMPLATE_FILE_NAME.matches(fileName)) { "invalid template file name: $fileName" }
+            val blob = readBlob(path, obj)
+            val group = templates.getOrPut(locale) { linkedMapOf() }
+            if (group.containsKey(templateId)) {
+                invalidLocales += locale
+            } else {
+                group[templateId] = blob
+            }
+        }
+    }
+
+    val entries = mutableListOf<RemotePackEntry>()
+    for ((locale, packBlob) in packs) {
+        if (locale in invalidLocales) continue
+        val group = templates[locale].orEmpty()
+        if (group.keys != BUILT_IN_TEMPLATE_IDS) continue
+        val templateEntries = BUILT_IN_TEMPLATE_IDS.sorted().map { templateId ->
+            val blob = group.getValue(templateId)
+            RemoteTemplateEntry(
+                templateId = templateId,
+                fileName = remoteTemplateFileNameFor(templateId),
+                sha = blob.sha,
+                sizeBytes = blob.sizeBytes,
+            )
+        }
+        entries += RemotePackEntry(
             locale = locale,
-            fileName = name,
-            sha = sha.lowercase(Locale.ROOT),
-            sizeBytes = size,
+            fileName = remoteFileNameFor(locale),
+            sha = packBlob.sha,
+            sizeBytes = packBlob.sizeBytes,
+            templates = templateEntries,
         )
     }
-    return entries.values.sortedBy { it.locale }
+    return entries.sortedBy { it.locale }
 }
 
 fun gitBlobSha1(bytes: ByteArray): String {
@@ -119,7 +223,7 @@ fun gitBlobSha1(bytes: ByteArray): String {
 }
 
 /**
- * Validates a remote pack before it is stored or activated.
+ * Validates a remote pack JSON and all five localized templates before storage or activation.
  * Throws [IllegalArgumentException] when any check fails.
  */
 fun validateRemotePack(
@@ -129,6 +233,9 @@ fun validateRemotePack(
     listedSha: String?,
     bundledPacks: Map<String, LanguagePack>,
     existingPacks: Collection<LanguagePack> = emptyList(),
+    bundledTemplates: Map<String, Map<String, String>> = emptyMap(),
+    templateListings: Collection<RemoteTemplateEntry> = emptyList(),
+    templateFiles: Map<String, ByteArray> = emptyMap(),
 ): LanguagePack {
     require(REMOTE_FILE_NAME.matches(fileName)) { "invalid file name" }
     val locale = fileName.removeSuffix(".json")
@@ -146,7 +253,71 @@ fun validateRemotePack(
     require(locale !in bundledPacks) { "bundled locale cannot be replaced" }
     validateExerciseConflicts(pack, bundledPacks, existingPacks)
     validatePlaceholders(pack, bundledPacks[LocaleTags.FALLBACK])
+
+    validateTemplates(
+        pack = pack,
+        bundledPacks = bundledPacks,
+        existingPacks = existingPacks,
+        bundledTemplates = bundledTemplates,
+        templateListings = templateListings,
+        templateFiles = templateFiles,
+    )
     return pack
+}
+
+private fun validateTemplates(
+    pack: LanguagePack,
+    bundledPacks: Map<String, LanguagePack>,
+    existingPacks: Collection<LanguagePack>,
+    bundledTemplates: Map<String, Map<String, String>>,
+    templateListings: Collection<RemoteTemplateEntry>,
+    templateFiles: Map<String, ByteArray>,
+) {
+    val listings = templateListings.associateBy { it.templateId }
+    require(listings.size == templateListings.size) { "duplicate template in listing" }
+    require(listings.keys == BUILT_IN_TEMPLATE_IDS) { "template listing is incomplete" }
+    require(templateFiles.keys == BUILT_IN_TEMPLATE_IDS) { "template file set is incomplete" }
+
+    val englishTemplates = bundledTemplates[LocaleTags.FALLBACK].orEmpty()
+    val englishCatalog = buildExerciseCatalog(bundledPacks.values)
+    val catalog = buildExerciseCatalog(bundledPacks.values + existingPacks + pack)
+    val allowHangul = LocaleTags.language(pack.locale) == "ko"
+
+    for (templateId in BUILT_IN_TEMPLATE_IDS.sorted()) {
+        val listing = listings.getValue(templateId)
+        val fileBytes = templateFiles.getValue(templateId)
+        require(listing.fileName == remoteTemplateFileNameFor(templateId)) {
+            "invalid template file name for $templateId"
+        }
+        require(REMOTE_SHA.matches(listing.sha)) { "invalid template sha for $templateId" }
+        require(listing.sizeBytes in 1..MAX_REMOTE_TEMPLATE_BYTES.toLong()) {
+            "invalid template size for $templateId"
+        }
+        require(fileBytes.size <= MAX_REMOTE_TEMPLATE_BYTES) { "template $templateId is too large" }
+        require(fileBytes.size.toLong() == listing.sizeBytes) {
+            "template $templateId size does not match listing"
+        }
+        val text = decodeUtf8Strict(fileBytes)
+        require(gitBlobSha1(fileBytes).equals(listing.sha, ignoreCase = true)) {
+            "template $templateId sha does not match listing"
+        }
+        if (!allowHangul) {
+            require(!HANGUL.containsMatchIn(text)) { "template $templateId contains Korean text" }
+        }
+        require(!LOCALE_TAG_MARKER.containsMatchIn(text)) {
+            "template $templateId must use a single language"
+        }
+
+        val englishText = englishTemplates[templateId]
+            ?: throw IllegalArgumentException("bundled English template $templateId is missing")
+        val canonical = ProgramTemplateParser.parse(templateId, englishText, "en", englishCatalog).program
+            ?: throw IllegalArgumentException("bundled English template $templateId is invalid")
+        val parsed = ProgramTemplateParser.parse(templateId, text, pack.locale, catalog)
+        require(parsed.isValid && parsed.program != null) {
+            "template $templateId is invalid: ${parsed.errors.firstOrNull()?.messageKey.orEmpty()}"
+        }
+        alignBuiltInProgram(parsed.program, canonical)
+    }
 }
 
 private fun decodeUtf8Strict(bytes: ByteArray): String {
@@ -224,7 +395,9 @@ fun buildLanguageOptions(state: LanguagePackState): List<LanguageOption> {
         val entry = catalogueByLocale[locale]
         val status = when {
             entry == null -> LanguageOptionStatus.NO_LONGER_LISTED
-            entry.sha != download.sha -> LanguageOptionStatus.UPDATE_AVAILABLE
+            entry.sha != download.sha ||
+                entry.templates.associate { it.templateId to it.sha } !=
+                download.templates.mapValues { it.value.sha } -> LanguageOptionStatus.UPDATE_AVAILABLE
             else -> LanguageOptionStatus.DOWNLOADED
         }
         result += LanguageOption(
@@ -232,7 +405,7 @@ fun buildLanguageOptions(state: LanguagePackState): List<LanguageOption> {
             name = pack.name,
             englishName = pack.englishName,
             status = status,
-            sizeBytes = entry?.sizeBytes ?: download.sizeBytes,
+            sizeBytes = entry?.totalSizeBytes ?: download.totalSizeBytes,
             updatedAt = download.downloadedAt,
         )
     }
@@ -244,7 +417,7 @@ fun buildLanguageOptions(state: LanguagePackState): List<LanguageOption> {
             name = nativeName,
             englishName = englishName,
             status = LanguageOptionStatus.NOT_DOWNLOADED,
-            sizeBytes = entry.sizeBytes,
+            sizeBytes = entry.totalSizeBytes,
         )
     }
     return result.sortedBy { it.name.lowercase(Locale.ROOT) }

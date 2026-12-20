@@ -30,8 +30,8 @@ sealed class DownloadOutcome {
 }
 
 /**
- * Owns bundled and downloaded packs, the cached remote catalogue, and the exercise catalog.
- * One instance is shared by the app; every pack change rebuilds the full snapshot.
+ * Owns bundled and downloaded packs, their templates, the cached remote catalogue, and the
+ * exercise catalog. Every pack change rebuilds one snapshot so built-in programs update together.
  */
 class LanguagePackManager(
     bundledPacks: Map<String, LanguagePack>,
@@ -39,10 +39,12 @@ class LanguagePackManager(
     private val remote: LanguagePackRemote,
     private val clock: () -> Long = System::currentTimeMillis,
     private val onWarning: (String) -> Unit = {},
+    private val bundledTemplates: Map<String, Map<String, String>> = emptyMap(),
 ) {
     private data class InstalledDownload(
         val stored: StoredDownload,
         val pack: LanguagePack,
+        val templates: Map<String, String>,
     )
 
     private val bundledPacks: Map<String, LanguagePack> = bundledPacks.toMap()
@@ -71,17 +73,21 @@ class LanguagePackManager(
                 runCatching { store.deleteDownload(stored.locale) }
                 continue
             }
-            val pack = runCatching {
+            val validated = runCatching {
                 validateStored(stored, installed.values.map { it.pack })
             }.getOrElse { error ->
                 onWarning("Skipping downloaded language pack ${stored.locale}: ${error.message}")
                 null
             }
-            if (pack == null) {
+            if (validated == null) {
                 runCatching { store.deleteDownload(stored.locale) }
                 continue
             }
-            installed[stored.locale] = InstalledDownload(stored, pack)
+            installed[stored.locale] = InstalledDownload(
+                stored = stored,
+                pack = validated,
+                templates = stored.templates.mapValues { it.value.text },
+            )
         }
 
         _state = MutableStateFlow(buildState())
@@ -125,7 +131,7 @@ class LanguagePackManager(
         if (locale in bundledLocales) return DownloadOutcome.Failed(PackOperationError.INVALID_PACK)
         val entry = catalogue.firstOrNull { it.locale == locale }
             ?: return DownloadOutcome.Failed(PackOperationError.INVALID_PACK)
-        val bytes = when (val result = withContext(Dispatchers.IO) { remote.downloadPack(entry) }) {
+        val files = when (val result = withContext(Dispatchers.IO) { remote.downloadPack(entry) }) {
             is RemoteResult.Success -> result.value
             is RemoteResult.RateLimited -> return DownloadOutcome.Failed(
                 PackOperationError.RATE_LIMITED,
@@ -140,24 +146,38 @@ class LanguagePackManager(
         val pack = try {
             validateRemotePack(
                 fileName = entry.fileName,
-                bytes = bytes,
+                bytes = files.packBytes,
                 listedSize = entry.sizeBytes,
                 listedSha = entry.sha,
                 bundledPacks = bundledPacks,
                 existingPacks = existingPacks,
+                bundledTemplates = bundledTemplates,
+                templateListings = entry.templates,
+                templateFiles = files.templates,
             )
         } catch (error: Exception) {
             onWarning("Rejected remote language pack ${entry.locale}: ${error.message}")
             return DownloadOutcome.Failed(PackOperationError.INVALID_PACK)
         }
         val now = clock()
+        val storedTemplates = entry.templates.associate { template ->
+            val bytes = files.templates.getValue(template.templateId)
+            template.templateId to StoredTemplate(
+                templateId = template.templateId,
+                fileName = template.fileName,
+                sha = template.sha,
+                sizeBytes = bytes.size.toLong(),
+                text = String(bytes, Charsets.UTF_8),
+            )
+        }
         val stored = StoredDownload(
             locale = entry.locale,
             fileName = entry.fileName,
             sha = entry.sha,
-            sizeBytes = bytes.size.toLong(),
-            json = String(bytes, Charsets.UTF_8),
+            sizeBytes = files.packBytes.size.toLong(),
+            json = String(files.packBytes, Charsets.UTF_8),
             downloadedAt = now,
+            templates = storedTemplates,
         )
         val previous = installed[entry.locale]?.stored
         try {
@@ -175,7 +195,11 @@ class LanguagePackManager(
             onWarning("Rejected stored language pack ${entry.locale}: ${error.message}")
             return DownloadOutcome.Failed(PackOperationError.INVALID_PACK)
         }
-        installed[entry.locale] = InstalledDownload(stored, savedPack)
+        installed[entry.locale] = InstalledDownload(
+            stored = stored,
+            pack = savedPack,
+            templates = storedTemplates.mapValues { it.value.text },
+        )
         publish()
         return DownloadOutcome.Success
     }
@@ -200,13 +224,28 @@ class LanguagePackManager(
         require(stored.locale == stored.fileName.removeSuffix(".json")) {
             "stored locale does not match file name"
         }
+        val jsonBytes = stored.json.toByteArray(Charsets.UTF_8)
+        val templateListings = stored.templates.values.map { template ->
+            RemoteTemplateEntry(
+                templateId = template.templateId,
+                fileName = template.fileName,
+                sha = template.sha,
+                sizeBytes = template.sizeBytes,
+            )
+        }
+        val templateFiles = stored.templates.mapValues { (_, template) ->
+            template.text.toByteArray(Charsets.UTF_8)
+        }
         return validateRemotePack(
             fileName = stored.fileName,
-            bytes = stored.json.toByteArray(Charsets.UTF_8),
+            bytes = jsonBytes,
             listedSize = stored.sizeBytes,
             listedSha = stored.sha,
             bundledPacks = bundledPacks,
             existingPacks = existingPacks,
+            bundledTemplates = bundledTemplates,
+            templateListings = templateListings,
+            templateFiles = templateFiles,
         )
     }
 
@@ -223,6 +262,13 @@ class LanguagePackManager(
         for ((locale, download) in installed) {
             if (locale !in bundledLocales) merged[locale] = download.pack
         }
+        val mergedTemplates = linkedMapOf<String, Map<String, String>>()
+        for (locale in bundledLocales) {
+            bundledTemplates[locale]?.let { mergedTemplates[locale] = it }
+        }
+        for ((locale, download) in installed) {
+            if (locale !in bundledLocales) mergedTemplates[locale] = download.templates
+        }
         return LanguagePackState(
             packs = merged,
             exerciseCatalog = buildExerciseCatalog(merged.values),
@@ -235,10 +281,19 @@ class LanguagePackManager(
                     sha = stored.sha,
                     sizeBytes = stored.sizeBytes,
                     downloadedAt = stored.downloadedAt,
+                    templates = stored.templates.mapValues { (_, template) ->
+                        DownloadedTemplateInfo(
+                            templateId = template.templateId,
+                            fileName = template.fileName,
+                            sha = template.sha,
+                            sizeBytes = template.sizeBytes,
+                        )
+                    },
                 )
             },
             lastCheckedAt = lastCheckedAt,
             bundledLocales = bundledLocales,
+            templates = mergedTemplates,
         )
     }
 }

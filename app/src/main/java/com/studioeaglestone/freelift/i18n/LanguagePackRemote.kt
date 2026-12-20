@@ -3,6 +3,7 @@ package com.studioeaglestone.freelift.i18n
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -111,14 +112,14 @@ class HttpURLConnectionTransport : HttpTransport {
 
 interface LanguagePackRemote {
     fun fetchCatalogue(): RemoteResult<List<RemotePackEntry>>
-    fun downloadPack(entry: RemotePackEntry): RemoteResult<ByteArray>
+    fun downloadPack(entry: RemotePackEntry): RemoteResult<RemotePackFiles>
 }
 
 class GitHubLanguagePackRemote(
     private val transport: HttpTransport,
     private val userAgent: String,
     private val now: () -> Long = System::currentTimeMillis,
-    private val listingUrl: String = GITHUB_CONTENTS_URL,
+    private val listingUrl: String = GITHUB_TREE_URL,
     private val rawBaseUrl: String = GITHUB_RAW_BASE_URL,
 ) : LanguagePackRemote {
 
@@ -148,21 +149,67 @@ class GitHubLanguagePackRemote(
         }
     }
 
-    override fun downloadPack(entry: RemotePackEntry): RemoteResult<ByteArray> {
+    override fun downloadPack(entry: RemotePackEntry): RemoteResult<RemotePackFiles> {
         if (entry.fileName != remoteFileNameFor(entry.locale) || !isValidRemoteLocaleTag(entry.locale)) {
             return RemoteResult.InvalidResponse("invalid pack file name")
         }
-        val url = rawBaseUrl + entry.fileName
+        val templates = entry.templates.associateBy { it.templateId }
+        if (templates.size != entry.templates.size || templates.keys != BUILT_IN_TEMPLATE_IDS) {
+            return RemoteResult.InvalidResponse("invalid template list")
+        }
+        if (entry.templates.any { it.fileName != remoteTemplateFileNameFor(it.templateId) }) {
+            return RemoteResult.InvalidResponse("invalid template file name")
+        }
+        val localeBase = rawBaseUrl + entry.locale + "/"
+        val packBytes = when (
+            val result = downloadFile(
+                url = localeBase + entry.fileName,
+                accept = "application/json",
+                maxBytes = MAX_REMOTE_PACK_BYTES,
+                tooLargeMessage = "pack is too large",
+            )
+        ) {
+            is RemoteResult.Success -> result.value
+            is RemoteResult.RateLimited -> return RemoteResult.RateLimited(result.retryAtMillis)
+            is RemoteResult.InvalidResponse -> return result
+            RemoteResult.NetworkError -> return RemoteResult.NetworkError
+        }
+        val templateBytes = linkedMapOf<String, ByteArray>()
+        for (template in entry.templates.sortedBy { it.templateId }) {
+            val bytes = when (
+                val result = downloadFile(
+                    url = localeBase + "workout-template/" + template.fileName,
+                    accept = "text/plain",
+                    maxBytes = MAX_REMOTE_TEMPLATE_BYTES,
+                    tooLargeMessage = "template is too large",
+                )
+            ) {
+                is RemoteResult.Success -> result.value
+                is RemoteResult.RateLimited -> return RemoteResult.RateLimited(result.retryAtMillis)
+                is RemoteResult.InvalidResponse -> return result
+                RemoteResult.NetworkError -> return RemoteResult.NetworkError
+            }
+            templateBytes[template.templateId] = bytes
+        }
+        return RemoteResult.Success(RemotePackFiles(packBytes = packBytes, templates = templateBytes))
+    }
+
+    private fun downloadFile(
+        url: String,
+        accept: String,
+        maxBytes: Int,
+        tooLargeMessage: String,
+    ): RemoteResult<ByteArray> {
         if (!isAllowedUrl(url)) return RemoteResult.InvalidResponse("host is not allowed")
         val response = when (
             val result = fetch(
                 url = url,
                 headers = mapOf(
-                    "Accept" to "application/json",
+                    "Accept" to accept,
                     "User-Agent" to userAgent,
                 ),
-                maxBytes = MAX_REMOTE_PACK_BYTES,
-                tooLargeMessage = "pack is too large",
+                maxBytes = maxBytes,
+                tooLargeMessage = tooLargeMessage,
             )
         ) {
             is RemoteResult.Success -> result.value
@@ -254,8 +301,8 @@ class GitHubLanguagePackRemote(
         const val REPO_NAME = "free-lift"
         const val PACK_BRANCH = "main"
         const val PACK_FOLDER = "language-pack"
-        const val GITHUB_CONTENTS_URL =
-            "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/contents/$PACK_FOLDER?ref=$PACK_BRANCH"
+        const val GITHUB_TREE_URL =
+            "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/git/trees/$PACK_BRANCH?recursive=1"
         const val GITHUB_RAW_BASE_URL =
             "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/$PACK_BRANCH/$PACK_FOLDER/"
         private const val MAX_REDIRECTS = 3

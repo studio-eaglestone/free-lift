@@ -64,14 +64,14 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs on your de
 - **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
 - **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
 - **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
-- **Your language:** Korean, English, and Vietnamese built in, plus more languages you can search and download from GitHub in the language picker.
+- **Your language:** English and Korean built in; more languages, including Vietnamese, are downloaded with their localized built-in program templates from GitHub in the language picker.
 - **No hidden network traffic:** the app contacts GitHub only when you ask to search for or download a language pack. It sends no workout or profile data.
 
 [Full feature list](docs/features.md)
 
 ## Languages
 
-Korean, English, and Vietnamese are built in. The language picker can follow the system language or search built-in, downloaded, and previously listed languages locally. **Search for more languages** can fetch the list from GitHub after you confirm, and you can download or update a pack from the same picker. Downloaded packs are stored on the device and can be removed at any time. When the phone language is not supported, the app uses English. Language files are in [`language-pack/`](language-pack/); adding a new JSON pack to `main` publishes it for online search without code changes.
+English and Korean are built in. Other languages, including Vietnamese, are available from GitHub through the language picker. A language pack contains `language-pack/<locale>/<locale>.json` and single-language built-in program templates under `workout-template/`. **Search for more languages** fetches the list from GitHub after you confirm; downloading a pack gets the text and all five templates together and switches built-in programs automatically. Custom programs are never changed. Downloaded packs are stored on the device and can be removed at any time; removing the active pack returns to **Follow system language**, and unsupported phone languages use English. Adding a complete `language-pack/<locale>/` folder to `main` publishes a language for online search without code changes.
 
 ## Privacy
 
@@ -90,7 +90,8 @@ Korean, English, and Vietnamese are built in. The language picker can follow the
 - [Storage](docs/storage.md)
 - [Development](docs/development.md)
 - [Languages](docs/languages.md)
-- [Remote language packs](docs/remote-language-packs.md)
+- [Remote language packs v2](docs/remote-language-packs-v2.md)
+- [Remote language packs v1](docs/remote-language-packs.md)
 - [Privacy](docs/privacy.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md)

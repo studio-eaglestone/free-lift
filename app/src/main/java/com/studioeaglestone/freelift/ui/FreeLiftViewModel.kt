@@ -56,7 +56,7 @@ data class ProgramSaveResult(
 class FreeLiftViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
-    private val templateRepository = ProgramTemplateRepository(application)
+    private val templateRepository = ProgramTemplateRepository()
     private val languageRepository = LanguageRepository.getInstance(application)
     private val exerciseCatalog: ExerciseCatalog
         get() = languageRepository.state.value.exerciseCatalog
@@ -95,14 +95,16 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             data.customPrograms,
             locale,
             exerciseCatalog,
-            languageRepository.templateTextsFor(locale),
+            languageRepository.builtInTemplatesFor(locale),
+            languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK),
         )
 
     fun program(id: String, locale: String): WorkoutProgram? {
         val custom = data.customPrograms[id]
-        val text = custom ?: templateRepository.builtInTexts[id] ?: return null
-        val templateText = if (custom == null) languageRepository.templateTextsFor(locale)[id] else null
-        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog, templateText).program
+        if (custom != null) {
+            return ProgramTemplateParser.parse(id, custom, locale, exerciseCatalog).program
+        }
+        return parseBuiltInProgram(id, locale)
     }
 
     fun activeProgram(locale: String = activeLocale): WorkoutProgram {
@@ -114,8 +116,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun baseProgram(id: String, locale: String): WorkoutProgram =
         program(id, locale) ?: activeProgram(locale)
 
-    fun templateText(id: String): String? =
-        data.customPrograms[id] ?: templateRepository.builtInTexts[id]
+    fun templateText(id: String, locale: String): String? =
+        data.customPrograms[id] ?: languageRepository.builtInTemplatesFor(locale)[id]
 
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
@@ -511,9 +513,17 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private fun programFor(source: AppData, id: String, locale: String): WorkoutProgram? {
         val custom = source.customPrograms[id]
-        val text = custom ?: templateRepository.builtInTexts[id] ?: return null
-        val templateText = if (custom == null) languageRepository.templateTextsFor(locale)[id] else null
-        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog, templateText).program
+        if (custom != null) {
+            return ProgramTemplateParser.parse(id, custom, locale, exerciseCatalog).program
+        }
+        return parseBuiltInProgram(id, locale)
+    }
+
+    private fun parseBuiltInProgram(id: String, locale: String): WorkoutProgram? {
+        val englishTemplates = languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK)
+        val canonicalText = englishTemplates[id] ?: return null
+        val text = languageRepository.builtInTemplatesFor(locale)[id] ?: canonicalText
+        return templateRepository.parseBuiltIn(id, text, locale, exerciseCatalog, canonicalText).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

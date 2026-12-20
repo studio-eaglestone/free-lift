@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.i18n
 
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
@@ -31,7 +32,7 @@ class LanguagePackRemoteTest {
 
     private fun remote(
         transport: FakeTransport,
-        listingUrl: String = GitHubLanguagePackRemote.GITHUB_CONTENTS_URL,
+        listingUrl: String = GitHubLanguagePackRemote.GITHUB_TREE_URL,
         rawBaseUrl: String = rawBase,
     ) = GitHubLanguagePackRemote(
         transport = transport,
@@ -41,7 +42,7 @@ class LanguagePackRemoteTest {
         rawBaseUrl = rawBaseUrl,
     )
 
-    private fun ok(body: String = "[]") = {
+    private fun ok(body: String = listingJson()) = {
         HttpTransportResponse(200, emptyMap(), body.toByteArray(Charsets.UTF_8))
     }
 
@@ -53,27 +54,43 @@ class LanguagePackRemoteTest {
         HttpTransportResponse(status, headers, body)
     }
 
-    private fun listingJson(): String = JSONArray().put(
-        JSONObject()
-            .put("name", "es.json")
-            .put("type", "file")
-            .put("sha", "a".repeat(40))
-            .put("size", 123),
-    ).toString()
+    private fun blob(path: String, sha: String, size: Long): JSONObject = JSONObject()
+        .put("path", path)
+        .put("type", "blob")
+        .put("sha", sha)
+        .put("size", size)
 
-    private fun entry(locale: String = "es", fileName: String = "$locale.json") =
-        RemotePackEntry(locale, fileName, "a".repeat(40), 123)
+    private fun listingJson(locale: String = "es"): String {
+        val tree = JSONArray()
+            .put(blob("language-pack/$locale/$locale.json", "a".repeat(40), 123))
+        BUILT_IN_TEMPLATE_IDS.forEach { id ->
+            tree.put(blob("language-pack/$locale/workout-template/$id.txt", "b".repeat(40), 45))
+        }
+        return JSONObject().put("truncated", false).put("tree", tree).toString()
+    }
+
+    private val templateEntries: List<RemoteTemplateEntry> =
+        BUILT_IN_TEMPLATE_IDS.sorted().map { id ->
+            RemoteTemplateEntry(id, "$id.txt", "b".repeat(40), 45)
+        }
+
+    private fun entry(
+        locale: String = "es",
+        fileName: String = "$locale.json",
+        templates: List<RemoteTemplateEntry> = templateEntries,
+    ) = RemotePackEntry(locale, fileName, "a".repeat(40), 123, templates)
 
     @Test
-    fun `catalogue uses the fixed contents api and parses entries`() {
+    fun `catalogue uses the fixed git tree api and parses entries`() {
         val transport = FakeTransport().apply { enqueue(ok(listingJson())) }
         val result = remote(transport).fetchCatalogue()
         assertTrue(result is RemoteResult.Success)
         val entries = (result as RemoteResult.Success).value
         assertEquals(listOf("es"), entries.map { it.locale })
+        assertEquals(5, entries.single().templates.size)
         assertEquals(1, transport.calls.size)
         val call = transport.calls.single()
-        assertEquals(GitHubLanguagePackRemote.GITHUB_CONTENTS_URL, call.url)
+        assertEquals(GitHubLanguagePackRemote.GITHUB_TREE_URL, call.url)
         assertEquals("application/vnd.github+json", call.headers["Accept"])
         assertEquals("FreeLift/test", call.headers["User-Agent"])
         assertEquals("2022-11-28", call.headers["X-GitHub-Api-Version"])
@@ -81,37 +98,74 @@ class LanguagePackRemoteTest {
     }
 
     @Test
-    fun `download uses the fixed raw url and returns bytes`() {
+    fun `download uses fixed raw urls for the pack and every template`() {
         val packBytes = """{"locale":"es"}""".toByteArray(Charsets.UTF_8)
-        val transport = FakeTransport().apply { enqueue(response(200, body = packBytes)) }
+        val templateBytes = BUILT_IN_TEMPLATE_IDS.associateWith { id -> "template $id".toByteArray(Charsets.UTF_8) }
+        val transport = FakeTransport().apply {
+            enqueue(response(200, body = packBytes))
+            BUILT_IN_TEMPLATE_IDS.sorted().forEach { id ->
+                enqueue(response(200, body = templateBytes.getValue(id)))
+            }
+        }
         val result = remote(transport).downloadPack(entry())
         assertTrue(result is RemoteResult.Success)
-        assertArrayEquals(packBytes, (result as RemoteResult.Success).value)
-        val call = transport.calls.single()
-        assertEquals(rawBase + "es.json", call.url)
-        assertEquals("application/json", call.headers["Accept"])
-        assertEquals("FreeLift/test", call.headers["User-Agent"])
-        assertEquals(MAX_REMOTE_PACK_BYTES, call.maxBytes)
+        val files = (result as RemoteResult.Success).value
+        assertArrayEquals(packBytes, files.packBytes)
+        assertEquals(BUILT_IN_TEMPLATE_IDS, files.templates.keys)
+        BUILT_IN_TEMPLATE_IDS.forEach { id ->
+            assertArrayEquals(templateBytes.getValue(id), files.templates.getValue(id))
+        }
+
+        assertEquals(6, transport.calls.size)
+        val packCall = transport.calls[0]
+        assertEquals(rawBase + "es/es.json", packCall.url)
+        assertEquals("application/json", packCall.headers["Accept"])
+        assertEquals("FreeLift/test", packCall.headers["User-Agent"])
+        assertEquals(MAX_REMOTE_PACK_BYTES, packCall.maxBytes)
+        BUILT_IN_TEMPLATE_IDS.sorted().forEachIndexed { index, id ->
+            val call = transport.calls[index + 1]
+            assertEquals(rawBase + "es/workout-template/$id.txt", call.url)
+            assertEquals("text/plain", call.headers["Accept"])
+            assertEquals("FreeLift/test", call.headers["User-Agent"])
+            assertEquals(MAX_REMOTE_TEMPLATE_BYTES, call.maxBytes)
+        }
     }
 
     @Test
-    fun `download rejects invalid file names before any network call`() {
+    fun `download rejects invalid entries before any network call`() {
         val transport = FakeTransport()
         val github = remote(transport)
         assertTrue(github.downloadPack(entry("es", "other.json")) is RemoteResult.InvalidResponse)
         assertTrue(github.downloadPack(entry("../es", "../es.json")) is RemoteResult.InvalidResponse)
         assertTrue(github.downloadPack(entry("KO", "KO.json")) is RemoteResult.InvalidResponse)
+        assertTrue(
+            github.downloadPack(entry(templates = templateEntries.drop(1))) is RemoteResult.InvalidResponse,
+        )
+        assertTrue(
+            github.downloadPack(
+                entry(templates = templateEntries + templateEntries.first()),
+            ) is RemoteResult.InvalidResponse,
+        )
+        assertTrue(
+            github.downloadPack(
+                entry(
+                    templates = templateEntries.mapIndexed { index, template ->
+                        if (index == 0) template.copy(fileName = "other.txt") else template
+                    },
+                ),
+            ) is RemoteResult.InvalidResponse,
+        )
         assertTrue(transport.calls.isEmpty())
     }
 
     @Test
     fun `disallowed listing and raw base urls never touch the transport`() {
         val badListingUrls = listOf(
-            "http://api.github.com/repos/studio-eaglestone/free-lift/contents/language-pack?ref=main",
-            "https://evil.example/repos/studio-eaglestone/free-lift/contents/language-pack?ref=main",
-            "https://api.github.com.evil.example/contents/language-pack",
-            "https://api.github.com:444/contents/language-pack",
-            "https://user@api.github.com/contents/language-pack",
+            "http://api.github.com/repos/studio-eaglestone/free-lift/git/trees/main?recursive=1",
+            "https://evil.example/repos/studio-eaglestone/free-lift/git/trees/main?recursive=1",
+            "https://api.github.com.evil.example/git/trees/main?recursive=1",
+            "https://api.github.com:444/git/trees/main?recursive=1",
+            "https://user@api.github.com/git/trees/main?recursive=1",
         )
         for (url in badListingUrls) {
             val transport = FakeTransport()
@@ -134,35 +188,33 @@ class LanguagePackRemoteTest {
 
     @Test
     fun `allowed https redirects are followed on github hosts`() {
+        val nextUrl = "https://api.github.com/repos/studio-eaglestone/free-lift/git/trees/main?recursive=1&page=2"
+        val transport = FakeTransport().apply {
+            enqueue(response(302, mapOf("Location" to nextUrl)))
+            enqueue(ok(listingJson()))
+        }
+        val result = remote(transport).fetchCatalogue()
+        assertTrue(result is RemoteResult.Success)
+        assertEquals(2, transport.calls.size)
+        assertEquals(GitHubLanguagePackRemote.GITHUB_TREE_URL, transport.calls[0].url)
+        assertEquals(nextUrl, transport.calls[1].url)
+    }
+
+    @Test
+    fun `relative redirects resolve and stay on the allowlisted host`() {
         val transport = FakeTransport().apply {
             enqueue(
                 response(
-                    302,
-                    mapOf("Location" to "https://api.github.com/repos/studio-eaglestone/free-lift/contents/language-pack?ref=main&page=2"),
+                    301,
+                    mapOf("location" to "/repos/studio-eaglestone/free-lift/git/trees/main?recursive=1"),
                 ),
             )
             enqueue(ok(listingJson()))
         }
         val result = remote(transport).fetchCatalogue()
         assertTrue(result is RemoteResult.Success)
-        assertEquals(2, transport.calls.size)
-        assertEquals(GitHubLanguagePackRemote.GITHUB_CONTENTS_URL, transport.calls[0].url)
         assertEquals(
-            "https://api.github.com/repos/studio-eaglestone/free-lift/contents/language-pack?ref=main&page=2",
-            transport.calls[1].url,
-        )
-    }
-
-    @Test
-    fun `relative redirects resolve and stay on the allowlisted host`() {
-        val transport = FakeTransport().apply {
-            enqueue(response(301, mapOf("location" to "/repos/studio-eaglestone/free-lift/contents/language-pack?ref=main")))
-            enqueue(ok(listingJson()))
-        }
-        val result = remote(transport).fetchCatalogue()
-        assertTrue(result is RemoteResult.Success)
-        assertEquals(
-            "https://api.github.com/repos/studio-eaglestone/free-lift/contents/language-pack?ref=main",
+            "https://api.github.com/repos/studio-eaglestone/free-lift/git/trees/main?recursive=1",
             transport.calls[1].url,
         )
     }
@@ -194,7 +246,7 @@ class LanguagePackRemoteTest {
 
         val loop = FakeTransport().apply {
             repeat(4) {
-                enqueue(response(302, mapOf("location" to GitHubLanguagePackRemote.GITHUB_CONTENTS_URL)))
+                enqueue(response(302, mapOf("location" to GitHubLanguagePackRemote.GITHUB_TREE_URL)))
             }
         }
         val result = remote(loop).fetchCatalogue()
@@ -204,17 +256,25 @@ class LanguagePackRemoteTest {
 
     @Test
     fun `download follows an allowed raw redirect`() {
-        val bytes = """{"locale":"es"}""".toByteArray(Charsets.UTF_8)
+        val packBytes = """{"locale":"es"}""".toByteArray(Charsets.UTF_8)
         val transport = FakeTransport().apply {
-            enqueue(response(307, mapOf("location" to "https://github.com/studio-eaglestone/free-lift/raw/refs/heads/main/language-pack/es.json")))
-            enqueue(response(200, body = bytes))
+            enqueue(
+                response(
+                    307,
+                    mapOf("location" to "https://github.com/studio-eaglestone/free-lift/raw/refs/heads/main/language-pack/es/es.json"),
+                ),
+            )
+            enqueue(response(200, body = packBytes))
+            BUILT_IN_TEMPLATE_IDS.sorted().forEach { id ->
+                enqueue(response(200, body = "template $id".toByteArray(Charsets.UTF_8)))
+            }
         }
         val result = remote(transport).downloadPack(entry())
         assertTrue(result is RemoteResult.Success)
-        assertArrayEquals(bytes, (result as RemoteResult.Success).value)
-        assertEquals(2, transport.calls.size)
+        assertArrayEquals(packBytes, (result as RemoteResult.Success).value.packBytes)
+        assertEquals(7, transport.calls.size)
         assertEquals(
-            "https://github.com/studio-eaglestone/free-lift/raw/refs/heads/main/language-pack/es.json",
+            "https://github.com/studio-eaglestone/free-lift/raw/refs/heads/main/language-pack/es/es.json",
             transport.calls[1].url,
         )
     }
@@ -292,6 +352,37 @@ class LanguagePackRemoteTest {
         assertEquals(RemoteResult.NetworkError, remote(ioFailure).fetchCatalogue())
         val runtimeFailure = FakeTransport().apply { enqueue { throw IllegalStateException("bad") } }
         assertEquals(RemoteResult.NetworkError, remote(runtimeFailure).downloadPack(entry()))
+    }
+
+    @Test
+    fun `template download failure or oversize fails the whole pack`() {
+        val sortedIds = BUILT_IN_TEMPLATE_IDS.sorted()
+        val network = FakeTransport().apply {
+            enqueue(response(200, body = """{"locale":"es"}""".toByteArray(Charsets.UTF_8)))
+            sortedIds.forEachIndexed { index, _ ->
+                enqueue {
+                    if (index == 2) throw IOException("offline")
+                    HttpTransportResponse(200, emptyMap(), "template".toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+        assertEquals(RemoteResult.NetworkError, remote(network).downloadPack(entry()))
+        assertEquals(4, network.calls.size)
+
+        val oversized = FakeTransport().apply {
+            enqueue(response(200, body = """{"locale":"es"}""".toByteArray(Charsets.UTF_8)))
+            sortedIds.forEachIndexed { index, _ ->
+                enqueue {
+                    if (index == 1) throw ResponseTooLargeException()
+                    HttpTransportResponse(200, emptyMap(), "template".toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+        assertEquals(
+            RemoteResult.InvalidResponse("template is too large"),
+            remote(oversized).downloadPack(entry()),
+        )
+        assertEquals(3, oversized.calls.size)
     }
 
     private companion object {
