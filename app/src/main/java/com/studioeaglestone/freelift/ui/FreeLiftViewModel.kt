@@ -9,7 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
+import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.DeloadPhase
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Achievement
@@ -19,6 +21,7 @@ import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.LegacyBrandCleanup
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
@@ -35,13 +38,18 @@ import com.studioeaglestone.freelift.core.WorkoutImportResult
 import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.core.incrementFor
+import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.AppDataStore
 import com.studioeaglestone.freelift.data.BackupSettingsCodec
+import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.ProgramTemplateRepository
 import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.withPreset
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -279,7 +287,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun updateSchedule(transform: (WorkoutScheduleSettings) -> WorkoutScheduleSettings) {
-        update(data.copy(schedule = transform(data.schedule)))
+        update(reconciled(data.copy(schedule = transform(data.schedule))))
         syncReminder()
     }
 
@@ -295,12 +303,73 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         syncReminder()
     }
 
+    fun isDeloadActive(): Boolean =
+        PeriodizationCalculator.isDeloadPhase(data, settings.periodicDeloadEnabled)
+
+    /** Current working weight shown in the workout, including the planned recovery-week load. */
+    fun workingWeightKg(exercise: Exercise): Double =
+        if (isDeloadActive()) PeriodizationCalculator.deloadWorkingWeight(data, exercise, settings.unit)
+        else data.weightFor(exercise)
+
+    fun displayExercises(program: WorkoutProgram, dayIndex: Int): List<Exercise> {
+        val exercises = program.exercisesFor(dayIndex)
+        return if (isDeloadActive()) {
+            exercises.map { it.copy(sets = PeriodizationCalculator.deloadSets(it.sets)) }
+        } else {
+            exercises
+        }
+    }
+
+    private fun workoutProgram(): WorkoutProgram =
+        PeriodizationCalculator.withDeloadSets(activeProgram(), isDeloadActive())
+
+    private fun reconciled(source: AppData): AppData = PeriodizationCalculator.reconcile(
+        source,
+        periodicDeloadEnabled = settings.periodicDeloadEnabled,
+        trainingWeeks = settings.trainingWeeks,
+        deloadWeeks = settings.deloadWeeks,
+        now = now(),
+    )
+
     fun startWorkout() {
-        update(engine.startWorkout(data, now()))
+        val current = reconciled(data)
+        val finishedBlock = current.deloadBlock
+        val startsNewCycle = settings.periodicDeloadEnabled &&
+            finishedBlock?.phase == DeloadPhase.COMPLETE
+        val prepared = PeriodizationCalculator.startNextBlockAfterComplete(
+            current,
+            settings.periodicDeloadEnabled,
+            now(),
+        )
+        val withCycleWeights = if (startsNewCycle) {
+            val previousStart = PeriodizationCalculator.cycleStartWeights(current, finishedBlock)
+            val increaseKg = if (settings.nextCycleIncreaseEnabled) {
+                settings.cycleIncreaseSteps
+                    .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
+                    WeightMath.incrementKg(settings.unit)
+            } else {
+                0.0
+            }
+            val weightedIds = (Exercises.all + activeProgram().allExercises())
+                .filter { it.type == ExerciseType.WEIGHT_REPS }
+                .map { it.id }
+                .toSet()
+            PeriodizationCalculator.withCycleStartWeights(
+                data = prepared,
+                previousStartWeightsKg = previousStart,
+                weightedExerciseIds = weightedIds,
+                mode = settings.cycleWeightMode,
+                increaseKg = increaseKg,
+                unit = settings.unit,
+            )
+        } else {
+            prepared
+        }
+        update(engine.startWorkout(withCycleWeights, now()))
     }
 
     fun completeSet(exerciseId: String) {
-        val program = activeProgram()
+        val program = workoutProgram()
         val before = data.activeWorkout?.completedSets?.get(exerciseId) ?: 0
         val updated = engine.completeSet(data, exerciseId, now(), program)
         val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
@@ -316,8 +385,20 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun completeWarmupSet(exerciseId: String) {
+        val program = workoutProgram()
         val before = data.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
-        val updated = engine.completeWarmupSet(data, exerciseId, now(), activeProgram(), settings.unit)
+        val dayIndex = data.activeWorkout?.dayIndex ?: data.nextDayIndex
+        val workingWeight = program.exercisesFor(dayIndex)
+            .firstOrNull { it.id == exerciseId }
+            ?.let { workingWeightKg(it) }
+        val updated = engine.completeWarmupSet(
+            data,
+            exerciseId,
+            now(),
+            program,
+            settings.unit,
+            workingWeightKg = workingWeight,
+        )
         val after = updated.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
         update(updated)
         if (after > before) {
@@ -326,7 +407,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleFailed(exerciseId: String) {
-        update(engine.toggleFailed(data, exerciseId, now(), activeProgram()))
+        update(engine.toggleFailed(data, exerciseId, now(), workoutProgram()))
     }
 
     fun adjustWeight(exerciseId: String, direction: Int) {
@@ -350,14 +431,41 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun finishWorkout() {
         val finishedAt = now()
-        val finished = engine.finishWorkout(data, finishedAt, settings.unit, activeProgram())
-        if (finished == data) return
+        val wasDeload = isDeloadActive()
+        val program = if (wasDeload) workoutProgram() else activeProgram()
+        val finishedRaw = engine.finishWorkout(
+            data = data,
+            now = finishedAt,
+            unit = settings.unit,
+            program = program,
+            weightFor = if (wasDeload) {
+                { exercise -> workingWeightKg(exercise) }
+            } else {
+                null
+            },
+            advanceProgress = !wasDeload,
+            increaseOnFailure = settings.failureIncreaseEnabled,
+            deloadOnFailure = settings.failureDeloadEnabled,
+            recoveryWeek = wasDeload,
+        )
+        if (finishedRaw == data) return
+        val finished = PeriodizationCalculator.onWorkoutFinished(
+            before = data,
+            after = finishedRaw,
+            periodicDeloadEnabled = settings.periodicDeloadEnabled,
+            trainingWeeks = settings.trainingWeeks,
+            deloadWeeks = settings.deloadWeeks,
+        )
         stopRestTimer()
         update(finished)
         lastFinishedSession = finished.history.first()
         newlyUnlockedAchievements = HistoryStats.achievements(finished, finishedAt)
             .filter { it.unlocked && it.id !in finished.seenAchievements }
         syncReminder()
+    }
+
+    fun startDeloadEarly() {
+        update(PeriodizationCalculator.startDeloadEarly(data, settings.periodicDeloadEnabled))
     }
 
     fun dismissSummary() {
@@ -411,6 +519,159 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         settings = settings.copy(warmupEnabled = enabled)
     }
 
+    fun setPeriodicDeloadEnabled(enabled: Boolean) {
+        val updated = settings.copy(periodicDeloadEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+        update(reconciled(data))
+    }
+
+    fun setTrainingWeeks(weeks: Int) {
+        val updated = settings.copy(
+            trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(weeks),
+        )
+        settingsStore.save(updated)
+        settings = updated
+        update(reconciled(data))
+    }
+
+    fun setDeloadWeeks(weeks: Int) {
+        val updated = settings.copy(
+            deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(weeks),
+        )
+        settingsStore.save(updated)
+        settings = updated
+        update(reconciled(data))
+    }
+
+    /** Sets the current cycle start date and recounts the finished training workouts since that day. */
+    fun setDeloadStartDate(dayMillis: Long) {
+        if (!settings.periodicDeloadEnabled || data.deloadBlock == null) return
+        val startDay = CycleMath.startOfDayMillis(dayMillis)
+        update(reconciled(PeriodizationCalculator.withStartDate(data, startDay)))
+    }
+
+    fun setNextCycleIncreaseEnabled(enabled: Boolean) {
+        val updated = settings.copy(nextCycleIncreaseEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setCycleIncreaseSteps(steps: Int) {
+        val updated = settings.copy(
+            cycleIncreaseSteps = steps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
+        )
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setRestTimerSoundEnabled(enabled: Boolean) {
+        val updated = settings.copy(restTimerSoundEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setCelebrationAnimationEnabled(enabled: Boolean) {
+        val updated = settings.copy(celebrationAnimationEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setFailureIncreaseEnabled(enabled: Boolean) {
+        val updated = settings.copy(failureIncreaseEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setFailureMode(mode: FailureMode) {
+        val updated = when (mode) {
+            FailureMode.REPEAT_DELOAD -> settings.copy(
+                failureIncreaseEnabled = false,
+                failureDeloadEnabled = true,
+            )
+            FailureMode.REPEAT -> settings.copy(
+                failureIncreaseEnabled = false,
+                failureDeloadEnabled = false,
+            )
+            FailureMode.INCREASE -> settings.copy(
+                failureIncreaseEnabled = true,
+                failureDeloadEnabled = false,
+            )
+        }
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setCycleWeightMode(mode: CycleWeightMode) {
+        val updated = settings.copy(cycleWeightMode = mode)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun applyTrainingPreset(preset: TrainingPreset) {
+        if (preset == TrainingPreset.CUSTOM) return
+        val updated = settings.withPreset(preset)
+        settingsStore.save(updated)
+        settings = updated
+        update(reconciled(data))
+    }
+
+    /** Sets the weight added after every workout for all weighted exercises. */
+    fun setProgressionSteps(steps: Int) {
+        val safe = steps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS)
+        val updated = settings.copy(progressionSteps = safe)
+        settingsStore.save(updated)
+        settings = updated
+        val incrementKg = safe * WeightMath.incrementKg(settings.unit)
+        val ids = buildSet {
+            addAll(Exercises.all.map { it.id })
+            addAll(
+                activeProgram().allExercises()
+                    .filter { it.type == ExerciseType.WEIGHT_REPS }
+                    .map { it.id },
+            )
+            addAll(data.progress.keys)
+            addAll(data.incrementOverridesKg.keys)
+        }
+        update(data.copy(incrementOverridesKg = data.incrementOverridesKg + ids.associateWith { incrementKg }))
+    }
+
+    fun incrementKgFor(exerciseId: String): Double {
+        val exercise = activeProgram().allExercises().firstOrNull { it.id == exerciseId }
+            ?: Exercises.byId(exerciseId)
+        return exercise?.let { data.incrementFor(it, settings.unit) } ?: WeightMath.incrementKg(settings.unit)
+    }
+
+    fun updateHistorySession(session: WorkoutSession) {
+        if (data.history.none { it.id == session.id }) return
+        update(
+            data.copy(
+                history = data.history.map { existing ->
+                    if (existing.id == session.id) session else existing
+                },
+            ),
+        )
+        if (lastFinishedSession?.id == session.id) lastFinishedSession = session
+    }
+
+    fun deleteHistorySession(sessionId: Long): WorkoutSession? {
+        val removed = data.history.firstOrNull { it.id == sessionId } ?: return null
+        update(data.copy(history = data.history.filterNot { it.id == sessionId }))
+        if (lastFinishedSession?.id == sessionId) lastFinishedSession = null
+        syncReminder()
+        return removed
+    }
+
+    fun restoreHistorySession(session: WorkoutSession) {
+        if (data.history.any { it.id == session.id }) return
+        update(
+            data.copy(
+                history = (data.history + session).sortedByDescending { it.finishedAt },
+            ),
+        )
+        syncReminder()
+    }
+
     fun addRestTime(seconds: Int) {
         val currentEnd = restEndAtMillis ?: return
         val now = now()
@@ -456,7 +717,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         backupExtras?.language?.let { restoredLanguage ->
             activeLocale = languageRepository.restoreLocale(restoredLanguage.followSystem, restoredLanguage.locale)
         }
-        update(normalizeActiveProgram(CycleMath.ensureCycle(decoded, now())))
+        val restored = normalizeActiveProgram(CycleMath.ensureCycle(decoded, now()))
+        update(reconciled(restored))
         syncReminder()
         return true
     }
@@ -494,7 +756,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             nextDayIndex = nextDayIndex,
             onboardingDone = true,
         )
-        update(normalizeActiveProgram(CycleMath.ensureCycle(updated, now())))
+        update(reconciled(normalizeActiveProgram(CycleMath.ensureCycle(updated, now()))))
         syncReminder()
         return true
     }
@@ -513,8 +775,16 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         } else {
             migrated
         }
-        if (normalized != stored) dataStore.save(normalized)
-        return normalized
+        val loadedSettings = settingsStore.load()
+        val reconciled = PeriodizationCalculator.reconcile(
+            normalized,
+            periodicDeloadEnabled = loadedSettings.periodicDeloadEnabled,
+            trainingWeeks = loadedSettings.trainingWeeks,
+            deloadWeeks = loadedSettings.deloadWeeks,
+            now = now(),
+        )
+        if (reconciled != stored) dataStore.save(reconciled)
+        return reconciled
     }
 
     private fun syncReminder() {
@@ -595,7 +865,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             restJob = null
             settingsStore.saveRestEndAt(null)
             settingsStore.saveRestAfterFailed(false)
-            restNotifier.notifyFinished()
+            restNotifier.notifyFinished(soundEnabled = settings.restTimerSoundEnabled)
         }
     }
 

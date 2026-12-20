@@ -7,8 +7,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersionCode = 2
-val appVersionName = "0.2.0"
+val appVersionCode = 3
+val appVersionName = "0.3.0"
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
@@ -106,6 +106,7 @@ tasks.named("preBuild").configure { dependsOn(syncBundledLanguageAssets) }
 
 tasks.withType<Test>().configureEach {
     systemProperty("languagePackDir", rootProject.file("language-pack").absolutePath)
+    systemProperty("cucumber.publish.quiet", "true")
 }
 
 tasks.register("printVersion") {
@@ -134,6 +135,8 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("io.cucumber:cucumber-java:7.18.0")
+    testImplementation("io.cucumber:cucumber-junit:7.18.0")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.11.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

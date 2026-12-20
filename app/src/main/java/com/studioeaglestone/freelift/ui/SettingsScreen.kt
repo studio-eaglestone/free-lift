@@ -7,9 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +67,7 @@ import com.studioeaglestone.freelift.i18n.buildLanguageOptions
 import java.util.Locale
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     languageRepository: LanguageRepository,
@@ -173,7 +175,11 @@ fun SettingsScreen(
         HorizontalDivider()
 
         SectionHeader(title = strings["settings.rest"], description = strings["settings.rest_description"])
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             UserSettings.REST_OPTIONS.forEach { seconds ->
                 FilterChip(
                     selected = viewModel.settings.restSeconds == seconds,
@@ -185,6 +191,50 @@ fun SettingsScreen(
                     },
                 )
             }
+        }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.feedback"], description = strings["settings.feedback_description"])
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings["settings.rest_timer_sound"],
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = strings["settings.rest_timer_sound_description"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = viewModel.settings.restTimerSoundEnabled,
+                onCheckedChange = { enabled -> viewModel.setRestTimerSoundEnabled(enabled) },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings["settings.celebration_animation"],
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = strings["settings.celebration_animation_description"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = viewModel.settings.celebrationAnimationEnabled,
+                onCheckedChange = { enabled -> viewModel.setCelebrationAnimationEnabled(enabled) },
+            )
         }
 
         HorizontalDivider()
@@ -237,7 +287,11 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             FilterChip(
                 selected = schedule.mode == ScheduleMode.WEEKDAYS,
                 onClick = { viewModel.setScheduleMode(ScheduleMode.WEEKDAYS) },
@@ -255,9 +309,10 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 (1..7).forEach { day ->
                     FilterChip(
@@ -273,9 +328,10 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 (1..7).forEach { days ->
                     FilterChip(
@@ -342,7 +398,11 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 UserSettings.REMINDER_TIME_OPTIONS.forEach { minute ->
                     FilterChip(
                         selected = viewModel.settings.reminderMinuteOfDay == minute,
@@ -571,7 +631,7 @@ private fun WeightRow(
 }
 
 @Composable
-private fun WeightStepButton(label: String, onClick: () -> Unit) {
+internal fun WeightStepButton(label: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = CircleShape,

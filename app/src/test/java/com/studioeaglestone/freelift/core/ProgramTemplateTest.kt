@@ -369,7 +369,7 @@ class ProgramTemplateTest {
             viText.substringBefore("## Buổi B").trimEnd(),
             canonicalText.replaceFirst("squat / 5x5 / 20kg", "deadlift / 5x5 / 20kg"),
             canonicalText.replaceFirst("squat / 5x5 / 20kg", "Plank / 5x5 / 20kg"),
-            canonicalText.replace("row / 5x5 / 30kg\n", ""),
+            canonicalText.replace("\r\n", "\n").replace("row / 5x5 / 30kg\n", ""),
         )
         for (text in drift) {
             val result = ProgramTemplateParser.parseBuiltIn(

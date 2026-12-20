@@ -132,6 +132,14 @@ object CycleMath {
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
+    /** Days after today until the end of the current Monday-Sunday week. Sunday returns 0. */
+    fun daysLeftInWeek(now: Long): Int {
+        val calendar = Calendar.getInstance().apply { timeInMillis = now }
+        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
+        val isoIndex = (dayOfWeek + 5) % 7
+        return 6 - isoIndex
+    }
+
     fun startOfWeekMillis(time: Long): Long {
         val calendar = Calendar.getInstance()
         calendar.timeInMillis = startOfDayMillis(time)

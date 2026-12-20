@@ -310,10 +310,13 @@ class RemoteLanguagePackTest {
         rejects("base-5x5") { it.replaceFirst("squat / 5x5 / 20kg", "squat / 3x5 / 20kg") }
         rejects("base-5x5") { it.replaceFirst("deadlift / 1x5 / 40kg", "deadlift / 1x5 / 45kg") }
         rejects("base-5x5") { it.replaceFirst("schedule: mon,wed,fri", "schedule: mon,tue") }
-        rejects("base-5x5") { it.replaceFirst("bench / 5x5 / 20kg\nrow / 5x5 / 30kg", "row / 5x5 / 30kg\nbench / 5x5 / 20kg") }
+        rejects("base-5x5") {
+            it.replace("\r\n", "\n")
+                .replaceFirst("bench / 5x5 / 20kg\nrow / 5x5 / 30kg", "row / 5x5 / 30kg\nbench / 5x5 / 20kg")
+        }
         rejects("base-5x5") { it.replaceFirst("squat / 5x5 / 20kg", "deadlift / 5x5 / 20kg") }
         rejects("base-5x5") { it.replaceFirst("squat / 5x5 / 20kg", "Plank / 5x5 / 20kg") }
-        rejects("base-5x5") { it.replaceFirst("row / 5x5 / 30kg\n", "") }
+        rejects("base-5x5") { it.replace("\r\n", "\n").replaceFirst("row / 5x5 / 30kg\n", "") }
     }
 
     @Test

@@ -9,7 +9,8 @@ enum class WeightUnit(val code: String) {
     LB("lb");
 
     companion object {
-        fun fromCode(code: String?): WeightUnit = entries.firstOrNull { it.code == code } ?: KG
+        fun fromCode(code: String?): WeightUnit =
+            entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) } ?: KG
     }
 }
 

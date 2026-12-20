@@ -23,9 +23,9 @@ MainActivity
 | Package | Files | Role |
 | --- | --- | --- |
 | root | `MainActivity.kt` | Entry point, Compose root, top bar, bottom navigation, onboarding gate, summary dialog |
-| `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `LanguagePicker.kt`, `CycleUi.kt`, `DateFormatting.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, shared searchable language picker, CLDR date formatting, Material 3 theme |
-| `core` | `Program.kt`, `ExerciseCatalog.kt`, `ExerciseIds.kt`, `LocaleTags.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, locale tags, Unicode IDs, workout rules, import, stats, calculations, JSON codec |
-| `data` | `AppDataStore.kt`, `SettingsStore.kt`, `ProgramTemplateRepository.kt`, `ReminderScheduler.kt`, `WorkoutReminderReceiver.kt`, `ReminderBootReceiver.kt`, `RestNotifier.kt` | SQLite workout store, settings, bundled templates, alarms and notifications |
+| `ui` | `FreeLiftViewModel.kt`, `WorkoutScreen.kt`, `ProgramsScreen.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`, `OnboardingScreen.kt`, `LanguagePicker.kt`, `CycleUi.kt`, `PeriodizationUi.kt`, `Celebration.kt`, `DateFormatting.kt`, `DayLabels.kt`, `theme/Theme.kt` | Screens, state holder, shared searchable language picker, periodic recovery card, confetti overlay, CLDR date formatting, Material 3 theme |
+| `core` | `Program.kt`, `ExerciseCatalog.kt`, `ExerciseIds.kt`, `LocaleTags.kt`, `ProgramTemplate.kt`, `ProgramScriptImport.kt`, `WorkoutEngine.kt`, `WorkoutState.kt`, `WorkoutSchedule.kt`, `WorkoutImport.kt`, `ReminderSchedule.kt`, `RestTimerRules.kt`, `Periodization.kt`, `HistoryEditRules.kt`, `Cycle.kt`, `HistoryStats.kt`, `StartingWeightCalculator.kt`, `Calculator.kt`, `WeightUnit.kt`, `AppDataCodec.kt`, `Profile.kt` | Pure logic: program parsing, locale tags, Unicode IDs, workout rules, import, stats, recovery-week block arithmetic, history edit clamps, calculations, JSON codec |
+| `data` | `AppDataStore.kt`, `SettingsStore.kt`, `BackupSettingsCodec.kt`, `ProgramTemplateRepository.kt`, `ReminderScheduler.kt`, `WorkoutReminderReceiver.kt`, `ReminderBootReceiver.kt`, `RestNotifier.kt`, `CelebrationSound.kt` | SQLite workout store, settings, backup settings codec, bundled templates, alarms, notifications, rest timer bell, and celebration sound |
 | `i18n` | `LanguagePack.kt`, `LanguageRepository.kt`, `RemoteLanguagePack.kt`, `LanguagePackRemote.kt`, `LanguagePackStore.kt`, `LanguagePackManager.kt` | Language pack parsing, BCP 47 locale selection, English fallback, exercise name/alias catalog, bundled/downloaded template resolution, Git Trees catalogue and pack/template download client, validation (size, UTF-8, Git blob SHA-1, schema, conflicts, placeholders, template structure, language purity), SQLite cache, observable snapshot |
 
 ## Data flow
@@ -42,7 +42,7 @@ MainActivity
 All data is local and private to the app. See [storage.md](storage.md) for the schema, migration, and encryption options.
 
 - `freelift.db` SQLite database (`AppDataStore` with `SQLiteOpenHelper`): `sessions` and `session_entries` hold workout history, `custom_programs` holds user programs, and `meta` holds small app state as JSON (`AppDataCodec`). WAL, foreign keys, transactions, and incremental writes are used.
-- `settings_prefs` SharedPreferences: weight unit, default rest time, warm-up display, reminder settings, and rest timer state.
+- `settings_prefs` SharedPreferences: weight unit, default rest time, warm-up display, workout feedback switches (rest timer sound, celebration), periodic recovery week and failure-rule settings, reminder settings, and rest timer state.
 - `language_packs.db` SQLite database (`SqliteLanguagePackStore` with `SQLiteOpenHelper`, WAL, version 2): `catalogue` holds the last fetched GitHub listing, `catalogue_templates` holds template metadata, `meta` holds `last_checked_at`, `downloads` holds validated pack JSON, SHA, size, and download time, and `downloaded_templates` holds validated single-language template text, SHA, and size. It is separate from workout history and is not included in backups. **Reset app data** clears this cache. The version 2 upgrade drops and recreates the disposable cache tables.
 - `language_prefs` SharedPreferences: selected locale. When `locale` is absent, the app follows the system language. The legacy value `kr` is normalized to `ko`.
 - Assets: `app/build.gradle.kts` copies only `language-pack/en/` and `language-pack/ko/` into generated APK assets (`language-pack/<locale>/<locale>.json` and `language-pack/<locale>/workout-template/*.txt`). Other locale folders stay in the repository for remote download.
@@ -66,7 +66,7 @@ Older versions stored `AppData` as JSON in `workout_data` SharedPreferences. `Ap
 | Module | Single app module |
 | Application ID | `com.studioeaglestone.freelift` |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 36 / 36 |
-| Version | `0.2.0` (`versionCode` 2) |
+| Version | `0.3.0` (`versionCode` 3) |
 | Language | Kotlin 2.3.21, Java 17 target |
 | UI | Jetpack Compose BOM 2025.11.01, Material 3 |
 | Build plugin | Android Gradle Plugin 8.13.2 |

@@ -1,14 +1,14 @@
 # Configurable Training Blocks and Recovery Weeks
 
-Status: **Proposal only. Not implemented yet.**
+Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20; controls moved to the Programs tab with block status, per-workout increase, recovery banner, and calendar grouping added 2026-12-20; training style presets, plain-language rules, a three-way failure rule, and wave cycle weights added 2026-12-20).
 
 Status date: 2026-12-20
 
 ## Goal
 
 Let the user run a repeating strength block such as **8 training weeks + 1 recovery week**, with both
-lengths configurable, and turn this on or off in Settings like the warm-up display. When it is on,
-the app should explain the current block and the upcoming recovery week automatically.
+lengths configurable, and turn this on or off in the Programs tab. When it is on, the app should
+explain the current block and the upcoming recovery week automatically.
 
 The user asked for web research and brainstorming first. This document records the research,
 options, and a recommended design for a later implementation.
@@ -65,17 +65,146 @@ new block early when a workout is missed.
 - Inside a recovery week, show a clear banner: **회복 주 1/3 · 평소 무게의 90%, 3세트만**.
 - After the last recovery workout, show: **회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다.**
 
-## Settings design
+## Program tab settings and status
 
-Add a section under Settings, near the warm-up and schedule controls. Suggested Korean labels:
+Add a **주기적 회복 주** card to the Programs tab, under the active program card. The periodic
+recovery controls moved here from Settings; Settings keeps only the failure-increase switch.
+Labels:
 
 - **주기적 회복 주** `[켜짐/꺼짐]`
   - Description: "훈련 8주 후 1주는 무게와 세트를 줄여 회복합니다. 끄면 기존 5×5를 그대로 진행합니다."
   - When turned on for the first time, show a short explanation dialog with the current training
     length, recovery length, and the 90% / 3-set example.
-- **훈련 기간:** stepper or chips, 4–8 weeks, default 8.
-- **회복 기간:** stepper or chips, 1–2 weeks, default 1.
+- **훈련 기간:** chips 4–8 weeks (default 8) plus a **직접 입력** (Custom) chip for any value from 1 to 24 weeks.
+- **회복 기간:** chips 1–2 weeks (default 1) plus a **직접 입력** (Custom) chip for any value from 1 to 8 weeks.
+- **매 운동 증량:** − / + stepper (`progressionSteps`, default 1, range 1..10; each step is 2.5 kg
+  or 5 lb). It sets the increase added after every workout for all weighted exercises, and it is
+  the same amount used when **실패해도 다음에 증량** is on in Settings.
 - Optional advanced control: recovery load (`90%` default) and set reduction (`60%` default).
+
+### Training style card, presets, and wave cycles
+
+Default training stays the beginner 5×5 linear progression: add the workout increase after a
+successful workout, repeat after a failure, and deload that lift by 10% after three failures in a
+row. A planned recovery week is optional and off by default.
+
+The Programs tab card is titled **훈련 방식** (Training style). It shows three preset chips, a
+plain-language **내 프로그램 규칙** (My program rules) box, and a collapsible **세부 설정**
+(Change rules) area:
+
+- **초보 5×5** — planned recovery week off, failure rule −10% after three failures, no cycle increase.
+- **5×5 + 회복 주** — 8 training weeks + 1 recovery week; after recovery, continue from the
+  pre-recovery weight.
+- **웨이브 5×5** — 8 + 1 recovery week, failure rule −10% after three failures, and each new cycle
+  returns to the cycle start weight plus the cycle increase (2.5 kg or 5 lb by default).
+- **사용자 설정** — shown only when any rule differs from the presets. Every control stays editable;
+  presets only apply a starting bundle.
+
+The rule box reads like a text program and updates as settings change, for example:
+
+> · 성공하면 매 운동 +2.5 kg  
+> · 실패하면 같은 무게 · 3회 연속 실패 시 -10%  
+> · 8주 훈련 후 1주 회복 · 무게 90% · 세트 3개  
+> · 회복 주 후 새 주기: 주기 시작 무게 +2.5 kg
+
+The **실패했을 때** (When a set fails) selector has three modes and replaces the old failure switch in
+Settings:
+
+- **3회 실패 시 -10%** (`failureIncreaseEnabled = false`, `failureDeloadEnabled = true`, default):
+  repeat the same weight; three failures in a row deload that exercise by 10%.
+- **같은 무게 반복** (`failureDeloadEnabled = false`): repeat the same weight; no automatic deload.
+- **오히려 증량** (`failureIncreaseEnabled = true`): a failed exercise adds the workout increase.
+
+**계획된 회복 주** (Planned recovery week) is its own switch and is independent of the failure rule.
+Turning it on shows the block status, training and recovery length chips, cycle start date, cycle
+start weight mode, and next-cycle increase controls.
+
+**새 주기 시작 무게** (New cycle start weight) chooses how the new cycle starts after a recovery
+week (`cycleWeightMode`):
+
+- **회복 전 무게에서 계속** (`previous`, default): keep the pre-recovery working weight.
+- **주기 시작 무게로 돌아가기** (`cycle_start`, wave): return to the weight that started the
+  finished cycle. This is the progressive wave pattern found in the 5×5/5-3-1 style: each wave
+  starts a little higher than the previous wave's start.
+
+`DeloadBlock.startWeightsKg` stores the starting weights of the block. It is captured when the
+block is created, when the cycle start date is changed (the first session weight for each exercise
+from that day), and when a new block starts. Older blocks without stored values fall back to the
+first non-recovery session weights since the block start. When the next cycle begins, each weighted
+exercise uses `base + cycle increase`, failure streaks reset, and the new block records its own
+start weights. A **다음 주기 예** line previews the result (for example, `스쿼트 60 → 62.5 kg`).
+
+The Workout tab shows the same rules as a single compact line on the recovery card, or in a small
+**훈련 방식** card when planned recovery weeks are off. While planned recovery weeks are on, the
+12-week starter block card is hidden on the Workout tab and its line is omitted from the workout
+summary, because the recovery card is the current cycle tracker; turning planned recovery weeks off
+shows the 12-week starter block again. During a recovery workout the banner stays short; the full
+rule box is only in the Programs tab.
+
+### Cycle start date and next cycle increase
+
+- **주기 시작일:** the status panel shows the cycle start date with a **변경** button. It opens a
+date picker dialog (dates up to today). Applying a date stores it as `DeloadBlock.startedAt`
+(local midnight), resets the block to the training phase, and recounts the finished training
+sessions since that day as the current cycle's progress. Recovery sessions are not counted.
+- **다음 주기에 증량:** a switch in the card (`nextCycleIncreaseEnabled`, default off). When it is
+  on, starting the first workout after a finished recovery week adds the **주기 증량** amount
+  (`cycleIncreaseSteps`, default 1, range 1..10, 2.5 kg or 5 lb per step) to every weighted
+exercise's working weight and resets failure streaks.
+
+### Block status in the Program tab
+
+While the option is on, the Programs tab card shows:
+
+- **Training phase:** **회복 주까지 N회 · 약 M주 남음** (M is estimated from the weekly schedule),
+  a block progress bar, and the training session count.
+- **Recovery phase:** **지금은 회복 주입니다**, the recovery progress bar, remaining recovery
+  sessions and estimated time, and the note that it is not a rest week.
+- **Last workout target weights:** the date and the weights of the latest finished session.
+
+On the Workout tab, during a recovery week the banner and card show **지금은 회복 주입니다** with
+the 90% load and reduced sets. Recovery weeks never block training: the user can still start and
+finish a normal workout.
+
+### Calendar
+
+- Past days since the first workout with no session show as **쉰 날** (Rest day) with a neutral dot.
+- A finished recovery-week session stores `recoveryWeek = true`. The calendar draws those days in
+  the recovery color, joins recovery days in the same week under one rounded group background, adds
+  **회복 주** to the legend, and shows the recovery count in the month summary.
+
+### Custom period input
+
+- The last chip in each row is **직접 입력** (Custom). It opens a small number dialog with the
+  allowed range shown under the field. The Apply button is enabled only for a valid number.
+- When a custom value is active, that last chip is selected and shows the value (for example
+  `12주`) instead of the label.
+- Changing a period still applies to the current block (`reconcile`). A shorter training period
+  that is already satisfied moves the block to its recovery week.
+
+### Week goal and remaining days (UX design)
+
+The user asked for this week's training goal and the days left when recovery weeks are enabled,
+and suggested the program card. Three places were compared:
+
+| Option | Place | Pros | Cons |
+| --- | --- | --- | --- |
+| A | Week strip header at the top of the Workout tab | Always visible and matches the day circles | Already shows done/target; not tied to recovery weeks |
+| B | 12-week starter block card (`CycleCard`) | Already has a "This week" line | Only for the starter block; mixes the 12-week countdown with the weekly goal |
+| C | Recovery weeks card (`PeriodizationCard`) | Appears only when the feature is on, sits under the week strip, and covers training and recovery weeks | Hidden during a training workout (only the recovery banner shows) |
+
+Decision: **Option C**, the program/recovery card the user pointed to. A compact row at the top of
+`PeriodizationCard` shows **이번 주 목표** on the left and the weekly line on the right:
+
+- Training phase: `훈련 1/3회 · 2일 남음`
+- Recovery phase: `회복 1/3회 · 2일 남음`
+- The same line is added under the recovery banner during a recovery workout.
+
+The weekly count uses the current calendar week (Monday–Sunday), the same count as the week
+strip. Days left count the days after today until Sunday; Sunday shows `오늘 마지막 날`.
+While planned recovery weeks are on, the 12-week starter block card is hidden on the Workout tab,
+so the recovery card is the only cycle and weekly-goal tracker. Turning planned recovery weeks off
+shows the 12-week starter block again.
 
 Changing a length mid-block should not delete history. Apply the new length carefully: clamp the
 remaining sessions in the current block, or state that the new length starts with the next block.
@@ -101,11 +230,20 @@ Settings (persisted in `settings_prefs`, included in JSON backups and cleared by
 
 ```text
 periodicDeloadEnabled: Boolean = false
-trainingWeeks: Int = 8          // 4..8
-deloadWeeks: Int = 1            // 1..2
+trainingWeeks: Int = 8          // 1..24 (presets 4..8)
+deloadWeeks: Int = 1            // 1..8 (presets 1..2)
+progressionSteps: Int = 1       // 1..10 steps of 2.5 kg or 5 lb
+failureIncreaseEnabled: Boolean = false
+failureDeloadEnabled: Boolean = true   // false repeats weight with no -10%
+nextCycleIncreaseEnabled: Boolean = false
+cycleIncreaseSteps: Int = 1     // 1..10 steps of 2.5 kg or 5 lb
+cycleWeightMode: String = "previous"   // "previous" | "cycle_start"
 deloadLoadPercent: Int = 90
 deloadSetPercent: Int = 60
 ```
+
+Each finished `WorkoutSession` also stores `recoveryWeek: Boolean` so the calendar can group
+recovery days. In `freelift.db` version 2 this is the `recovery_week` column on `sessions`.
 
 Workout data (persisted in `AppData` / `freelift.db` meta JSON):
 
@@ -117,7 +255,8 @@ deloadBlock: {
   completedTrainingSessions: Int
   completedDeloadSessions: Int
   baseWeightsKg: Map<exerciseId, Double>
-  source: "scheduled" | "early"
+  startWeightsKg: Map<exerciseId, Double>  // wave base for the next cycle
+  early: Boolean
 }
 ```
 

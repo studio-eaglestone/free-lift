@@ -15,12 +15,12 @@ Workout data is stored in a private SQLite database: `freelift.db` in the app's 
 
 | Table | Contents |
 | --- | --- |
-| `meta` | One JSON row with small app state: profile, onboarding flag, active program, active workout, progress, goals, schedule, cycle, and seen badges. Encoded by `AppDataCodec`. |
-| `sessions` | One row per finished workout: id, day index, day title, start and finish time. |
+| `meta` | One JSON row with small app state: profile, onboarding flag, active program, active workout, progress, goals, schedule, cycle, recovery block, per-exercise increment overrides, and seen badges. Encoded by `AppDataCodec`. |
+| `sessions` | One row per finished workout: id, day index, day title, start and finish time, and a recovery-week flag (`recovery_week`, added in database version 2). |
 | `session_entries` | One row per exercise in a session: exercise id, name, type, weight, sets, reps, failure and deload flags, next weight and next target. Foreign key to `sessions` with `ON DELETE CASCADE`. |
 | `custom_programs` | User-made program templates by id. |
 
-Small settings stay in `SharedPreferences`: `settings_prefs` (unit, rest time, warm-up, reminder, rest timer) and `language_prefs` (selected locale).
+Small settings stay in `SharedPreferences`: `settings_prefs` (unit, rest time, warm-up, workout feedback switches, reminder, rest timer state, periodic recovery weeks, failure rule, per-workout increase, cycle start weight mode, next-cycle increase) and `language_prefs` (selected locale).
 
 ### Language pack cache
 
@@ -47,7 +47,7 @@ Older versions stored all workout data as one JSON string in the `workout_data` 
 
 Backup export writes a JSON file to a location chosen with Android's document picker. Import reads only the file chosen by the user. Backup files are plain JSON and are not encrypted by FreeLift; keep them in a safe place.
 
-A FreeLift JSON backup contains workout data (history, progress, active workout, profile, schedule, goals, custom programs) plus user settings: selected language or **Follow system language**, weight unit, default rest time, warm-up display, and workout reminder enabled and time. Downloaded language packs and templates remain cache and are not included. On import, a saved explicit language is restored only when that pack is installed on the device; otherwise the app follows the system language. Importing an older backup without settings or language fields restores its workout data and keeps the current settings and language. Importing a FreeLift backup replaces the current saved data and settings; importing history from another app merges sessions by id.
+A FreeLift JSON backup contains workout data (history, progress, active workout, profile, schedule, goals, custom programs, per-exercise increment overrides, and recovery block) plus user settings: selected language or **Follow system language**, weight unit, default rest time, warm-up display, workout reminder enabled and time, rest timer sound, celebration animation, planned recovery weeks, failure rule, per-workout increase, cycle start weight mode, next-cycle increase, and cycle increase amount. Downloaded language packs and templates remain cache and are not included. On import, a saved explicit language is restored only when that pack is installed on the device; otherwise the app follows the system language. Importing an older backup without settings or language fields restores its workout data and keeps the current settings and language. Importing a FreeLift backup replaces the current saved data and settings; importing history from another app merges sessions by id.
 
 ## Modern Android storage options reviewed
 

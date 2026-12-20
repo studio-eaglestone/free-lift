@@ -1,5 +1,7 @@
 package com.studioeaglestone.freelift.data
 
+import com.studioeaglestone.freelift.core.CycleWeightMode
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.WeightUnit
 import org.json.JSONObject
 
@@ -31,6 +33,23 @@ object BackupSettingsCodec {
                 put("reminderEnabled", settings.reminderEnabled)
                 put("reminderMinuteOfDay", settings.reminderMinuteOfDay)
                 put("warmupEnabled", settings.warmupEnabled)
+                put("periodicDeloadEnabled", settings.periodicDeloadEnabled)
+                put("trainingWeeks", PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks))
+                put("deloadWeeks", PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
+                put("restTimerSoundEnabled", settings.restTimerSoundEnabled)
+                put("celebrationAnimationEnabled", settings.celebrationAnimationEnabled)
+                put("failureIncreaseEnabled", settings.failureIncreaseEnabled)
+                put("failureDeloadEnabled", settings.failureDeloadEnabled)
+                put(
+                    "progressionSteps",
+                    settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
+                )
+                put("nextCycleIncreaseEnabled", settings.nextCycleIncreaseEnabled)
+                put(
+                    "cycleIncreaseSteps",
+                    settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
+                )
+                put("cycleWeightMode", settings.cycleWeightMode.code)
             },
         )
         root.put(
@@ -62,6 +81,25 @@ object BackupSettingsCodec {
         reminderMinuteOfDay = obj.optInt("reminderMinuteOfDay", UserSettings.DEFAULT_REMINDER_MINUTE)
             .coerceIn(0, 23 * 60 + 59),
         warmupEnabled = obj.optBoolean("warmupEnabled", true),
+        periodicDeloadEnabled = obj.optBoolean("periodicDeloadEnabled", false),
+        trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(
+            obj.optInt("trainingWeeks", PeriodizationCalculator.DEFAULT_TRAINING_WEEKS),
+        ),
+        deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(
+            obj.optInt("deloadWeeks", PeriodizationCalculator.DEFAULT_DELOAD_WEEKS),
+        ),
+        restTimerSoundEnabled = obj.optBoolean("restTimerSoundEnabled", true),
+        celebrationAnimationEnabled = obj.optBoolean("celebrationAnimationEnabled", true),
+        failureIncreaseEnabled = obj.optBoolean("failureIncreaseEnabled", false),
+        failureDeloadEnabled = obj.optBoolean("failureDeloadEnabled", true),
+        progressionSteps = obj.optInt(
+            "progressionSteps",
+            obj.optInt("failureIncreaseSteps", 1),
+        ).coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
+        nextCycleIncreaseEnabled = obj.optBoolean("nextCycleIncreaseEnabled", false),
+        cycleIncreaseSteps = obj.optInt("cycleIncreaseSteps", 1)
+            .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
+        cycleWeightMode = CycleWeightMode.fromCode(obj.optString("cycleWeightMode")),
     )
 
     private fun decodeLanguage(obj: JSONObject): BackupLanguage {

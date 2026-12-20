@@ -77,6 +77,8 @@ Done:
 - Added `.change-log/CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `.change-log/CHANGELOG-<version>.md` or `.change-log/CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
 - Added third-party license notices for the included AndroidX and Kotlin libraries in `THIRD_PARTY_NOTICES.md`.
 - Prepared the v0.2.0 pre-release: bumped `versionName` to `0.2.0` and `versionCode` to 2, added `.change-log/CHANGELOG-0.2.md`, and included downloadable language packs with localized built-in program templates.
+- Prepared the v0.3.0 pre-release: bumped `versionName` to `0.3.0` and `versionCode` to 3, added `.change-log/CHANGELOG-0.3.md`, and included training style presets, recovery cycles, workout feedback, history editing, and best Big 3 record.
+- Updated the repository and Wiki documents and refreshed all app screenshots for v0.3.0, including the Workout tab, History tab with best Big 3, Programs tab with the Training style card, Workout complete summary with confetti, Settings with Workout feedback, and the English, Korean, and Vietnamese language pickers.
 
 Remaining:
 
