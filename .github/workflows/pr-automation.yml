@@ -1,0 +1,134 @@
+name: Pull request automation
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - edited
+      - synchronize
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-automation-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  add-reviewer:
+    name: Request owner review
+    if: >-
+      github.event.action == 'opened' ||
+      github.event.action == 'reopened' ||
+      github.event.action == 'ready_for_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request review from repository owner
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          OWNER="studio-eaglestone"
+          if [ "$PR_AUTHOR" = "$OWNER" ]; then
+            echo "PR author is $OWNER. GitHub cannot request a review from the author; skipping."
+            exit 0
+          fi
+          REQUESTED="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.requested_reviewers[].login' 2>/dev/null || true)"
+          if printf '%s\n' "$REQUESTED" | grep -Fxq "$OWNER"; then
+            echo "Review already requested from $OWNER."
+            exit 0
+          fi
+          REVIEWED="$(gh api "repos/$REPO/pulls/$PR_NUMBER/reviews" --jq '.[].user.login' 2>/dev/null || true)"
+          if printf '%s\n' "$REVIEWED" | grep -Fxq "$OWNER"; then
+            echo "$OWNER already reviewed this pull request."
+            exit 0
+          fi
+          gh api --method POST "repos/$REPO/pulls/$PR_NUMBER/requested_reviewers" \
+            -f "reviewers[]=$OWNER" >/dev/null
+          echo "Requested review from $OWNER."
+
+  label:
+    name: Add type labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Label pull request by title, branch, and changed files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          TITLE_AND_REF="$(printf '%s\n%s' "$PR_TITLE" "$HEAD_REF" | tr '[:upper:]' '[:lower:]')"
+          ALL_TEXT="$(printf '%s\n%s\n%s' "$PR_TITLE" "$PR_BODY" "$HEAD_REF" | tr '[:upper:]' '[:lower:]')"
+          FILES="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')"
+
+          labels=()
+          has_label() {
+            local wanted="$1" label
+            for label in "${labels[@]:-}"; do
+              if [ "$label" = "$wanted" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+          add_label() {
+            if ! has_label "$1"; then
+              labels+=("$1")
+            fi
+          }
+
+          if printf '%s\n' "$ALL_TEXT" | grep -Eq '(^|[^a-z])(fix|fixes|fixed|bug|bugs|hotfix|crash|crashes|error|errors|conflict|conflicts|regression|issue|issues|broken|wrong)([^a-z]|$)'; then
+            add_label bug
+          fi
+          if printf '%s\n' "$ALL_TEXT" | grep -Eq '(^|[^a-z])(feat|feature|features|add|adds|added|implement|implements|support|supports|new|enable|allow|restore|restores|reset|resets|improve|improves|enhancement)([^a-z]|$)'; then
+            add_label feature
+          fi
+          if printf '%s\n' "$TITLE_AND_REF" | grep -Eq '(^|[^a-z])(docs|doc|document|documents|documented|documentation|readme|wiki|manual)([^a-z]|$)'; then
+            add_label documentation
+          fi
+          if printf '%s\n' "$TITLE_AND_REF" | grep -Eq '(^|[^a-z])(test|tests|testing|spec|specs)([^a-z]|$)'; then
+            add_label tests
+          fi
+          if printf '%s\n' "$TITLE_AND_REF" | grep -Eq '(^|[^a-z])(chore|ci|build|refactor|release|deps|dependencies|dependency|workflow|workflows)([^a-z]|$)'; then
+            add_label chore
+          fi
+
+          if [ "${#labels[@]}" -eq 0 ] && [ -n "$FILES" ]; then
+            if ! printf '%s\n' "$FILES" | grep -Eqv '^(docs/|README[^/]*$|\.change-log/|.*\.md$)'; then
+              add_label documentation
+            elif ! printf '%s\n' "$FILES" | grep -Eqv '^app/src/(test|androidTest)/'; then
+              add_label tests
+            elif ! printf '%s\n' "$FILES" | grep -Eqv '^\.github/'; then
+              add_label chore
+            fi
+          fi
+          if [ "${#labels[@]}" -eq 0 ]; then
+            add_label chore
+          fi
+
+          CURRENT="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.labels[].name' 2>/dev/null || true)"
+          EDIT_ARGS=()
+          for label in "${labels[@]}"; do
+            if ! printf '%s\n' "$CURRENT" | grep -Fxq "$label"; then
+              EDIT_ARGS+=(--add-label "$label")
+            fi
+          done
+          if [ "${#EDIT_ARGS[@]}" -gt 0 ]; then
+            gh pr edit "$PR_NUMBER" --repo "$REPO" "${EDIT_ARGS[@]}"
+            echo "Added labels: ${labels[*]}"
+          else
+            echo "Labels already present: ${labels[*]}"
+          fi
