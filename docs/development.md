@@ -39,7 +39,7 @@ Bump `appVersionName` and `appVersionCode` in `app/build.gradle.kts` before you 
 
 Add or update `.change-log/CHANGELOG-<version>.md` before you publish. For a `x.y.0` version, `.change-log/CHANGELOG-<major>.<minor>.md` is also accepted; for example, `v0.3.0` uses `.change-log/CHANGELOG-0.3.md`. Patch versions such as `v0.3.1` require an exact `.change-log/CHANGELOG-0.3.1.md` file. Keep links in that file as full URLs so they also work in the GitHub Release body. Describe only the changes in that version; do not add later features to an older file.
 
-Use the same release-note layout for every version. Copy [`.change-log/TEMPLATE.md`](../.change-log/TEMPLATE.md) to `.change-log/CHANGELOG-<version>.md` and fill it in:
+**Never write release notes in a new or free-form format.** Use the same release-note layout for every version. Start by copying [`.change-log/TEMPLATE.md`](../.change-log/TEMPLATE.md) to `.change-log/CHANGELOG-<version>.md`, then fill it in. AI agents must follow [`.agents/skills/feelift-release-notes/SKILL.md`](../.agents/skills/feelift-release-notes/SKILL.md) before editing any release note.
 
 - Start with a centered header: version title, status line, a download button that links to the tag's APK, links to the APK, SHA-256 checksum, install guide, and user manual, and a **Versions** line that links to the other releases and the all-releases page.
 - Keep a short summary and the install note visible below the header.
