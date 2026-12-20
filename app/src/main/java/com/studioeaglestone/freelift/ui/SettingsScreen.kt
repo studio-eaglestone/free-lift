@@ -7,9 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,6 +71,7 @@ import com.studioeaglestone.freelift.i18n.buildLanguageOptions
 import java.util.Locale
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     languageRepository: LanguageRepository,
@@ -180,7 +182,11 @@ fun SettingsScreen(
         HorizontalDivider()
 
         SectionHeader(title = strings["settings.rest"], description = strings["settings.rest_description"])
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             UserSettings.REST_OPTIONS.forEach { seconds ->
                 FilterChip(
                     selected = viewModel.settings.restSeconds == seconds,
@@ -288,7 +294,11 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             FilterChip(
                 selected = schedule.mode == ScheduleMode.WEEKDAYS,
                 onClick = { viewModel.setScheduleMode(ScheduleMode.WEEKDAYS) },
@@ -306,9 +316,10 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 (1..7).forEach { day ->
                     FilterChip(
@@ -324,9 +335,10 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 (1..7).forEach { days ->
                     FilterChip(
@@ -378,9 +390,10 @@ fun SettingsScreen(
             )
             val trainingWeeks = viewModel.settings.trainingWeeks
             val customTraining = trainingWeeks !in PeriodizationCalculator.PRESET_TRAINING_WEEKS
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 PeriodizationCalculator.PRESET_TRAINING_WEEKS.forEach { weeks ->
                     FilterChip(
@@ -410,9 +423,10 @@ fun SettingsScreen(
             )
             val deloadWeeks = viewModel.settings.deloadWeeks
             val customDeload = deloadWeeks !in PeriodizationCalculator.PRESET_DELOAD_WEEKS
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 PeriodizationCalculator.PRESET_DELOAD_WEEKS.forEach { weeks ->
                     FilterChip(
@@ -569,7 +583,11 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 UserSettings.REMINDER_TIME_OPTIONS.forEach { minute ->
                     FilterChip(
                         selected = viewModel.settings.reminderMinuteOfDay == minute,
@@ -816,7 +834,11 @@ fun SettingsScreen(
 }
 
 private fun weeksCountLabel(weeks: Int, strings: AppStrings): String =
-    strings.format("settings.periodization_weeks_count", "weeks" to weeks.toString())
+    if (weeks == 1) {
+        strings["settings.periodization_weeks_count_one"]
+    } else {
+        strings.format("settings.periodization_weeks_count", "weeks" to weeks.toString())
+    }
 
 @Composable
 private fun WeeksInputDialog(

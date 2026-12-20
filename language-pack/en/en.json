@@ -151,6 +151,7 @@
       "periodization_enabled": "Periodic recovery weeks",
       "periodization_training_weeks": "Training period",
       "periodization_weeks_count": "{weeks} weeks",
+      "periodization_weeks_count_one": "1 week",
       "periodization_deload_weeks": "Recovery period",
       "periodization_plan": "{training} training workouts, then {deload} recovery workouts at {load}% weight and fewer sets.",
       "periodization_change_hint": "Changes apply to the current block.",

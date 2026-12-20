@@ -150,6 +150,7 @@
       "periodization_enabled": "Bật tuần hồi phục định kỳ",
       "periodization_training_weeks": "Giai đoạn luyện tập",
       "periodization_weeks_count": "{weeks} tuần",
+      "periodization_weeks_count_one": "1 tuần",
       "periodization_deload_weeks": "Giai đoạn hồi phục",
       "periodization_plan": "{training} buổi luyện tập, sau đó {deload} buổi hồi phục với {load}% tạ và ít hiệp hơn.",
       "periodization_change_hint": "Thay đổi áp dụng cho khối hiện tại.",

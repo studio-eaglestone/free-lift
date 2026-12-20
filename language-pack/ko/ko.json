@@ -150,6 +150,7 @@
       "periodization_enabled": "주기적 회복 주 사용",
       "periodization_training_weeks": "훈련 기간",
       "periodization_weeks_count": "{weeks}주",
+      "periodization_weeks_count_one": "1주",
       "periodization_deload_weeks": "회복 기간",
       "periodization_plan": "훈련 {training}회 후 회복 {deload}회 · 평소 무게의 {load}%, 세트 수 줄임.",
       "periodization_change_hint": "변경한 기간은 현재 블록부터 적용됩니다.",
