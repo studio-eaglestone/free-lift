@@ -7,7 +7,7 @@ Status date: 2026-12-20
 This note designs three related changes to the Workout tab:
 
 1. Clearer wording and information for the planned lighter week now called
-   "Periodic recovery week" / "주기적 회복 주".
+   "Periodic recovery week".
 2. A first screen where **Start workout** does not require scrolling.
 3. A plate calculator that uses the user's own bar and plate inventory, with a clear
    equipment setup flow.
@@ -20,9 +20,9 @@ for a later implementation. No app code changes are made by this document.
 | Area | Recommendation |
 | --- | --- |
 | Lighter week name (EN) | **Deload week** / **Planned deload**. Not "recovery week" as the main label. |
-| Lighter week name (KO) | **디로드 주** / **계획된 디로드**. Add the plain explanation "가볍게 회복하는 주". Avoid "회복 주" as the main label. |
+| Lighter week name (other languages) | Use the local lifting-community term for "deload" (see the research below). Add a plain-language descriptor such as "a lighter recovery week". Do not use the literal word for "recovery week" as the main label. |
 | Training-card headline | State the next milestone, not the mode: **Deload in 15 workouts · ~4 weeks**. |
-| Early-start action | Move off the main card into **Details**. Rename to **End cycle early and start deload** / **사이클 일찍 끝내고 디로드 시작**, with a confirmation that states what is skipped. |
+| Early-start action | Move off the main card into **Details**. Rename to **End cycle early and start deload**, with a confirmation that states what is skipped. |
 | Weekly goal | Move to the Week strip header: **This week 0/4 · 6 days left**. Do not repeat it in the cycle card. |
 | Rules summary | Remove the compact rule line from the Workout tab. Keep the plain-language rules in Programs and the expanded cycle details. |
 | Start button | Dock **Start workout** in a bottom action bar above the app navigation bar while no workout is active. Remove the in-list Start button. |
@@ -44,14 +44,14 @@ for a later implementation. No app code changes are made by this document.
 
 With planned deload on, `PeriodizationCard` shows a large card before **Next workout**:
 
-| Line (current EN / KO) | Problem |
+| Line (current UI in English) | Problem |
 | --- | --- |
-| `Periodic recovery week` / `주기적 회복 주` | Names a mode, not the current phase or next event. During a normal training week it reads as if this week is a recovery week. "Periodic" is not how lifters say it. |
-| `Block 1` / `1번째 블록` | "Block" competes with "cycle" / "주기" used in the completion message and rules. |
-| `This week's goal` with `Training 0/4 · 6 days left` / `이번 주 목표` with `훈련 0/4회 · 6일 남음` | Repeats the week count already in the Week strip header. |
-| `0/32 training workouts · recovery in 32 (about 8 weeks left)` / `훈련 0/32회 · 회복 주까지 32회 (약 8주 남음)` | Says the same wait three ways (`0/32`, `32`, `8 weeks`). "Recovery in 32" has no unit after the number. |
+| `Periodic recovery week` | Names a mode, not the current phase or next event. During a normal training week it reads as if this week is a recovery week. "Periodic" is not how lifters say it. The Korean label repeats the same problem with a literal translation of "periodic recovery week". |
+| `Block 1` | "Block" competes with "cycle" used in the completion message and rules. The Korean label says "1st block", so the same screen mixes "block" and "cycle". |
+| `This week's goal` with `Training 0/4 · 6 days left` | Repeats the week count already in the Week strip header. |
+| `0/32 training workouts · recovery in 32 (about 8 weeks left)` | Says the same wait three ways (`0/32`, `32`, `8 weeks`). "Recovery in 32" has no unit after the number. |
 | `Success +2.5 kg · 3 fails → −10% · 8+1 wk recovery (90%, 3 sets) · New cycle: pre-recovery weight` | Four unrelated rules compressed into one dense line of abbreviations. It belongs in Programs, not on today's workout screen. |
-| `Start recovery week early` / `회복 주 일찍 시작` | Highest-contrast action on the card. "일찍 시작" sounds odd and does not say that the rest of the cycle is skipped. |
+| `Start recovery week early` | Highest-contrast action on the card. The wording "start early" sounds odd and does not say that the rest of the cycle is skipped. |
 | `Start workout` at the bottom | On the provided phone screenshot, the first screen ends inside the third exercise card. The primary action is below the fold and needs a scroll. |
 
 To make room, the card currently ends with a text button, then **Next workout**, three
@@ -80,8 +80,8 @@ Current limits:
 - Output is text only: bar weight, plates per side, and a leftover error. There is no
   visual bar, no loading order, and no "closest weight" suggestion.
 - When the target is below the bar, `PlateCalculator` returns `totalWeightKg` as
-  `leftoverKg`. The label `Cannot load: {weight}` / `남는 무게: {weight}` then shows
-  the target weight, not an amount left over.
+  `leftoverKg`. The label `Cannot load: {weight}` then shows the target weight, not an
+  amount left over.
 - Result formatting uses `WeightMath.format`, which rounds display weights to the
   2.5 kg / 5 lb step. For example, 47.5 kg with a 20 kg bar uses 10 + 2.5 + 1.25 kg per
   side, but `formatValue(1.25 kg, KG)` rounds to the 2.5 kg step and displays the plate
@@ -98,8 +98,8 @@ Current limits:
 | Language | Common term | Findings |
 | --- | --- | --- |
 | English | **deload**, **deload week**, **planned deload** | The standard shorthand in lifting communities. Reddit r/Fitness, r/Stronglifts5x5, Starting Strength forums, StrongLifts, and 5/3/1 discussions say "deload" / "deload week". "Recovery week" is understood, but it overlaps with a full rest week or active recovery. |
-| Korean | **디로드**, **디로딩**, **디로드 주간** | Korean lifting guides and communities use 디로드/디로딩 as the main term for a planned lighter week. "감량 주" is understandable but can mean a diet/cutting week. "회복 주" is vague and reads like a rest or recovery week. |
-| Vietnamese | **deload**, **tuần giảm tải** | Vietnamese fitness articles commonly keep "deload" and explain it as "tuần giảm tải". The current pack uses "tuần hồi phục", which leans toward recovery/rest. A native review is recommended. |
+| Korean | **deload** (transliterated as "dirodeu"), **diroding**, **dirodeu week** | Korean lifting guides and communities use the transliterated form of "deload" as the main term for a planned lighter week. The literal word for "weight-reduction week" is understandable but can mean a diet or cutting week. The literal phrase for "recovery week" is vague and reads like a rest or recovery week. |
+| Vietnamese | **deload**, local term for a "reduced-load week" | Vietnamese fitness articles commonly keep "deload" and explain it with the local phrase for a reduced-load week. The current pack uses the literal phrase for a recovery week, which leans toward recovery and rest. A native review is recommended. |
 
 Evidence from research and sports-science sources:
 
@@ -114,47 +114,52 @@ Evidence from research and sports-science sources:
 - StrongLifts uses "deload" for two different things: the reactive 10% drop after three
   failed sessions, and a planned lighter period. FreeLift has the same split (failure
   rule vs planned deload), so the UI must keep the two labels distinct.
-- Korean guides describe 디로드 as "전략적 회복 주간" but consistently use the word
-  디로드/디로딩 for it, and stress that it is not a complete rest. "회복 주" alone is
-  the explanation, not the name people search for.
+- Korean guides describe the deload week as a "strategic recovery week" but
+  consistently use the transliterated word "deload" (and its variants) for it, and
+  stress that it is not a complete rest. The literal "recovery week" phrase is the
+  explanation, not the name people search for.
 
-Conclusion: use **deload** as the name in English, **디로드** in Korean, and
-**giảm tải** in Vietnamese, with a short plain-language descriptor nearby. This keeps
-the app aligned with community vocabulary while staying clear to a first-time user.
+Conclusion: use **deload** as the name in English, the local transliteration or term for
+"deload" in Korean, and the local reduced-load term in Vietnamese, with a short
+plain-language descriptor nearby. This keeps the app aligned with community vocabulary
+while staying clear to a first-time user. Localized copy belongs in the language packs,
+not in this English design document.
 
 ### Recommended vocabulary and copy
 
 User-facing strings only. Internal identifiers (`periodicDeloadEnabled`,
 `recoveryWeek`, `DeloadPhase`, backup keys) stay unchanged so saved data and backups do
-not need a migration.
+not need a migration. The table gives English source copy only. Korean and Vietnamese
+packs keep the same keys and use the community terminology described above, with a
+short plain-language descriptor where needed.
 
-| Where | Current (EN / KO) | Proposed EN | Proposed KO |
-| --- | --- | --- | --- |
-| Workout strip, training phase | `Periodic recovery week` / `주기적 회복 주` | `Deload in {remaining} workouts` + subline `{time} · Cycle {cycle}` | `디로드까지 {remaining}회` + 보조 `{time} · 사이클 {cycle}` |
-| Workout strip, deload phase | `Periodic recovery week` / `주기적 회복 주` | `Deload week` + `{done} of {total} done · {load}% weight · {sets} sets` | `디로드 주` + `{total}회 중 {done}회 완료 · 무게 {load}% · {sets}세트` |
-| Workout strip, complete | `Recovery week complete...` / `회복 주 완료...` | `Deload complete` + `Next workout starts Cycle {next}` | `디로드 완료` + `다음 운동부터 사이클 {next} 시작` |
-| Card/status secondary line | `Block 1` / `1번째 블록` | `Cycle {cycle} · {done}/{total} training workouts done` | `사이클 {cycle} · 훈련 {done}/{total} 완료` |
-| Weekly goal | `This week's goal` / `이번 주 목표` | Week strip header: `This week` / `{done}/{target} · {remaining}` | `이번 주` / `{done}/{target} · {remaining}` |
-| Settings / Programs switch | `Planned recovery week` / `계획된 회복 주` | `Planned deload week` | `계획된 디로드 주` |
-| Programs preset | `5×5 + recovery week` / `5×5 + 회복 주` | `5×5 + deload week` | `5×5 + 디로드 주` |
-| Deload is not rest | `This is not a rest week...` / `쉬는 주가 아니라...` | `A lighter training week, not a rest week. Use {load}% weight and {sets} sets.` | `쉬는 주가 아니라 가볍게 훈련하는 주예요. 평소 무게의 {load}%, {sets}세트로 진행합니다.` |
-| Early-start action | `Start recovery week early` / `회복 주 일찍 시작` | `End cycle early and start deload` | `사이클 일찍 끝내고 디로드 시작` |
-| Early-start dialog title | `Start recovery week now?` / `지금 회복 주를 시작할까요?` | `Start deload now?` | `지금 디로드 주를 시작할까요?` |
-| Early-start dialog body | `...the current training block ends here...` | `You have completed {done} of {total} training workouts. The remaining {remaining} will be skipped, and your next {deloadTotal} workouts use {load}% weight and {sets} sets. Cycle {next} starts after that.` | `훈련 {total}회 중 {done}회를 마쳤어요. 남은 {remaining}회는 건너뛰고, 다음 {deloadTotal}회는 평소 무게의 {load}%, {sets}세트로 진행합니다. 그다음 사이클 {next}가 시작됩니다.` |
-| Dialog buttons | `Start recovery week` / `회복 주 시작`, `Cancel` / `취소` | `Start deload` / `Keep training` | `디로드 시작` / `계속 훈련` |
-| Settings description | `...Also called a deload. ... take a recovery week...` | `Train for several weeks, then do a deload week with lighter weights and fewer sets. A deload week is a training week, not a rest week. Turn off to use normal 5×5.` | `여러 주 훈련한 뒤 무게와 세트를 줄여 디로드 주를 진행합니다. 쉬는 주가 아니라 가볍게 훈련하는 주예요. 끄면 기존 5×5를 그대로 진행합니다.` |
-| Intro dialog title/body | `How recovery weeks work` / `회복 주 이용 방법` | `How deload weeks work`: `A deload week is a lighter training week, not a rest week. After {training} training weeks, you do {deload} deload week(s) at {load}% of your normal weight and fewer sets, for example {sets} sets instead of 5. Your normal weights return after the deload.` | `디로드 주 사용 방법`: `디로드 주는 쉬는 주가 아니라 무게와 세트를 줄여 훈련하는 주예요. 훈련 {training}주 후 {deload}주 동안 평소 무게의 {load}%, 세트는 5세트 대신 {sets}세트처럼 줄여서 합니다. 디로드 주가 끝나면 평소 무게로 이어집니다.` |
-| Programs rules | `Train {training} weeks, then {deload} recovery week(s)...` / `{training}주 훈련 후 {deload}주 회복...` | `Train {training} weeks, then a {deload}-week deload · {load}% weight · {sets} sets` | `{training}주 훈련 후 {deload}주 디로드 · 무게 {load}% · 세트 {sets}개` |
+| Where | Current UI | Proposed UI copy |
+| --- | --- | --- |
+| Workout strip, training phase | `Periodic recovery week` | `Deload in {remaining} workouts` + subline `{time} · Cycle {cycle}` |
+| Workout strip, deload phase | `Periodic recovery week` | `Deload week` + `{done} of {total} done · {load}% weight · {sets} sets` |
+| Workout strip, complete | `Recovery week complete...` | `Deload complete` + `Next workout starts Cycle {next}` |
+| Card/status secondary line | `Block 1` | `Cycle {cycle} · {done}/{total} training workouts done` |
+| Weekly goal | `This week's goal` | Week strip header: `This week` / `{done}/{target} · {remaining}` |
+| Settings / Programs switch | `Planned recovery week` | `Planned deload week` |
+| Programs preset | `5×5 + recovery week` | `5×5 + deload week` |
+| Deload is not rest | `This is not a rest week...` | `A lighter training week, not a rest week. Use {load}% weight and {sets} sets.` |
+| Early-start action | `Start recovery week early` | `End cycle early and start deload` |
+| Early-start dialog title | `Start recovery week now?` | `Start deload now?` |
+| Early-start dialog body | `...the current training block ends here...` | `You have completed {done} of {total} training workouts. The remaining {remaining} will be skipped, and your next {deloadTotal} workouts use {load}% weight and {sets} sets. Cycle {next} starts after that.` |
+| Dialog buttons | `Start recovery week` / `Cancel` | `Start deload` / `Keep training` |
+| Settings description | `...Also called a deload. ... take a recovery week...` | `Train for several weeks, then do a deload week with lighter weights and fewer sets. A deload week is a training week, not a rest week. Turn off to use normal 5×5.` |
+| Intro dialog title/body | `How recovery weeks work` | `How deload weeks work`: `A deload week is a lighter training week, not a rest week. After {training} training weeks, you do {deload} deload week(s) at {load}% of your normal weight and fewer sets, for example {sets} sets instead of 5. Your normal weights return after the deload.` |
+| Programs rules | `Train {training} weeks, then {deload} recovery week(s)...` | `Train {training} weeks, then a {deload}-week deload · {load}% weight · {sets} sets` |
 
 Additional copy rules:
 
 - **Always include the unit** in training-progress copy: "Deload in 32 workouts", not
   "recovery in 32".
 - **Never call both mechanisms "deload" on the same screen.** The failure rule is a
-  reactive weight reset: EN `−10% after 3 failed workouts`, KO `3회 연속 실패 시 10%
-  감량`. Reserve "deload week" / "디로드 주" for the planned lighter week.
-- Use **Cycle** / **사이클** everywhere in the UI. Do not mix "Block 1", "new cycle",
-  and "1번째 블록".
+  reactive weight reset: `−10% after 3 failed workouts`. Reserve "deload week" for the
+  planned lighter week.
+- Use **Cycle** everywhere in the UI. Do not mix "Block 1", "new cycle", and a literal
+  translation of "1st block".
 - The first time a user turns the feature on, explain "deload" in plain words in the
   intro dialog. After that, the daily strip can use the community term without
   repeating the definition.
@@ -188,16 +193,9 @@ Show one tappable surface (about two lines + progress bar), not a full card:
 └──────────────────────────────────────────────┘
 ```
 
-Korean:
-
-```
-디로드까지 15회 · 약 4주                    자세히
-사이클 1 · 훈련 17/32 완료
-```
-
 - Headline uses the remaining training sessions from `status.trainingRemaining` and the
-  existing estimated time label. The number is always followed by a noun in English
-  (`workouts`) and by a counter in Korean (`회`).
+  existing estimated time label. The number is always followed by a countable noun
+  (`workouts` in English); localized copy keeps the same structure.
 - The progress bar shows `trainingCompleted / trainingTarget`. The count line states
   what the bar means.
 - The whole strip opens the expanded details. Tap target is the full width of the
@@ -218,19 +216,6 @@ Rules are in Programs › Training style     [View rules]
 End cycle early and start deload                  ›
 ```
 
-Korean:
-
-```
-사이클 1 · 훈련 중
-훈련 32회 중 17회 완료 (주 4회 기준 약 4주)
-디로드: 1주 · 평소 무게의 90% · 3세트 · 횟수는 그대로
-디로드 후: 사이클 2는 디로드 전 무게(+2.5 kg)로 시작
-
-프로그램 탭 › 훈련 방식에서 규칙 보기     [규칙 보기]
-
-사이클 일찍 끝내고 디로드 시작                    ›
-```
-
 Lines about cycle weight and cycle increase must be generated from settings, as
 `trainingRuleLines` does today: omit the increase when it is off, and use the wave
 ("cycle start weight") wording when that mode is selected. Do not hardcode "pre-deload
@@ -247,9 +232,10 @@ Body:    You have completed 17 of 32 training workouts. The remaining 15 will be
 Buttons: [Keep training]  [Start deload]
 ```
 
-"일찍 시작" was odd because the user is not starting something early on a fixed
-calendar; they are ending the current cycle early and switching phase. The new action
-names both effects, and the dialog states the skipped workout count.
+The earlier "start early" wording was odd because the user is not starting something
+early on a fixed calendar; they are ending the current cycle early and switching
+phase. The new action names both effects, and the dialog states the skipped workout
+count.
 
 ### State 2: deload phase
 
@@ -264,16 +250,15 @@ accent color and content:
 └──────────────────────────────────────────────┘
 ```
 
-- Title: `Deload week` / `디로드 주`
-- Right label: `{done} of {total} done` / `{total}회 중 {done}회 완료`
-- Subline: `Not a rest week · {load}% weight · {sets} sets` / `쉬는 주가 아닙니다 · 무게 {load}% · {sets}세트`
+- Title: `Deload week`
+- Right label: `{done} of {total} done`
+- Subline: `Not a rest week · {load}% weight · {sets} sets`
 
 During an active deload workout, keep the existing short banner above the exercise
 cards, but use accurate progress wording:
 
-- Banner title: `Deload week` / `디로드 주`
-- Banner line: `{done} of {total} done · {load}% weight · {sets} sets only` /
-  `{total}회 중 {done}회 완료 · 평소 무게의 {load}%, {sets}세트만`
+- Banner title: `Deload week`
+- Banner line: `{done} of {total} done · {load}% weight · {sets} sets only`
 
 The current active banner computes `current = deloadCompleted + 1` and displays
 `Recovery week {current}/{total}`. That is ambiguous: before the first workout it says
@@ -285,8 +270,7 @@ session), not a bare fraction.
 
 One line, no action:
 
-- EN: `Deload complete · Your next workout starts Cycle 2.`
-- KO: `디로드 완료 · 다음 운동부터 사이클 2를 시작합니다.`
+- `Deload complete · Your next workout starts Cycle 2.`
 
 Keep it as a slim surface so Start workout remains the focus.
 
@@ -335,8 +319,7 @@ Rules:
   rest timer.
 - Accessibility: the docked bar is in the normal layout, so TalkBack and keyboard focus
   reach every preview card and the button without anything covering focused content.
-  The button keeps the visible text **Start workout** / **운동 시작** as its accessible
-  label.
+  The button keeps the visible text **Start workout** as its accessible label.
 
 Why not other placements:
 
@@ -417,8 +400,9 @@ every preview card above the docked bar.
   **Start workout** is visible without scrolling.
 - With 200% font size, **Start workout** stays visible; preview cards remain fully
   reachable by scrolling, and no focused item is hidden behind the bar.
-- No screen on the Workout tab contains "Periodic recovery week", "회복 주 일찍 시작",
-  a bare fraction like `회복 주 2/3`, or the phrase `Block 1` mixed with `Cycle`.
+- No screen on the Workout tab contains "Periodic recovery week", "Start recovery
+  week early", "Start recovery week now?", a bare fraction like `Recovery week 2/3`,
+  or the phrase `Block 1` mixed with `Cycle`.
 - The deload strip shows exactly one countdown (`remaining` workouts + time) in the
   training phase, and one completed count (`done` of `total`) in the deload phase.
 - The early-end action is reachable in two steps (Details → action) and its dialog
@@ -474,8 +458,7 @@ My equipment screen / full-height sheet
 - The exercise card keeps its **Plate calculator** button, so the in-workout path does
   not change. The button can stay where it is today.
 - Add a **Plate calculator** section in Settings, under the program section, showing a
-  summary such as `Olympic bar 20 kg · 7 plate sizes` / `올림픽 바 20 kg · 플레이트 7종` and
-  an **Edit equipment** / **장비 설정** button. This gives a second, more discoverable
+  summary such as `Olympic bar 20 kg · 7 plate sizes` and an **Edit equipment** button. This gives a second, more discoverable
   way in while the user is not training.
 - The calculator sheet is the quick view. The equipment editor is a separate screen so
   its list and steppers have room and do not nest scrolling inside a sheet.
@@ -541,10 +524,10 @@ selectable chips for below and above.
 
 Components:
 
-1. **Header**: drag handle, title `Plate calculator` / `플레이트 계산기`, exercise name.
+1. **Header**: drag handle, title `Plate calculator`, exercise name.
 2. **Result block** (top):
-   - Status label with icon + text: `Exact` / `정확히 맞음` (check icon) or `Closest you can
-     load` / `가장 가까운 무게` (warning icon). Icon and text, never color alone.
+   - Status label with icon + text: `Exact` (check icon) or `Closest you can
+     load` (warning icon). Icon and text, never color alone.
    - Large total weight.
    - Bar weight and per-side weight line.
    - Plate diagram for one side, heaviest plate nearest the bar/sleeve, smallest
@@ -552,8 +535,8 @@ Components:
      label row below. Plate height is proportional to size; color stays within the
      app's Material scheme so light/dark themes and contrast hold. Size and color are
      never the only cue.
-   - Always include the text line `Per side: 20 + 2.5 + 1.25 kg` /
-     `한쪽: 20 + 2.5 + 1.25 kg` for screen readers, large fonts, and quick checking.
+   - Always include the text line `Per side: 20 + 2.5 + 1.25 kg` for screen readers,
+     large fonts, and quick checking.
    - When multiple plates of the same size are used, either repeat the plate in the
      diagram or group the text as `20 × 2 + 10 + 2.5 kg`. The diagram repeats them so
      the user can count physical plates.
@@ -561,19 +544,18 @@ Components:
      load above (if one exists), each with the total and signed difference. Selecting a
      chip updates the diagram and total; the target stays as typed.
 3. **Target block**:
-   - `Target weight` / `목표 무게` numeric field with `−` and `+` buttons
+   - `Target weight` numeric field with `−` and `+` buttons
      (2.5 kg / 5 lb step, or the smallest owned plate step when smaller; typing allows
      any valid value).
-   - Helper: `Includes bar` / `바 무게 포함`.
-   - A reset link/chip `Working weight 67.5 kg · Reset` / `오늘 운동 무게 67.5 kg · 되돌리기`.
-   - Caption when the target differs or always: `Does not change your workout weight` /
-     `운동 무게는 바뀌지 않아요`. This is important because the calculator is opened from
-     a live workout and users might expect a weight change to apply.
+   - Helper: `Includes bar`.
+   - A reset link/chip `Working weight 67.5 kg · Reset`.
+   - Caption when the target differs or always: `Does not change your workout weight`.
+     This is important because the calculator is opened from a live workout and users
+     might expect a weight change to apply.
 4. **Equipment summary**:
-   - `Bar` row with the selected bar name and weight, and `Change` / `변경`.
-   - `Plates` row with count summary and `Edit` / `장비 설정`, plus source caption:
-     `Typical gym setup` / `일반 헬스장 기준` until the user edits, then `My equipment` /
-     `내 장비`.
+   - `Bar` row with the selected bar name and weight, and `Change`.
+   - `Plates` row with count summary and `Edit`, plus source caption:
+     `Typical gym setup` until the user edits, then `My equipment`.
    - Changing the bar here updates the default bar for the profile (state this
      implicitly by persisting it; reopening uses the same bar). The plate result
      recalculates immediately.
@@ -582,14 +564,14 @@ Components:
 
 Result states and copy:
 
-| State | Condition | Result block | Copy (EN / KO) |
+| State | Condition | Result block | Copy |
 | --- | --- | --- | --- |
-| Exact | Combination equals target | Primary result | `Exact` / `정확히 맞음` |
-| Closest | Exact impossible, at least one candidate exists | Warning result + lower/upper chips | `Closest you can load` / `가장 가까운 무게`; `{delta} below target` / `목표보다 {delta} 적음`; `{delta} above target` / `목표보다 {delta} 많음` |
-| Bar only | Target equals bar weight | Bar result, no plates | `Bar only — no plates needed` / `바만 사용 — 플레이트가 필요 없어요` |
-| Below bar | Target is less than bar weight | Error under the target field; bar weight still shown | `Target is lighter than the {bar} bar.` / `목표 무게가 바 무게({bar})보다 가벼워요.` |
-| No plates | All plate counts are 0 pairs | Empty inventory prompt | `No plates in My equipment. Add plates to calculate.` / `내 장비에 플레이트가 없어요. 플레이트를 추가해 주세요.` (button: `Edit equipment` / `장비 설정`) |
-| Above max | Target is heavier than bar + all owned plates | Closest lower candidate only | `With your plates, the most you can load is {max}.` / `가진 플레이트로는 최대 {max}까지 올릴 수 있어요.` |
+| Exact | Combination equals target | Primary result | `Exact` |
+| Closest | Exact impossible, at least one candidate exists | Warning result + lower/upper chips | `Closest you can load`; `{delta} below target`; `{delta} above target` |
+| Bar only | Target equals bar weight | Bar result, no plates | `Bar only — no plates needed` |
+| Below bar | Target is less than bar weight | Error under the target field; bar weight still shown | `Target is lighter than the {bar} bar.` |
+| No plates | All plate counts are 0 pairs | Empty inventory prompt | `No plates in My equipment. Add plates to calculate.` (button: `Edit equipment`) |
+| Above max | Target is heavier than bar + all owned plates | Closest lower candidate only | `With your plates, the most you can load is {max}.` |
 | Many plates | Several plates on one side | No extra state needed | Use the normal result; the plate diagram wraps or scrolls sideways with the per-side count text always shown. |
 
 ### My equipment editor
@@ -627,7 +609,7 @@ Result states and copy:
 Behavior:
 
 - **Unit:** the editor edits the profile for the app's current weight unit. Show
-  `Unit: kg · change in Settings` / `단위: kg · 설정에서 변경`. Do not convert a 20 kg bar
+  `Unit: kg · change in Settings`. Do not convert a 20 kg bar
   into 44.1 lb when the user switches units; keep a separate profile per unit (see
   Data rules).
 - **Bars:** a radio list to choose the default bar, with the weight on the right and
@@ -646,7 +628,7 @@ Behavior:
   duplicate of a standard size) with an inline message. Custom sizes can be removed
   with a delete icon; standard sizes are disabled by setting them to 0 pairs.
 - **Reset to typical gym** asks for confirmation (`Reset plates and bars to the typical
-  gym setup?` / `일반 헬스장 기본 장비로 되돌릴까요?`) and restores the default bar and
+  gym setup?`) and restores the default bar and
   plate counts for the current unit.
 - **Saving:** every change saves immediately, like other Settings controls. The top
   **Done** button closes the editor. No separate Save button means no lost edits when
@@ -754,7 +736,7 @@ Worked examples for tests:
   visible **Done** button and support Back, so dragging is never required to close.
 - **Touch targets:** every stepper, chip, radio row, and button is at least 48×48 dp.
   Label steppers with both the plate size and the action, for example
-  `Decrease 20 kg pairs` / `20 kg 플레이트 한 쪽 개수 줄이기`, and expose the current
+  `Decrease 20 kg pairs`, and expose the current
   value in the label or state description (`2 pairs`).
 - **One result announcement:** group the status, total, bar line, and per-side list into
   one semantics node so TalkBack reads it once ("Closest you can load. 60 kilograms,
@@ -786,49 +768,50 @@ Replace the current `plate_*` leftover string with the result-state strings belo
 Keep existing keys where the meaning is unchanged (`workout.plate_calculator`,
 `workout.plate_bar`, `workout.plate_per_side`). English and Korean are built in;
 Vietnamese ships as a downloadable pack, so all three JSON files need the same keys and
-the existing key-parity test must stay green. Vietnamese wording below is a starting
-point and needs a native check.
+the existing key-parity test must stay green. This document lists English source copy
+only. Put localized wording in each language pack and get a native review for new
+translations.
 
-| Key (suggested) | English | Korean | Vietnamese (draft) |
-| --- | --- | --- | --- |
-| `workout.plate_exact` | `Exact` | `정확히 맞음` | `Chính xác` |
-| `workout.plate_closest` | `Closest you can load` | `가장 가까운 무게` | `Mức gần nhất có thể lắp` |
-| `workout.plate_below_target` | `{delta} below target` | `목표보다 {delta} 적음` | `Thấp hơn mục tiêu {delta}` |
-| `workout.plate_above_target` | `{delta} above target` | `목표보다 {delta} 많음` | `Cao hơn mục tiêu {delta}` |
-| `workout.plate_bar_only` | `Bar only — no plates needed` | `바만 사용 — 플레이트가 필요 없어요` | `Chỉ dùng đòn — không cần đĩa` |
-| `workout.plate_below_bar` | `Target is lighter than the {bar} bar.` | `목표 무게가 바 무게({bar})보다 가벼워요.` | `Mục tiêu nhẹ hơn đòn {bar}.` |
-| `workout.plate_no_plates` | `No plates in My equipment. Add plates to calculate.` | `내 장비에 플레이트가 없어요. 플레이트를 추가해 주세요.` | `Chưa có đĩa trong thiết bị của tôi. Hãy thêm đĩa để tính.` |
-| `workout.plate_above_max` | `With your plates, the most you can load is {max}.` | `가진 플레이트로는 최대 {max}까지 올릴 수 있어요.` | `Với số đĩa hiện có, mức tối đa là {max}.` |
-| `workout.plate_target_label` | `Target weight` | `목표 무게` | `Mức tạ mục tiêu` |
-| `workout.plate_includes_bar` | `Includes bar` | `바 무게 포함` | `Đã tính đòn` |
-| `workout.plate_working_weight` | `Working weight {weight}` | `오늘 운동 무게 {weight}` | `Mức tạ hôm nay {weight}` |
-| `workout.plate_reset_target` | `Reset` | `되돌리기` | `Đặt lại` |
-| `workout.plate_no_weight_change` | `Does not change your workout weight` | `운동 무게는 바뀌지 않아요` | `Không thay đổi mức tạ của buổi tập` |
-| `workout.plate_total` | `Total {weight}` | `총 {weight}` | `Tổng {weight}` |
-| `workout.plate_bar_row` | `Bar` | `바` | `Đòn` |
-| `workout.plate_equipment_typical` | `Typical gym setup` | `일반 헬스장 기준` | `Thiết bị phòng gym tiêu chuẩn` |
-| `workout.plate_equipment_mine` | `My equipment` | `내 장비` | `Thiết bị của tôi` |
-| `workout.plate_edit_equipment` | `Edit equipment` | `장비 설정` | `Cài thiết bị` |
-| `equipment.title` | `My equipment` | `내 장비` | `Thiết bị của tôi` |
-| `equipment.unit_note` | `Unit: {unit} · change in Settings` | `단위: {unit} · 설정에서 변경` | `Đơn vị: {unit} · đổi trong Cài đặt` |
-| `equipment.bars` | `Bar` | `바` | `Đòn` |
-| `equipment.add_bar` | `Add bar` | `바 추가` | `Thêm đòn` |
-| `equipment.bar_name` | `Name (optional)` | `이름 (선택)` | `Tên (không bắt buộc)` |
-| `equipment.weight` | `Weight` | `무게` | `Trọng lượng` |
-| `equipment.plates` | `Plates` | `플레이트` | `Đĩa tạ` |
-| `equipment.pairs_help` | `Pairs you can put on one side. 1 pair = 2 plates. The calculator never uses more.` | `한쪽에 끼울 수 있는 쌍을 입력하세요. 1쌍 = 플레이트 2장이며, 계산기는 그 이상 사용하지 않아요.` | `Nhập số cặp có thể lắp mỗi bên. 1 cặp = 2 đĩa. Máy tính không dùng quá số này.` |
-| `equipment.pairs_summary` | `{pairs} pairs · {plates} plates` | `{pairs}쌍 · {plates}장` | `{pairs} cặp · {plates} đĩa` |
-| `equipment.pair_summary_one` | `1 pair · 2 plates` | `1쌍 · 2장` | `1 cặp · 2 đĩa` |
-| `equipment.add_plate` | `Add plate size` | `플레이트 추가` | `Thêm cỡ đĩa` |
-| `equipment.pairs_per_side` | `Pairs per side` | `한쪽 쌍 수` | `Số cặp mỗi bên` |
-| `equipment.remove` | `Remove {weight}` | `{weight} 삭제` | `Xóa {weight}` |
-| `equipment.reset` | `Reset to typical gym` | `일반 헬스장 기본 장비로 되돌리기` | `Đặt lại thiết bị phòng gym tiêu chuẩn` |
-| `equipment.reset_confirm` | `Reset plates and bars to the typical gym setup?` | `일반 헬스장 기본 장비로 되돌릴까요?` | `Đặt lại đĩa và đòn về thiết bị phòng gym tiêu chuẩn?` |
-| `equipment.duplicate_plate` | `This plate size already exists.` | `이미 있는 플레이트 무게예요.` | `Cỡ đĩa này đã có.` |
-| `equipment.invalid_value` | `Enter a weight above 0 and up to 2 decimals.` | `0보다 큰 무게를 소수 둘째 자리까지 입력하세요.` | `Nhập trọng lượng lớn hơn 0, tối đa 2 chữ số thập phân.` |
-| `equipment.saved_note` | `Saved on this device. Included in backups.` | `기기에 저장되며 백업에 포함됩니다.` | `Lưu trên thiết bị. Có trong bản sao lưu.` |
-| `settings.plate_calculator` | `Plate calculator` | `플레이트 계산기` | `Máy tính đĩa tạ` |
-| `settings.plate_calculator_summary` | `{bar} · {sizes} plate sizes` | `{bar} · 플레이트 {sizes}종` | `{bar} · {sizes} cỡ đĩa` |
+| Key (suggested) | English |
+| --- | --- |
+| `workout.plate_exact` | `Exact` |
+| `workout.plate_closest` | `Closest you can load` |
+| `workout.plate_below_target` | `{delta} below target` |
+| `workout.plate_above_target` | `{delta} above target` |
+| `workout.plate_bar_only` | `Bar only — no plates needed` |
+| `workout.plate_below_bar` | `Target is lighter than the {bar} bar.` |
+| `workout.plate_no_plates` | `No plates in My equipment. Add plates to calculate.` |
+| `workout.plate_above_max` | `With your plates, the most you can load is {max}.` |
+| `workout.plate_target_label` | `Target weight` |
+| `workout.plate_includes_bar` | `Includes bar` |
+| `workout.plate_working_weight` | `Working weight {weight}` |
+| `workout.plate_reset_target` | `Reset` |
+| `workout.plate_no_weight_change` | `Does not change your workout weight` |
+| `workout.plate_total` | `Total {weight}` |
+| `workout.plate_bar_row` | `Bar` |
+| `workout.plate_equipment_typical` | `Typical gym setup` |
+| `workout.plate_equipment_mine` | `My equipment` |
+| `workout.plate_edit_equipment` | `Edit equipment` |
+| `equipment.title` | `My equipment` |
+| `equipment.unit_note` | `Unit: {unit} · change in Settings` |
+| `equipment.bars` | `Bar` |
+| `equipment.add_bar` | `Add bar` |
+| `equipment.bar_name` | `Name (optional)` |
+| `equipment.weight` | `Weight` |
+| `equipment.plates` | `Plates` |
+| `equipment.pairs_help` | `Pairs you can put on one side. 1 pair = 2 plates. The calculator never uses more.` |
+| `equipment.pairs_summary` | `{pairs} pairs · {plates} plates` |
+| `equipment.pair_summary_one` | `1 pair · 2 plates` |
+| `equipment.add_plate` | `Add plate size` |
+| `equipment.pairs_per_side` | `Pairs per side` |
+| `equipment.remove` | `Remove {weight}` |
+| `equipment.reset` | `Reset to typical gym` |
+| `equipment.reset_confirm` | `Reset plates and bars to the typical gym setup?` |
+| `equipment.duplicate_plate` | `This plate size already exists.` |
+| `equipment.invalid_value` | `Enter a weight above 0 and up to 2 decimals.` |
+| `equipment.saved_note` | `Saved on this device. Included in backups.` |
+| `settings.plate_calculator` | `Plate calculator` |
+| `settings.plate_calculator_summary` | `{bar} · {sizes} plate sizes` |
 
 Also update in the three packs: `periodization.*` strings listed in the vocabulary table,
 `settings.periodization*` strings, and `periodization.preset_deload`. Remove
@@ -931,14 +914,15 @@ Files: `ui/WorkoutScreen.kt` (replace the `AlertDialog` with the bottom sheet), 
 
 These are the recommended defaults. None blocks starting Phase 1 once accepted.
 
-1. **Terminology:** English `deload week` / `planned deload`; Korean `디로드 주` /
-   `계획된 디로드` with the plain descriptor `가볍게 회복하는 주`; Vietnamese
-   `tuần giảm tải` pending a native check. If Korean beginners remain a concern, keep
-   the descriptor visible on the Workout strip and in the intro dialog rather than
-   reverting the name to `회복 주`.
-2. **Cycle vs block:** use `Cycle` / `사이클` in all UI copy so `Block 1` and `새 주기`
-   do not collide. Internal code and `docs/periodization.md` can keep "block" as the
-   technical term.
+1. **Terminology:** English `deload week` / `planned deload`. The Korean pack should use
+   the local community term for "deload" (transliterated) with a plain descriptor such
+   as "a lighter recovery week"; the Vietnamese pack should use "deload" and the local
+   reduced-load term, pending a native check. If beginners remain a concern, keep the
+   descriptor visible on the Workout strip and in the intro dialog rather than
+   reverting to the literal "recovery week" label.
+2. **Cycle vs block:** use `Cycle` in all UI copy so `Block 1` and localized words for
+   "cycle" do not collide. Internal code and `docs/periodization.md` can keep "block"
+   as the technical term.
 3. **Start button scope:** only the pre-workout Start action is docked in Phase 2. The
    in-workout Finish button and rest timer stay as they are.
 4. **Calculator target write-back:** the target field is calculator-only in v1. If users
@@ -974,21 +958,25 @@ These are the recommended defaults. None blocks starting Phase 1 once accepted.
 - StrongFirst Forums, "Active Rest and Deload Weeks" —
   https://www.strongfirst.com/community/threads/active-rest-and-deload-weeks.20957
 
-### Korean and Vietnamese terms
+### Korean and Vietnamese sources
 
-- HAID Glossary, "디로드 주간" — https://haid.app/ko/glossary/deload
-- Fight Pain, 디로드 주간 근거 —
+- HAID Glossary, "Deload week" (Korean glossary) —
+  https://haid.app/ko/glossary/deload
+- Fight Pain, "Deload week evidence" (Korean) —
   https://fightpain.co.kr/strength/deload-week-evidence
-- Workout in Gym, "디로드 주간 vs 완전 휴식 주간" —
+- Workout in Gym, "Deload week vs complete rest week" (Korean) —
   https://workoutingym.com/ko/articles/deload-vs-rest-week-recovery-strategy
-- SteelFit, "디로드 주간: 일부러 쉬어가야 더 강해지는 이유" —
-  https://smthspecial.com/posts/deload-week-guide
-- GymiaFit, "디로드 주" — https://gymia.fit/ko/blog/deload-weeks-explained
-- Fit QPX, 디로드 시점과 방법 — https://fit.qpx.kr/knowledge/deload-when-and-how
-- Namu Wiki, "웨이트 트레이닝" (디로딩 usage) —
+- SteelFit, "Deload week: why deliberately taking it easier makes you stronger"
+  (Korean) — https://smthspecial.com/posts/deload-week-guide
+- GymiaFit, "Deload week" (Korean) —
+  https://gymia.fit/ko/blog/deload-weeks-explained
+- Fit QPX, "When and how to deload" (Korean) —
+  https://fit.qpx.kr/knowledge/deload-when-and-how
+- Namu Wiki, "Weight training" (deloading usage; Korean) —
   https://namu.wiki/w/%EC%9B%A8%EC%9D%B4%ED%8A%B8%20%ED%8A%B8%EB%A0%88%EC%9D%B4%EB%8B%9D
-- Kim Phu, "Deload là gì? Tuần giảm tải" — https://www.kimphu.com.vn/blogs/deload-la-gi
-- GymLab, "Deload là gì" — https://gymlab.vn/deload-la-gi
+- Kim Phu, "What is deload? The reduced-load week" (Vietnamese) —
+  https://www.kimphu.com.vn/blogs/deload-la-gi
+- GymLab, "What is deload" (Vietnamese) — https://gymlab.vn/deload-la-gi
 
 ### Plate calculator equipment patterns
 

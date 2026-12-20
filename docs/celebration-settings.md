@@ -15,24 +15,21 @@ proposal, technical options, and accessibility requirements.
 
 ## Settings category proposal
 
-Add a new section under Settings called **Workout feedback** (**운동 피드백**).
+Add a new section under Settings called **Workout feedback**.
 
-- Description: "Sounds and celebrations during and after a workout." /
-  "운동 중과 운동 후에 나는 소리와 효과를 정합니다."
+- Description: "Sounds and celebrations during and after a workout."
 - Keep the existing **Default rest time** controls where they are, or move them into this section
   if the layout stays short. Minimal change: keep "Default rest time" in place and add a **Workout
   feedback** panel containing the switches below.
 - Use two independent Material 3 switch rows. Toggling takes effect immediately; there is no Save
   button.
-  1. **Rest timer sound** / **휴식 종료 알림음**
-     - Description: "Play the boxing-bell sound when a rest period ends." /
-       "휴식이 끝나면 복싱벨 소리를 재생합니다."
+  1. **Rest timer sound**
+     - Description: "Play the boxing-bell sound when a rest period ends."
      - Default: on (matches current behavior after the bell sound was added).
-  2. **Workout celebration animation** / **운동 완료 축포 효과**
-     - Description: "Show a short paper-confetti burst when a workout finishes." /
-       "운동을 마치면 짧게 축포 효과를 보여 줍니다."
+  2. **Workout celebration animation**
+     - Description: "Show a short paper-confetti burst when a workout finishes."
      - Default: on, but always gated by the system animation setting.
-  3. Optional later: **Completion vibration** / **완료 진동** as its own switch. Do not silently
+  3. Optional later: **Completion vibration** as its own switch. Do not silently
      tie vibration to the sound switch. Default: on (matches current vibration).
 
 Each row should be one accessible toggle target with at least a 48×48 dp touch area. TalkBack should

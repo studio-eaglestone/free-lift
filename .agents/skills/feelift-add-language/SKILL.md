@@ -6,8 +6,9 @@ description: Add a complete downloadable language pack to FreeLift with five loc
 # FreeLift: add a language
 
 Use this skill when the user runs `/skill:feelift-add-language <language name or locale>`.
-The argument is the language to add. It can be a Korean name (`일본어`), an English name
-(`Japanese`), or a BCP 47 locale tag (`ja`, `pt-BR`, `zh-Hant`). If the argument is empty,
+The argument is the language to add. It can be the language's name in Korean (for
+example, the Korean word for Japanese), an English name (`Japanese`), or a BCP 47 locale
+tag (`ja`, `pt-BR`, `zh-Hant`). If the argument is empty,
 ambiguous between scripts/regions (for example Chinese without script, or Portuguese without
 region), or not a language, ask one short question before creating a branch.
 
@@ -41,8 +42,9 @@ APK, does not change Kotlin code, and does not change `en` or `ko`.
    titlecase, region uppercase (for example `ja`, `pt-BR`, `zh-Hant`).
    Use ISO 639-1 codes when available (`ko`, not `kr`; `ja`, not `jp`). Use the base code
    unless the user names a region or script.
-2. Determine the pack's native `name` and English `englishName` (for example `日本語` /
-   `Japanese`, `Português (Brasil)` / `Portuguese (Brazil)`).
+2. Determine the pack's native `name` and English `englishName` (the language's own
+   name for itself, and its English name; for example, a Brazilian Portuguese pack uses
+   `Portuguese (Brazil)` as `englishName`).
 3. Check the working tree is clean (`git status --porcelain`). If it is not clean, stop and
    tell the user which files are modified. Do not stash or discard their work.
 4. Prepare `main` and create the branch:
@@ -188,7 +190,7 @@ Update the wiki before opening the PR so the PR can link to the published manual
    - Add the new language to the `**Language:**` line at the top of every existing wiki page
      (`Home*.md`, `Install*.md`, `User-Guide*.md`, `FAQ*.md`) as a link to the matching new
      page, using the new language's native name. On the new pages include links for English,
-     한국어, Tiếng Việt, and the new language (current language as plain text, matching the
+     Korean, Vietnamese, and the new language (current language as plain text, matching the
      existing pages' style).
    - Add a new row for the language to the language table on every `Home*.md` page. Include
      the new language's native name and localized links to its Home, Install, User Guide, and

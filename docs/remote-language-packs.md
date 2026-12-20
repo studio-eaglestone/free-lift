@@ -126,9 +126,9 @@ Remote packs translate the UI, built-in exercise names and aliases, and date for
 ```json
 "templates": {
   "base-5x5": {
-    "name": "5×5 ベース",
+    "name": "<localized program name>",
     "description": "...",
-    "days": ["ワークアウト A", "ワークアウト B"]
+    "days": ["<localized day title A>", "<localized day title B>"]
   }
 }
 ```

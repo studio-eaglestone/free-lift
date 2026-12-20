@@ -54,7 +54,7 @@ FreeLift is a free, ad-free strength training log for Android. Version 0.3 adds 
 
 - Fixed the rest timer **+15s** and **−15s** buttons reverting to the old time within a moment.
 - Switching programs now keeps the next workout day instead of resetting to day A. This fixes a case where a custom program showed workout A again after a completed A session.
-- Fixed issues found by the new test suite: uppercase weight units such as `45LB` and `+5LB`, the legacy Korean rest unit `초`, UTF-8 BOM at the start of a template, and blank localized day titles.
+- Fixed issues found by the new test suite: uppercase weight units such as `45LB` and `+5LB`, the legacy Korean rest unit, UTF-8 BOM at the start of a template, and blank localized day titles.
 - Settings chip rows wrap onto new lines so all choices remain on screen on narrow screens and in longer languages.
 
 </details>
