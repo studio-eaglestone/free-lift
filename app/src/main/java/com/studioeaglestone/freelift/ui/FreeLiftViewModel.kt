@@ -562,7 +562,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         settingsStore.saveRestEndAt(endAt)
         settingsStore.saveRestAfterFailed(afterFailed)
         restRemainingSeconds = seconds
-        launchRestTicker(endAt)
+        launchRestTicker()
     }
 
     private fun restoreRestTimer() {
@@ -576,13 +576,14 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         restEndAtMillis = endAt
         restAfterFailed = settingsStore.loadRestAfterFailed()
         restRemainingSeconds = remaining
-        launchRestTicker(endAt)
+        launchRestTicker()
     }
 
-    private fun launchRestTicker(endAt: Long) {
+    private fun launchRestTicker() {
         restJob?.cancel()
         restJob = viewModelScope.launch {
             while (true) {
+                val endAt = restEndAtMillis ?: return@launch
                 val remaining = RestTimerRules.remainingSeconds(endAt, now())
                 if (remaining <= 0) break
                 restRemainingSeconds = remaining
