@@ -76,6 +76,7 @@ Done:
 - Created the release signing key outside the repository and added the four GitHub Actions signing secrets. A manual `workflow_dispatch` run of the release workflow succeeded.
 - Added `.change-log/CHANGELOG-0.1.md` with the v0.1.0 pre-release notes. The release workflow uses `.change-log/CHANGELOG-<version>.md` or `.change-log/CHANGELOG-<major>.<minor>.md` as the GitHub Release body when the file exists.
 - Added third-party license notices for the included AndroidX and Kotlin libraries in `THIRD_PARTY_NOTICES.md`.
+- Prepared the v0.2.0 pre-release: bumped `versionName` to `0.2.0` and `versionCode` to 2, added `.change-log/CHANGELOG-0.2.md`, and included downloadable language packs with localized built-in program templates.
 
 Remaining:
 

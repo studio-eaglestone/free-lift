@@ -66,7 +66,7 @@ Older versions stored `AppData` as JSON in `workout_data` SharedPreferences. `Ap
 | Module | Single app module |
 | Application ID | `com.studioeaglestone.freelift` |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 36 / 36 |
-| Version | `0.1.0` (`versionCode` 1) |
+| Version | `0.2.0` (`versionCode` 2) |
 | Language | Kotlin 2.3.21, Java 17 target |
 | UI | Jetpack Compose BOM 2025.11.01, Material 3 |
 | Build plugin | Android Gradle Plugin 8.13.2 |

@@ -37,7 +37,7 @@ The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
-FreeLift is in early development (v0.1.0, Android 8.0+). The app runs on your device. It contacts GitHub only when you ask it to search for or download a language pack. Releases before v1.0 are marked **Pre-release**.
+FreeLift is in early development (v0.2.0, Android 8.0+). The app runs on your device. It contacts GitHub only when you ask it to search for or download a language pack. Releases before v1.0 are marked **Pre-release**.
 
 ## Features
 
@@ -84,6 +84,7 @@ English and Korean are built in. Other languages, including Vietnamese, are avai
 ## Docs
 
 - [User Manual](https://github.com/studio-eaglestone/free-lift/wiki)
+- [Changelog 0.2](../.change-log/CHANGELOG-0.2.md)
 - [Changelog 0.1](../.change-log/CHANGELOG-0.1.md)
 - [Features](features.md)
 - [Architecture](architecture.md)
