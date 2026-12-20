@@ -38,7 +38,14 @@ jobs:
           set -euo pipefail
           OWNER="studio-eaglestone"
           if [ "$PR_AUTHOR" = "$OWNER" ]; then
-            echo "PR author is $OWNER. GitHub cannot request a review from the author; skipping."
+            ASSIGNEES="$(gh api "repos/$REPO/issues/$PR_NUMBER" --jq '.assignees[].login' 2>/dev/null || true)"
+            if printf '%s\n' "$ASSIGNEES" | grep -Fxq "$OWNER"; then
+              echo "PR author is $OWNER and already assigned."
+              exit 0
+            fi
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/assignees" \
+              -f "assignees[]=$OWNER" >/dev/null
+            echo "PR author is $OWNER. GitHub cannot request a review from the author; assigned $OWNER instead."
             exit 0
           fi
           REQUESTED="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.requested_reviewers[].login' 2>/dev/null || true)"
