@@ -50,7 +50,7 @@ object ProgramTemplateParser {
     private val SETS_TIME = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)\\s*(sec|s|초)$", RegexOption.IGNORE_CASE)
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT = Regex("^\\+\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
-    private val REST = Regex("^(\\d+)\\s*(s|sec|m)?$", RegexOption.IGNORE_CASE)
+    private val REST = Regex("^(\\d+)\\s*(s|sec|m|초)?$", RegexOption.IGNORE_CASE)
     private val LOCALE_TAG = Regex("^\\[([A-Za-z0-9_-]+)]\\s*")
 
     private data class DayBuilder(
@@ -72,17 +72,18 @@ object ProgramTemplateParser {
         val days = mutableListOf<DayBuilder>()
         var currentDay: DayBuilder? = null
 
-        text.lines().forEachIndexed { index, rawLine ->
+        text.removePrefix("\uFEFF").lines().forEachIndexed { index, rawLine ->
             val lineNo = index + 1
             val line = rawLine.trim()
             if (line.isEmpty() || line.startsWith("//")) return@forEachIndexed
 
             if (line.startsWith("##")) {
                 val rawTitle = line.removePrefix("##").trim()
-                if (rawTitle.isEmpty()) {
+                val title = if (rawTitle.isEmpty()) "" else localized(rawTitle, locale)
+                if (title.isBlank()) {
                     errors += TemplateError(lineNo, "template.error.day_title")
                 } else {
-                    val builder = DayBuilder(lineNo, localized(rawTitle, locale))
+                    val builder = DayBuilder(lineNo, title)
                     days += builder
                     currentDay = builder
                 }
