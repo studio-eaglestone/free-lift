@@ -589,7 +589,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             restJob = null
             settingsStore.saveRestEndAt(null)
             settingsStore.saveRestAfterFailed(false)
-            restNotifier.vibrateFinished()
+            restNotifier.notifyFinished()
         }
     }
 
