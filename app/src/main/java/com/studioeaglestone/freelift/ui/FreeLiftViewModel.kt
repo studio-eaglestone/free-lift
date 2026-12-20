@@ -10,6 +10,7 @@ import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.DeloadPhase
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Achievement
@@ -327,12 +328,34 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     )
 
     fun startWorkout() {
+        val current = reconciled(data)
+        val startsNewCycle = settings.periodicDeloadEnabled &&
+            current.deloadBlock?.phase == DeloadPhase.COMPLETE
         val prepared = PeriodizationCalculator.startNextBlockAfterComplete(
-            reconciled(data),
+            current,
             settings.periodicDeloadEnabled,
             now(),
         )
-        update(engine.startWorkout(prepared, now()))
+        val withIncrease = if (startsNewCycle && settings.nextCycleIncreaseEnabled) {
+            val increaseKg = settings.cycleIncreaseSteps
+                .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
+                WeightMath.incrementKg(settings.unit)
+            val weightedIds = (Exercises.all + activeProgram().allExercises())
+                .filter { it.type == ExerciseType.WEIGHT_REPS }
+                .map { it.id }
+                .toSet()
+            prepared.copy(
+                progress = PeriodizationCalculator.withCycleIncrease(
+                    progress = prepared.progress,
+                    weightedExerciseIds = weightedIds,
+                    increaseKg = increaseKg,
+                    unit = settings.unit,
+                ),
+            )
+        } else {
+            prepared
+        }
+        update(engine.startWorkout(withIncrease, now()))
     }
 
     fun completeSet(exerciseId: String) {
@@ -508,6 +531,27 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         settingsStore.save(updated)
         settings = updated
         update(reconciled(data))
+    }
+
+    /** Sets the current cycle start date and recounts the finished training workouts since that day. */
+    fun setDeloadStartDate(dayMillis: Long) {
+        if (!settings.periodicDeloadEnabled || data.deloadBlock == null) return
+        val startDay = CycleMath.startOfDayMillis(dayMillis)
+        update(reconciled(PeriodizationCalculator.withStartDate(data, startDay)))
+    }
+
+    fun setNextCycleIncreaseEnabled(enabled: Boolean) {
+        val updated = settings.copy(nextCycleIncreaseEnabled = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setCycleIncreaseSteps(steps: Int) {
+        val updated = settings.copy(
+            cycleIncreaseSteps = steps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
+        )
+        settingsStore.save(updated)
+        settings = updated
     }
 
     fun setRestTimerSoundEnabled(enabled: Boolean) {

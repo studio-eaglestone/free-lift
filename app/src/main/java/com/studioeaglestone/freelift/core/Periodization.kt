@@ -176,6 +176,47 @@ object PeriodizationCalculator {
         return after.copy(deloadBlock = nextBlock)
     }
 
+    /**
+     * Moves the current cycle start to [startDayMillis] (local midnight) and counts the finished
+     * training workouts since that day as this cycle's completed training sessions.
+     */
+    fun withStartDate(data: AppData, startDayMillis: Long): AppData {
+        val block = data.deloadBlock ?: return data
+        val completed = data.history.count { session ->
+            !session.recoveryWeek && CycleMath.startOfDayMillis(session.dayAnchorMillis()) >= startDayMillis
+        }
+        return data.copy(
+            deloadBlock = block.copy(
+                startedAt = startDayMillis,
+                phase = DeloadPhase.TRAINING,
+                completedTrainingSessions = completed,
+                completedDeloadSessions = 0,
+                baseWeightsKg = emptyMap(),
+                early = false,
+            ),
+        )
+    }
+
+    /** Adds [increaseKg] to the working weight of every weighted exercise for a new cycle. */
+    fun withCycleIncrease(
+        progress: Map<String, ExerciseProgress>,
+        weightedExerciseIds: Set<String>,
+        increaseKg: Double,
+        unit: WeightUnit,
+    ): Map<String, ExerciseProgress> {
+        if (increaseKg <= 0.0) return progress
+        return progress.mapValues { (id, value) ->
+            if (id in weightedExerciseIds) {
+                value.copy(
+                    weightKg = WeightMath.roundToIncrement(value.weightKg + increaseKg, unit),
+                    consecutiveFailures = 0,
+                )
+            } else {
+                value
+            }
+        }
+    }
+
     /** Ends the current training block early and starts its recovery week. */
     fun startDeloadEarly(
         data: AppData,

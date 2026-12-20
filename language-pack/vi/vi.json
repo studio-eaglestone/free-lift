@@ -532,7 +532,15 @@
       "deload_not_rest": "Đây không phải tuần nghỉ. Hãy tập với tạ nhẹ hơn và ít hiệp hơn. Bạn vẫn có thể tập như bình thường.",
       "progression_increase": "Mức tăng mỗi buổi",
       "progression_hint": "Cộng thêm mức này sau mỗi buổi tập. Khi bật tăng tạ sau thất bại, bài tập thất bại cũng tăng mức này.",
-      "last_workout": "Mục tiêu buổi tập gần nhất · {date}"
+      "last_workout": "Mục tiêu buổi tập gần nhất · {date}",
+      "start_date_label": "Ngày bắt đầu chu kỳ",
+      "start_date_change": "Đổi",
+      "start_date_title": "Chọn ngày bắt đầu chu kỳ",
+      "start_date_hint": "Các buổi tập từ ngày này đến hôm nay được tính vào chu kỳ hiện tại.",
+      "start_date_apply": "Áp dụng",
+      "next_cycle_increase": "Tăng tạ ở chu kỳ tiếp theo",
+      "cycle_increase_amount": "Mức tăng chu kỳ",
+      "next_cycle_increase_hint": "Khi tuần hồi phục kết thúc và chu kỳ tiếp theo bắt đầu, cộng mức này cho mọi bài tập có tạ."
     }
   }
 }

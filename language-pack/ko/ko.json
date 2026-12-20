@@ -532,7 +532,15 @@
       "deload_not_rest": "쉬는 주가 아니라 무게와 세트를 줄여 하는 주입니다. 원하면 그대로 운동해도 됩니다.",
       "progression_increase": "매 운동 증량",
       "progression_hint": "운동을 마칠 때마다 이만큼 무게를 올립니다. 실패해도 증량이 켜져 있으면 같은 폭으로 올립니다.",
-      "last_workout": "지난 운동 목표 중량 · {date}"
+      "last_workout": "지난 운동 목표 중량 · {date}",
+      "start_date_label": "주기 시작일",
+      "start_date_change": "변경",
+      "start_date_title": "주기 시작일 선택",
+      "start_date_hint": "고른 날부터 지금까지 한 운동을 현재 주기에 셉니다.",
+      "start_date_apply": "적용",
+      "next_cycle_increase": "다음 주기에 증량",
+      "cycle_increase_amount": "주기 증량",
+      "next_cycle_increase_hint": "회복 주가 끝나고 다음 주기를 시작할 때 모든 무게 종목을 이만큼 올립니다."
     }
   }
 }

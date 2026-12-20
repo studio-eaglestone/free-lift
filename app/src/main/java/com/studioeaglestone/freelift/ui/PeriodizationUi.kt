@@ -10,22 +10,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +54,8 @@ import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
+import java.util.Calendar
+import java.util.TimeZone
 
 @Composable
 fun PeriodizationCard(
@@ -297,6 +307,9 @@ fun PeriodizationProgramSection(
     onCustomTraining: () -> Unit,
     onCustomDeload: () -> Unit,
     onProgressionSteps: (Int) -> Unit,
+    onStartDate: () -> Unit,
+    onNextCycleIncrease: (Boolean) -> Unit,
+    onCycleIncreaseSteps: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unit = settings.unit
@@ -423,6 +436,30 @@ fun PeriodizationProgramSection(
                                 )
                             }
                         }
+                        val startedAt = data.deloadBlock?.startedAt ?: now
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = strings["periodization.start_date_label"],
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = formatDateWithYear(
+                                    startedAt,
+                                    strings.current.locale,
+                                    withYear = true,
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            TextButton(onClick = onStartDate) {
+                                Text(strings["periodization.start_date_change"])
+                            }
+                        }
                         val lastSession = data.history.maxByOrNull { it.finishedAt }
                         if (lastSession != null) {
                             Text(
@@ -547,6 +584,60 @@ fun PeriodizationProgramSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings["periodization.next_cycle_increase"],
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = settings.nextCycleIncreaseEnabled,
+                        onCheckedChange = onNextCycleIncrease,
+                    )
+                }
+                if (settings.nextCycleIncreaseEnabled) {
+                    val cycleSteps = settings.cycleIncreaseSteps
+                        .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS)
+                    val cycleIncreaseKg = cycleSteps * WeightMath.incrementKg(unit)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = strings["periodization.cycle_increase_amount"],
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        WeightStepButton(
+                            label = "−",
+                            onClick = { onCycleIncreaseSteps(cycleSteps - 1) },
+                        )
+                        Text(
+                            text = WeightMath.format(cycleIncreaseKg, unit),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            modifier = Modifier.widthIn(min = 72.dp),
+                        )
+                        WeightStepButton(
+                            label = "+",
+                            onClick = { onCycleIncreaseSteps(cycleSteps + 1) },
+                        )
+                    }
+                    Text(
+                        text = strings["periodization.next_cycle_increase_hint"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
                     text = strings.format(
                         "settings.periodization_plan",
@@ -598,6 +689,83 @@ private fun lastSessionWeights(
         targetValueLabel(entry.exerciseType, entry.targetReps, strings)
     }
     "${entry.displayName(strings)} $value"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PeriodizationStartDateDialog(
+    initialDayMillis: Long,
+    now: Long,
+    strings: AppStrings,
+    onDismiss: () -> Unit,
+    onConfirm: (Long) -> Unit,
+) {
+    val maxUtcMillis = remember(now) { localDayToUtcMillis(CycleMath.startOfDayMillis(now)) }
+    val initialUtcMillis = remember(initialDayMillis) {
+        localDayToUtcMillis(CycleMath.startOfDayMillis(initialDayMillis))
+    }
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initialUtcMillis,
+        selectableDates = remember(maxUtcMillis) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis <= maxUtcMillis
+            }
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    state.selectedDateMillis?.let { utc -> onConfirm(utcMillisToLocalDay(utc)) }
+                },
+                enabled = state.selectedDateMillis != null,
+            ) {
+                Text(strings["periodization.start_date_apply"])
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["common.cancel"])
+            }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = strings["periodization.start_date_title"],
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = strings["periodization.start_date_hint"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DatePicker(state = state, showModeToggle = false)
+        }
+    }
+}
+
+private fun localDayToUtcMillis(localStartOfDayMillis: Long): Long {
+    val local = Calendar.getInstance().apply { timeInMillis = localStartOfDayMillis }
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
+}
+
+private fun utcMillisToLocalDay(utcMillis: Long): Long {
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
+    return Calendar.getInstance().apply {
+        clear()
+        set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
 }
 
 @Composable

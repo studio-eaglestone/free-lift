@@ -82,6 +82,17 @@ Labels:
   the same amount used when **실패해도 다음에 증량** is on in Settings.
 - Optional advanced control: recovery load (`90%` default) and set reduction (`60%` default).
 
+### Cycle start date and next cycle increase
+
+- **주기 시작일:** the status panel shows the cycle start date with a **변경** button. It opens a
+date picker dialog (dates up to today). Applying a date stores it as `DeloadBlock.startedAt`
+(local midnight), resets the block to the training phase, and recounts the finished training
+sessions since that day as the current cycle's progress. Recovery sessions are not counted.
+- **다음 주기에 증량:** a switch in the card (`nextCycleIncreaseEnabled`, default off). When it is
+  on, starting the first workout after a finished recovery week adds the **주기 증량** amount
+  (`cycleIncreaseSteps`, default 1, range 1..10, 2.5 kg or 5 lb per step) to every weighted
+exercise's working weight and resets failure streaks.
+
 ### Block status in the Program tab
 
 While the option is on, the Programs tab card shows:
@@ -162,6 +173,8 @@ periodicDeloadEnabled: Boolean = false
 trainingWeeks: Int = 8          // 1..24 (presets 4..8)
 deloadWeeks: Int = 1            // 1..8 (presets 1..2)
 progressionSteps: Int = 1       // 1..10 steps of 2.5 kg or 5 lb
+nextCycleIncreaseEnabled: Boolean = false
+cycleIncreaseSteps: Int = 1     // 1..10 steps of 2.5 kg or 5 lb
 deloadLoadPercent: Int = 90
 deloadSetPercent: Int = 60
 ```

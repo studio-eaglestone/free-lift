@@ -79,6 +79,7 @@ fun ProgramsScreen(
     var showPeriodizationIntro by rememberSaveable { mutableStateOf(false) }
     var showCustomTrainingWeeks by rememberSaveable { mutableStateOf(false) }
     var showCustomDeloadWeeks by rememberSaveable { mutableStateOf(false) }
+    var showStartDateDialog by rememberSaveable { mutableStateOf(false) }
     val incrementExercise = incrementExerciseId?.let { id ->
         viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
     }
@@ -225,6 +226,9 @@ fun ProgramsScreen(
             onCustomTraining = { showCustomTrainingWeeks = true },
             onCustomDeload = { showCustomDeloadWeeks = true },
             onSetProgressionSteps = viewModel::setProgressionSteps,
+            onStartDate = { showStartDateDialog = true },
+            onNextCycleIncrease = viewModel::setNextCycleIncreaseEnabled,
+            onCycleIncreaseSteps = viewModel::setCycleIncreaseSteps,
         )
     }
 
@@ -355,6 +359,20 @@ fun ProgramsScreen(
         )
     }
 
+    if (showStartDateDialog) {
+        val now = System.currentTimeMillis()
+        PeriodizationStartDateDialog(
+            initialDayMillis = viewModel.data.deloadBlock?.startedAt ?: now,
+            now = now,
+            strings = strings,
+            onDismiss = { showStartDateDialog = false },
+            onConfirm = { dayMillis ->
+                viewModel.setDeloadStartDate(dayMillis)
+                showStartDateDialog = false
+            },
+        )
+    }
+
     if (showPeriodizationIntro) {
         AlertDialog(
             onDismissRequest = { showPeriodizationIntro = false },
@@ -403,6 +421,9 @@ private fun ProgramActive(
     onCustomTraining: () -> Unit,
     onCustomDeload: () -> Unit,
     onSetProgressionSteps: (Int) -> Unit,
+    onStartDate: () -> Unit,
+    onNextCycleIncrease: (Boolean) -> Unit,
+    onCycleIncreaseSteps: (Int) -> Unit,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
@@ -514,6 +535,9 @@ private fun ProgramActive(
             onCustomTraining = onCustomTraining,
             onCustomDeload = onCustomDeload,
             onProgressionSteps = onSetProgressionSteps,
+            onStartDate = onStartDate,
+            onNextCycleIncrease = onNextCycleIncrease,
+            onCycleIncreaseSteps = onCycleIncreaseSteps,
         )
 
         program.days.forEachIndexed { index, day ->

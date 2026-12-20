@@ -25,6 +25,8 @@ class BackupSettingsCodecTest {
             warmupEnabled = false,
             failureIncreaseEnabled = true,
             progressionSteps = 3,
+            nextCycleIncreaseEnabled = true,
+            cycleIncreaseSteps = 2,
         )
         val json = BackupSettingsCodec.encode(
             dataJson = AppDataCodec.encode(AppData(onboardingDone = true)),
@@ -72,6 +74,7 @@ class BackupSettingsCodecTest {
                     put("reminderMinuteOfDay", 99_999)
                     put("warmupEnabled", false)
                     put("progressionSteps", 99)
+                    put("cycleIncreaseSteps", 99)
                 },
             )
             put(
@@ -93,6 +96,7 @@ class BackupSettingsCodecTest {
                 reminderMinuteOfDay = 23 * 60 + 59,
                 warmupEnabled = false,
                 progressionSteps = UserSettings.MAX_PROGRESSION_STEPS,
+                cycleIncreaseSteps = UserSettings.MAX_CYCLE_INCREASE_STEPS,
             ),
             decoded.settings,
         )

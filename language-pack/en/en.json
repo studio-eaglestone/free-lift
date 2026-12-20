@@ -533,7 +533,15 @@
       "deload_not_rest": "This is not a rest week. Train with lighter weights and fewer sets. You can still work out as usual.",
       "progression_increase": "Increase each workout",
       "progression_hint": "Add this much weight after each workout. When the failure increase is on, a failed exercise goes up by the same amount.",
-      "last_workout": "Last workout target weights · {date}"
+      "last_workout": "Last workout target weights · {date}",
+      "start_date_label": "Cycle start date",
+      "start_date_change": "Change",
+      "start_date_title": "Choose cycle start date",
+      "start_date_hint": "Workouts from this day up to today count toward the current cycle.",
+      "start_date_apply": "Apply",
+      "next_cycle_increase": "Increase weight next cycle",
+      "cycle_increase_amount": "Cycle increase",
+      "next_cycle_increase_hint": "When the recovery week ends and the next cycle starts, add this much to every weighted exercise."
     }
   }
 }

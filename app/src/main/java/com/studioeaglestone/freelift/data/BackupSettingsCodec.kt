@@ -42,6 +42,11 @@ object BackupSettingsCodec {
                     "progressionSteps",
                     settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
                 )
+                put("nextCycleIncreaseEnabled", settings.nextCycleIncreaseEnabled)
+                put(
+                    "cycleIncreaseSteps",
+                    settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
+                )
             },
         )
         root.put(
@@ -87,6 +92,9 @@ object BackupSettingsCodec {
             "progressionSteps",
             obj.optInt("failureIncreaseSteps", 1),
         ).coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
+        nextCycleIncreaseEnabled = obj.optBoolean("nextCycleIncreaseEnabled", false),
+        cycleIncreaseSteps = obj.optInt("cycleIncreaseSteps", 1)
+            .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
     )
 
     private fun decodeLanguage(obj: JSONObject): BackupLanguage {

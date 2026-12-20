@@ -111,6 +111,53 @@ class PeriodizationTest {
     }
 
     @Test
+    fun `setting a cycle start date recounts training sessions from that day`() {
+        val day = 24 * 60 * 60 * 1000L
+        val base = AppData(
+            schedule = WorkoutScheduleSettings(mode = ScheduleMode.WEEKDAYS, weekdays = setOf(1, 2, 3)),
+            deloadBlock = DeloadBlock(
+                blockNumber = 2,
+                phase = DeloadPhase.DELOAD,
+                startedAt = 10 * day,
+                completedTrainingSessions = 24,
+                completedDeloadSessions = 1,
+                baseWeightsKg = mapOf("squat" to 100.0),
+            ),
+            history = listOf(
+                WorkoutSession(1L, 0, "A", 2 * day, 2 * day + 1000, emptyList()),
+                WorkoutSession(2L, 1, "B", 3 * day, 3 * day + 1000, emptyList(), recoveryWeek = true),
+                WorkoutSession(3L, 0, "A", 5 * day, 5 * day + 1000, emptyList()),
+            ),
+        )
+
+        val updated = PeriodizationCalculator.withStartDate(base, 4 * day)
+        assertEquals(4 * day, updated.deloadBlock?.startedAt)
+        assertEquals(DeloadPhase.TRAINING, updated.deloadBlock?.phase)
+        assertEquals(1, updated.deloadBlock?.completedTrainingSessions)
+        assertEquals(0, updated.deloadBlock?.completedDeloadSessions)
+        assertTrue(updated.deloadBlock?.baseWeightsKg?.isEmpty() ?: false)
+    }
+
+    @Test
+    fun `next cycle increase adds weight to weighted exercises only`() {
+        val progress = mapOf(
+            "squat" to ExerciseProgress(100.0, consecutiveFailures = 2),
+            "bench" to ExerciseProgress(60.0),
+            "plank" to ExerciseProgress(0.0),
+        )
+        val updated = PeriodizationCalculator.withCycleIncrease(
+            progress = progress,
+            weightedExerciseIds = setOf("squat", "bench"),
+            increaseKg = 5.0,
+            unit = WeightUnit.KG,
+        )
+        assertEquals(105.0, updated.getValue("squat").weightKg, 0.001)
+        assertEquals(0, updated.getValue("squat").consecutiveFailures)
+        assertEquals(65.0, updated.getValue("bench").weightKg, 0.001)
+        assertEquals(0.0, updated.getValue("plank").weightKg, 0.001)
+    }
+
+    @Test
     fun `early recovery ends training and cannot run twice`() {
         var data = AppData(
             progress = mapOf("squat" to ExerciseProgress(100.0)),

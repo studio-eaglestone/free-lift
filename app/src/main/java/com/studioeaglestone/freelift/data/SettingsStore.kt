@@ -18,11 +18,15 @@ data class UserSettings(
     val failureIncreaseEnabled: Boolean = false,
     /** Weight added after each workout, in unit steps (2.5 kg or 5 lb per step). */
     val progressionSteps: Int = 1,
+    /** Add weight to every weighted exercise when a new recovery cycle starts. */
+    val nextCycleIncreaseEnabled: Boolean = false,
+    val cycleIncreaseSteps: Int = 1,
 ) {
     companion object {
         const val DEFAULT_REST_SECONDS = 180
         const val DEFAULT_REMINDER_MINUTE = 18 * 60
         const val MAX_PROGRESSION_STEPS = 10
+        const val MAX_CYCLE_INCREASE_STEPS = 10
         val REST_OPTIONS = listOf(60, 120, 180, 300)
         val REMINDER_TIME_OPTIONS = listOf(7 * 60, 9 * 60, 18 * 60, 20 * 60)
     }
@@ -52,6 +56,9 @@ class SettingsStore(context: Context) {
             KEY_PROGRESSION_STEPS,
             prefs.getInt(KEY_LEGACY_FAILURE_INCREASE_STEPS, 1),
         ).coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
+        nextCycleIncreaseEnabled = prefs.getBoolean(KEY_NEXT_CYCLE_INCREASE_ENABLED, false),
+        cycleIncreaseSteps = prefs.getInt(KEY_CYCLE_INCREASE_STEPS, 1)
+            .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
     )
 
     fun save(settings: UserSettings) {
@@ -70,6 +77,11 @@ class SettingsStore(context: Context) {
             .putInt(
                 KEY_PROGRESSION_STEPS,
                 settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS),
+            )
+            .putBoolean(KEY_NEXT_CYCLE_INCREASE_ENABLED, settings.nextCycleIncreaseEnabled)
+            .putInt(
+                KEY_CYCLE_INCREASE_STEPS,
+                settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
             )
             .apply()
     }
@@ -129,5 +141,7 @@ class SettingsStore(context: Context) {
         const val KEY_FAILURE_INCREASE_ENABLED = "failure_increase_enabled"
         const val KEY_PROGRESSION_STEPS = "progression_steps"
         const val KEY_LEGACY_FAILURE_INCREASE_STEPS = "failure_increase_steps"
+        const val KEY_NEXT_CYCLE_INCREASE_ENABLED = "next_cycle_increase_enabled"
+        const val KEY_CYCLE_INCREASE_STEPS = "cycle_increase_steps"
     }
 }
