@@ -20,7 +20,7 @@ I will respond as soon as I can and work with you on a fix and disclosure.
 
 ## Scope
 
-FreeLift runs fully on the device. The app has no developer server, no accounts, and no cloud sync. It declares no internet permission.
+FreeLift runs on the device. The app has no developer server, no accounts, and no cloud sync. It contacts GitHub only when you ask it to search for or download a language pack, and it sends no workout or profile data. Downloaded language packs are data only and are validated before they become active.
 
 In scope:
 
@@ -28,6 +28,7 @@ In scope:
 - JSON backup export and import
 - CSV and JSON workout history import
 - Local rest reminders and notifications
+- Language pack validation, storage, and GitHub network requests
 - Android manifest permissions and exported components
 
 Out of scope:

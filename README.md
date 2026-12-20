@@ -7,13 +7,13 @@
 **Simple 5×5 strength logging. Free for everyone.**
 
 A free, ad-free strength training log for 5×5 and barbell programs.
-No account. No ads. No internet permission.
+No account. No ads. No network unless you search or download a language pack.
 
 [![Download latest APK](https://img.shields.io/badge/Download-Latest_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/studio-eaglestone/free-lift/releases/latest)
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue)](LICENSE)
-[![No internet permission](https://img.shields.io/badge/Internet-no_permission-lightgrey)](docs/privacy.md)
+[![Network only for language packs](https://img.shields.io/badge/Network-language_packs_on_request-lightgrey)](docs/privacy.md)
 
 [Install](#install) · [User Manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Roadmap](ROADMAP.md) · [Docs](#docs) · [Issues](#issues) · [Support](#support) · [License](#license)
 
@@ -37,7 +37,7 @@ The goal is simple — **let everyone enjoy lifting, for free.**
 
 ## Status
 
-FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on your device. Releases before v1.0 are marked **Pre-release**.
+FreeLift is in early development (v0.1.0, Android 8.0+). The app runs on your device. It contacts GitHub only when you ask it to search for or download a language pack. Releases before v1.0 are marked **Pre-release**.
 
 ## Features
 
@@ -64,19 +64,19 @@ FreeLift is in early development (v0.1.0, Android 8.0+). The app runs fully on y
 - **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
 - **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
 - **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
-- **Your language:** Korean, English, and Vietnamese.
-- **No internet permission:** nothing leaves your phone.
+- **Your language:** Korean, English, and Vietnamese built in, plus more languages you can search and download from GitHub in the language picker.
+- **No hidden network traffic:** the app contacts GitHub only when you ask to search for or download a language pack. It sends no workout or profile data.
 
 [Full feature list](docs/features.md)
 
 ## Languages
 
-Korean, English, and Vietnamese are supported. The language picker can follow the system language or search all languages. When the phone language is not supported, the app uses English. Language files are in [`language-pack/`](language-pack/); adding a new JSON pack adds a language without code changes.
+Korean, English, and Vietnamese are built in. The language picker can follow the system language or search built-in, downloaded, and previously listed languages locally. **Search for more languages** can fetch the list from GitHub after you confirm, and you can download or update a pack from the same picker. Downloaded packs are stored on the device and can be removed at any time. When the phone language is not supported, the app uses English. Language files are in [`language-pack/`](language-pack/); adding a new JSON pack to `main` publishes it for online search without code changes.
 
 ## Privacy
 
-- Your data stays on your device. There is no server, account, ads, or analytics.
-- The app has no internet permission.
+- Your data stays on your device. There is no server, account, ads, analytics, or background network sync.
+- No network unless you ask to search for or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data.
 - Backup files and imported history are handled only at your request.
 
 [Privacy details](docs/privacy.md). FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
@@ -90,6 +90,7 @@ Korean, English, and Vietnamese are supported. The language picker can follow th
 - [Storage](docs/storage.md)
 - [Development](docs/development.md)
 - [Languages](docs/languages.md)
+- [Remote language packs](docs/remote-language-packs.md)
 - [Privacy](docs/privacy.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md)

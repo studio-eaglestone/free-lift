@@ -3,24 +3,47 @@ package com.studioeaglestone.freelift.i18n
 import android.content.Context
 import android.os.LocaleList
 import android.util.Log
+import com.studioeaglestone.freelift.BuildConfig
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.core.ProgramTemplateText
+import kotlinx.coroutines.flow.StateFlow
 
-class LanguageRepository(context: Context) {
+/**
+ * Application-wide owner of language packs and the cached remote catalogue.
+ * MainActivity, FreeLiftViewModel, and WorkoutReminderReceiver share one instance.
+ */
+class LanguageRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val bundledPacks: Map<String, LanguagePack> = loadBundledPacks()
+    private val networkMonitor: NetworkMonitor = AndroidNetworkMonitor(appContext)
+    private val manager = LanguagePackManager(
+        bundledPacks = bundledPacks,
+        store = SqliteLanguagePackStore(appContext),
+        remote = GitHubLanguagePackRemote(
+            transport = HttpURLConnectionTransport(),
+            userAgent = "FreeLift/${BuildConfig.VERSION_NAME}",
+        ),
+        onWarning = { message -> Log.w(TAG, message) },
+    )
 
-    val packs: Map<String, LanguagePack> by lazy { loadPacks() }
+    val state: StateFlow<LanguagePackState> = manager.state
 
-    val exerciseCatalog: ExerciseCatalog by lazy { buildExerciseCatalog(packs.values) }
+    fun networkStatus(): NetworkStatus = networkMonitor.status()
 
     fun initialLocale(): String {
         val rawSaved = prefs.getString(KEY_LOCALE, null)
-        val saved = rawSaved?.let(::normalizeLocale)
-        if (rawSaved != null && saved != null && rawSaved != saved) saveLocale(saved)
-        val savedPack = saved?.let { LocaleTags.matchLocale(it, packs.keys) }
-        if (savedPack != null) return savedPack
+        if (rawSaved != null) {
+            val saved = normalizeLocale(rawSaved)
+            if (rawSaved != saved) saveLocale(saved)
+            val savedPack = LocaleTags.matchLocale(saved, state.value.packs.keys)
+            if (savedPack != null) return savedPack
+            // The saved pack is gone (for example, its stored row failed validation).
+            // Fall back to following the system language instead of leaving no row selected.
+            clearLocale()
+        }
         return systemLocale()
     }
 
@@ -28,7 +51,11 @@ class LanguageRepository(context: Context) {
         val deviceTags = LocaleList.getDefault().let { list ->
             (0 until list.size()).map { index -> list[index].toLanguageTag() }
         }
-        return LocaleTags.resolveLocale(deviceTags, packs.keys, AppStrings.FALLBACK_LOCALE).orEmpty()
+        return LocaleTags.resolveLocale(
+            deviceTags,
+            state.value.packs.keys,
+            AppStrings.FALLBACK_LOCALE,
+        ).orEmpty()
     }
 
     fun isFollowingSystem(): Boolean = prefs.getString(KEY_LOCALE, null) == null
@@ -42,6 +69,7 @@ class LanguageRepository(context: Context) {
     }
 
     fun stringsFor(locale: String): AppStrings {
+        val packs = state.value.packs
         val normalized = normalizeLocale(locale)
         val resolved = LocaleTags.resolveLocale(listOf(normalized), packs.keys, AppStrings.FALLBACK_LOCALE)
         val current = resolved?.let { packs[it] }
@@ -49,10 +77,23 @@ class LanguageRepository(context: Context) {
         return AppStrings(packs, current)
     }
 
+    fun templateTextsFor(locale: String): Map<String, ProgramTemplateText> {
+        val packs = state.value.packs
+        val normalized = normalizeLocale(locale)
+        val resolved = LocaleTags.resolveLocale(listOf(normalized), packs.keys, AppStrings.FALLBACK_LOCALE)
+        return resolved?.let { packs[it]?.templates }.orEmpty()
+    }
+
+    suspend fun refreshCatalogue(): CatalogueOutcome = manager.refreshCatalogue()
+
+    suspend fun downloadPack(locale: String): DownloadOutcome = manager.downloadPack(locale)
+
+    fun removeDownloaded(locale: String): Boolean = manager.removeDownloaded(locale)
+
     private fun normalizeLocale(locale: String): String =
         if (locale == LEGACY_KOREAN_LOCALE) KOREAN_LOCALE else locale
 
-    private fun loadPacks(): Map<String, LanguagePack> {
+    private fun loadBundledPacks(): Map<String, LanguagePack> {
         val result = linkedMapOf<String, LanguagePack>()
         val fileNames = appContext.assets.list("").orEmpty()
             .filter { it.endsWith(".json") }
@@ -76,12 +117,21 @@ class LanguageRepository(context: Context) {
         return result
     }
 
-    private companion object {
-        const val TAG = "LanguageRepository"
-        const val PREFS_NAME = "language_prefs"
-        const val KEY_LOCALE = "locale"
-        const val KOREAN_LOCALE = "ko"
-        const val LEGACY_KOREAN_LOCALE = "kr"
+    companion object {
+        private const val TAG = "LanguageRepository"
+        private const val PREFS_NAME = "language_prefs"
+        private const val KEY_LOCALE = "locale"
+        private const val KOREAN_LOCALE = "ko"
+        private const val LEGACY_KOREAN_LOCALE = "kr"
+
+        @Volatile
+        private var instance: LanguageRepository? = null
+
+        fun getInstance(context: Context): LanguageRepository {
+            return instance ?: synchronized(this) {
+                instance ?: LanguageRepository(context.applicationContext).also { instance = it }
+            }
+        }
     }
 }
 

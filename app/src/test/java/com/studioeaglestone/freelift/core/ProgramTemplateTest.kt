@@ -334,6 +334,41 @@ class ProgramTemplateTest {
     }
 
     @Test
+    fun `language pack template text overlays built in names descriptions and day titles`() {
+        val text = """
+            name: [ko] 기본 5×5 | [en] Base 5×5 | [ja] ベース 5×5
+            description: [ko] 설명 | [en] Description | [ja] 説明
+            ## [ko] 운동 A | [en] Workout A | [ja] ワークアウト A
+            Squat / 5x5 / 20kg
+            ## [ko] 운동 B | [en] Workout B | [ja] ワークアウト B
+            Deadlift / 1x5 / 40kg
+        """
+        val overlay = ProgramTemplateText(
+            name = "5×5 ベース",
+            description = "筋力プログラム",
+            days = listOf("初日"),
+        )
+        val result = ProgramTemplateParser.parse("base-5x5", text.trimIndent(), "ja", TestExercises.catalog, overlay)
+        assertTrue(result.isValid)
+        val program = result.program!!
+        assertEquals("5×5 ベース", program.name)
+        assertEquals("筋力プログラム", program.description)
+        assertEquals(listOf("初日", "ワークアウト B"), program.days.map { it.title })
+        assertEquals(listOf("squat", "deadlift"), program.days.flatMap { day -> day.exercises.map { it.id } })
+
+        val partial = ProgramTemplateParser.parse(
+            "base-5x5",
+            text.trimIndent(),
+            "ja",
+            TestExercises.catalog,
+            ProgramTemplateText(name = "5×5 ベース"),
+        ).program!!
+        assertEquals("5×5 ベース", partial.name)
+        assertEquals("説明", partial.description)
+        assertEquals(listOf("ワークアウト A", "ワークアウト B"), partial.days.map { it.title })
+    }
+
+    @Test
     fun `comments and week markers are ignored`() {
         val result = parse(
             """

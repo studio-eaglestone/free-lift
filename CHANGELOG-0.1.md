@@ -5,7 +5,7 @@
 - **Platform:** Android 8.0 or newer
 - **Package:** `com.studioeaglestone.freelift`
 
-FreeLift is a free, ad-free strength training log for Android. It keeps your program, sets, rest timer, plate calculator, and progress on your phone. There is no account, no ads, and no internet permission.
+FreeLift is a free, ad-free strength training log for Android. It keeps your program, sets, rest timer, plate calculator, and progress on your phone. There is no account and no ads, and the app makes no network request unless you ask it to search for or download a language pack.
 
 ## Download and install
 
@@ -62,7 +62,7 @@ This is the first FreeLift pre-release. It includes:
 
 ### Settings, schedules, and reminders
 
-- English and Korean.
+- Korean, English, and Vietnamese. More languages can be searched and downloaded from GitHub in the language picker after you confirm.
 - kg and lb units.
 - Default rest time, warm-up display, and current exercise weights.
 - Workout schedule by weekdays or by an interval with rest days between workouts.
@@ -85,8 +85,8 @@ This is the first FreeLift pre-release. It includes:
 
 ### Privacy and permissions
 
-- No internet permission.
-- Permissions are used only for the rest-timer vibration, local workout reminders, and restoring reminders after restart.
+- No background network traffic. The app contacts GitHub only after you confirm an online language search or download, and it sends no workout or profile data.
+- Permissions are used only for the rest-timer vibration, local workout reminders, restoring reminders after restart, and user-requested language pack downloads (internet and network state).
 - FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
 
 ### Documentation
@@ -101,8 +101,8 @@ This is an early pre-release. Export a JSON backup before you update, and expect
 
 ## Not included
 
-- No account, cloud sync, social feed, ads, analytics, or developer server.
-- No internet permission.
+- No account, cloud sync, social feed, ads, analytics, background sync, or developer server.
+- No network traffic unless you ask to search for or download a language pack.
 - No Health Connect integration.
 
 ## Links

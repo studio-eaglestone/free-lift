@@ -46,6 +46,9 @@ internal fun formatDate(millis: Long, localeCode: String, skeleton: String): Str
     return SimpleDateFormat(datePattern(locale, skeleton), locale).format(Date(millis))
 }
 
+internal fun formatShortTime(millis: Long, localeCode: String): String =
+    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, localeFor(localeCode)).format(Date(millis))
+
 internal fun localeFor(localeCode: String): Locale {
     val tag = LocaleTags.normalize(localeCode).ifEmpty { LocaleTags.FALLBACK }
     return Locale.forLanguageTag(tag)

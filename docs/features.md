@@ -1,6 +1,6 @@
 # Features
 
-FreeLift is a local, offline strength training log for Android. Every feature is free. There are no accounts, ads, or paid tiers.
+FreeLift is a local-first strength training log for Android. Every feature is free. There are no accounts, ads, or paid tiers. The app works offline and contacts GitHub only when you ask it to search for or download a language pack.
 
 ## Programs
 
@@ -72,14 +72,17 @@ FreeLift is a local, offline strength training log for Android. Every feature is
 
 ## Languages
 
-- Korean, English, and Vietnamese language packs. Adding another JSON pack adds a language without code changes.
+- Korean, English, and Vietnamese are built in. Adding another JSON pack to `language-pack/` on `main` adds a language without code changes or an app release.
 - Change the language in Settings or on the welcome screen. When the phone language is not supported, English is used.
-- Searchable language picker with native language names and **Follow system language**.
-- All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). See [languages.md](languages.md).
+- Local-first searchable language picker with native language names, locale codes, statuses, last-checked date, and **Follow system language**. Search filters bundled, downloaded, and previously listed packs on the device.
+- **Search online for more languages** asks for confirmation before connecting to GitHub. It checks connectivity first, warns when the connection is metered, shows a rate-limit reset time when needed, and keeps the previous list on failure.
+- Download a listed language from the picker after confirming the size and data use. Updates appear when the GitHub file SHA changes; removing a downloaded pack asks for confirmation, and removing the active pack returns to **Follow system language**. Bundled packs cannot be removed or replaced.
+- Downloaded packs are stored in `language_packs.db` with size, SHA, and download time. They are cache, not user data, and are not included in backups. See [storage.md](storage.md).
+- All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). Built-in program names, descriptions, and day titles can be translated with the optional `templates` field in a pack. See [languages.md](languages.md) and [remote-language-packs.md](remote-language-packs.md).
 
 ## Not included
 
-- No account, cloud sync, social feed, ads, analytics, or developer server.
-- No internet permission.
+- No account, cloud sync, social feed, ads, analytics, background sync, or developer server.
+- No network traffic unless you ask to search for or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data.
 - No Health Connect integration.
 - FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.

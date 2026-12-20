@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
@@ -52,7 +54,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val languageRepository = LanguageRepository(applicationContext)
+        val languageRepository = LanguageRepository.getInstance(applicationContext)
         setContent {
             FreeLiftTheme {
                 FreeLiftApp(languageRepository)
@@ -72,18 +74,22 @@ private enum class AppTab(val labelKey: String, val icon: ImageVector) {
 @Composable
 private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val viewModel: FreeLiftViewModel = viewModel()
+    val languageState by languageRepository.state.collectAsState()
     var locale by rememberSaveable { mutableStateOf(languageRepository.initialLocale()) }
     var followSystem by rememberSaveable { mutableStateOf(languageRepository.isFollowingSystem()) }
     val configuration = LocalConfiguration.current
-    val systemLocale = remember(configuration) { languageRepository.systemLocale() }
-    val languages = remember { languageRepository.packs.values.sortedBy { it.name.lowercase() } }
+    val systemLocale = remember(configuration, languageState.packs) { languageRepository.systemLocale() }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
-    val strings = remember(locale) { languageRepository.stringsFor(locale) }
+    val strings = remember(locale, languageState.packs) { languageRepository.stringsFor(locale) }
 
-    LaunchedEffect(followSystem, configuration) {
+    LaunchedEffect(followSystem, configuration, languageState.packs) {
         if (followSystem) {
             val resolved = languageRepository.systemLocale()
             if (resolved != locale) locale = resolved
+        } else if (LocaleTags.matchLocale(locale, languageState.packs.keys) == null) {
+            languageRepository.clearLocale()
+            followSystem = true
+            locale = languageRepository.systemLocale()
         }
     }
 
@@ -98,7 +104,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
         OnboardingScreen(
             viewModel = viewModel,
             strings = strings,
-            languages = languages,
+            languageRepository = languageRepository,
             currentLocale = locale,
             followSystem = followSystem,
             systemLocale = systemLocale,

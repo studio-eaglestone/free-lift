@@ -1,6 +1,17 @@
 # Remote language packs (design)
 
-Status: **proposal, not implemented**. The current app still has no network permissions and loads only the bundled packs in [`language-pack/`](../language-pack/).
+Status: **implemented** (remote language packs v1). This document records the approved design and validation rules. See [Implementation status](#implementation-status) for what shipped.
+
+## Implementation status
+
+- Optional `templates` in pack JSON overlays built-in program names, descriptions, and day titles; template `.txt` files are never downloaded. Custom programs are never overlaid.
+- One process-scoped `LanguageRepository` exposes `StateFlow<LanguagePackState>` with merged packs, a fully rebuilt `ExerciseCatalog`, cached catalogue, downloads, and last-checked time. `LanguagePackManager` owns refresh, download/update, and remove operations; every change rebuilds the catalog and publishes a new snapshot.
+- `SqliteLanguagePackStore` uses the separate `language_packs.db` (`SQLiteOpenHelper`, WAL, `catalogue`/`meta`/`downloads`). Catalogue updates are one transaction; a download is saved, reparsed from the stored row, then activated. Stored rows that fail validation are logged, skipped, and deleted on load.
+- `GitHubLanguagePackRemote` uses `HttpURLConnection` with fixed `main` endpoints (`api.github.com` Contents API and `raw.githubusercontent.com` files), HTTPS host checks, timeouts, byte caps, and rate-limit headers (`x-ratelimit-reset`, `retry-after`). Redirects are followed manually: each target is checked against the HTTPS GitHub host allowlist before the next request. A 403 counts as rate limited only when `x-ratelimit-remaining: 0` or `retry-after` is present. No token, user URL, background sync, or automatic retry exists.
+- Validation enforces the 256 KiB cap, strict UTF-8, listed size and Git blob SHA-1, strict `parseLanguagePack` schema including `templates`, locale/file-name identity, no bundled locale replacement, exercise name/alias conflict rejection against bundled and other downloaded packs, and placeholder parity with bundled English.
+- The shared picker shows statuses, last-checked date, local search, online-search confirmation, mobile-data warnings, offline and rate-limit errors, download/update/remove dialogs, and closes after selecting or updating the active pack. Removing the active pack returns to **Follow system language**.
+- The manifest declares `INTERNET` and `ACCESS_NETWORK_STATE`; the release workflow checks a strict permission allowlist. `ko`, `en`, and `vi` packs include the new strings with key parity. README, docs, and Wiki privacy/network wording were updated.
+- Tests: JVM coverage for pack/template parsing, catalogue parsing, validation, manager flows with fake store/remote, the GitHub client with a fake transport (URL allowlist, redirects, 403/429 headers, size caps, errors), and template overlay; emulator checks covered production GitHub search plus a local mock for download, update, removal, hidden locale, offline, metered warnings, rate-limit errors, and invalid pack/update rejection.
 
 ## Goal
 
@@ -15,7 +26,7 @@ Keep the FreeLift promises:
 
 GitHub is already the release and source host, so no backend service is added. Packs still add an external host connection and two normal Android permissions: `INTERNET` and `ACCESS_NETWORK_STATE`. Those changes need clear user consent and updated privacy documents.
 
-## Current state
+## Starting point (before implementation)
 
 - `LanguageRepository` reads every `*.json` file in the APK asset root (`language-pack/*.json`), parses it with strict `parseLanguagePack`, and indexes it by `locale`. It also builds the `ExerciseCatalog` from every pack's display names and aliases.
 - `AppStrings` looks up a key in the active pack, then in English, then returns the key.
@@ -231,31 +242,31 @@ Security and privacy boundaries:
 - GitHub sees the user's IP address, request time, and `User-Agent` when the user uses an online action. The app sends no workout data, profile, contacts, device ID, or account. GitHub's own privacy policy applies to those requests.
 - No analytics or crash reporting are added.
 
-### Permission, privacy, and release changes at implementation time
+### Permission, privacy, and release changes (implemented)
 
-- Add `INTERNET` and `ACCESS_NETWORK_STATE`. `ConnectivityManager.getActiveNetwork()` and `getNetworkCapabilities()` require `ACCESS_NETWORK_STATE`. Both are normal permissions with no runtime prompt, so the in-app consent dialogs are the user's control.
-- Update `.github/workflows/release.yml`. It currently fails on any `INTERNET` permission. Replace that check with an allowlist check: `VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `INTERNET`, and `ACCESS_NETWORK_STATE` are allowed; any other permission fails the build.
-- Update the "no internet permission" statements in `README.md`, `docs/privacy.md`, `docs/features.md`, `docs/architecture.md`, `docs/storage.md`, `docs/development.md`, and the Wiki (Home, User Guide, FAQ, Install and privacy wording as needed). The accurate promise becomes: "No network unless you ask to search or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data."
-- Update `docs/languages.md` with the download flow and the difference between bundled and downloaded packs once the feature exists.
-- Add new UI strings to the bundled packs (`ko`, `en`, `vi`) for buttons, dialogs, statuses, and errors. Keep all three packs at key parity.
-- Use `HttpURLConnection` (built into Android), `org.json` (already used), and coroutines. Do not add OkHttp, Ktor, Room, or WorkManager for v1. Run network calls off the main thread and cancel them if the picker closes.
+- Added `INTERNET` and `ACCESS_NETWORK_STATE`. `ConnectivityManager.getActiveNetwork()` and `getNetworkCapabilities()` require `ACCESS_NETWORK_STATE`. Both are normal permissions with no runtime prompt, so the in-app consent dialogs are the user's control.
+- Updated `.github/workflows/release.yml` with a strict permission allowlist: `VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `INTERNET`, and `ACCESS_NETWORK_STATE` are allowed and required; AndroidX Core's app-scoped `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is also allowed; any other permission fails the build. Both `uses-permission` and `uses-permission-sdk-23` entries are checked.
+- Updated the "no internet permission" statements in `README.md`, `docs/privacy.md`, `docs/features.md`, `docs/architecture.md`, `docs/storage.md`, `docs/development.md`, `SECURITY.md`, `CHANGELOG-0.1.md`, and all 12 Wiki pages. The accurate promise is: "No network unless you ask to search or download a language pack. FreeLift connects only to GitHub and sends no workout or profile data."
+- Updated `docs/languages.md` with the download flow and the difference between bundled and downloaded packs.
+- Added UI strings to the bundled packs (`ko`, `en`, `vi`) for buttons, dialogs, statuses, and errors. All three packs stay at key parity.
+- Used `HttpURLConnection` (built into Android), `org.json` (already used), and coroutines. No OkHttp, Ktor, Room, or WorkManager was added for v1. Network calls run off the main thread.
 
-### UI text sketch
+### UI text (shipped strings)
 
-These are starting points; actual strings live in the language packs. Dialog bodies are above.
+The strings live in the language packs; the table lists the English values.
 
 | Place | English text |
 | --- | --- |
-| Picker action | Search online for more languages |
-| Status | Built in / Downloaded / Not downloaded / Update available / No longer listed |
+| Picker action | Search for more languages |
+| Status | Built in / Downloaded / Not downloaded / Update available / No longer in the online list |
 | Last checked | Last checked: {date} |
 | Update action | Update |
 | Remove dialog title | Remove downloaded language? |
 | Remove dialog body | FreeLift will delete the downloaded {language} pack. You can download it again later. |
-| Offline error | No internet connection. |
-| Rate limit error | GitHub is limiting requests. Try again after {time}. |
+| Offline error | You are offline. Connect to the internet and try again. |
+| Rate limit error | GitHub is limiting requests right now. Try again after {time}. |
 | Other failure | Could not reach GitHub. Try again later. |
-| List up to date | No new languages. |
+| List up to date | No new languages were found. |
 | List changed | {count} new languages found. |
 
 ## Limitations and follow-ups
@@ -264,7 +275,9 @@ These are starting points; actual strings live in the language packs. Dialog bod
 - **GitHub dependency and rate limit.** Online search depends on GitHub's API and on `main` being reachable. The 60/hour unauthenticated limit is shared by all requests from the user's IP. Explicit, user-started checks make this unlikely to matter. If it does, the next step is a small generated `language-pack/index.json` served from a raw URL or CDN, not an embedded GitHub token.
 - **Publishing on `main`.** Any pack merged to `main` is live for the next online search. Treat merging a pack as publishing. Bundled-pack tests still run on the repository's bundled files; a new remote-only pack is validated on the device before use. If staging is needed later, serve packs from a dedicated branch and change the ref in code.
 
-## Implementation plan (not started)
+## Implementation plan (completed)
+
+All four steps below are implemented and tested; the list is kept for history.
 
 1. **Pack format and data layer:** add optional `templates` support to the pack parser and built-in template overlay; add `LanguagePackStore` (`language_packs.db`), catalogue/download loading, bundled + downloaded merge, the single shared repository snapshot, and full catalog rebuild on change. Add JVM tests with fake data.
 2. **Remote client:** add listing and file download with HTTPS host allowlist, size cap, timeout, rate-limit and error mapping, and all validation checks. Inject a transport so unit tests never call GitHub. Test size/SHA mismatch, bad JSON, locale mismatch, bundled collision, alias collision, template validation, placeholder mismatch, missing keys with English fallback, non-JSON entries, and HTTP errors.

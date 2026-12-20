@@ -49,7 +49,7 @@ class WorkoutReminderReceiver : BroadcastReceiver() {
         )
         manager.createNotificationChannel(channel)
 
-        val strings = LanguageRepository(context).let { repository ->
+        val strings = LanguageRepository.getInstance(context).let { repository ->
             repository.stringsFor(repository.initialLocale())
         }
         val openIntent = Intent(context, MainActivity::class.java).apply {

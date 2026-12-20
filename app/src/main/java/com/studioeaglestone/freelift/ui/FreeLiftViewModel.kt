@@ -11,6 +11,7 @@ import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
+import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ExerciseProgress
 import com.studioeaglestone.freelift.core.ExerciseType
@@ -56,8 +57,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
     private val templateRepository = ProgramTemplateRepository(application)
-    private val languageRepository = LanguageRepository(application)
-    private val exerciseCatalog = languageRepository.exerciseCatalog
+    private val languageRepository = LanguageRepository.getInstance(application)
+    private val exerciseCatalog: ExerciseCatalog
+        get() = languageRepository.state.value.exerciseCatalog
     private val restNotifier = RestNotifier(application)
     private val engine = WorkoutEngine()
 
@@ -89,11 +91,18 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun availablePrograms(locale: String): List<ProgramSummary> =
-        templateRepository.summaries(data.customPrograms, locale, exerciseCatalog)
+        templateRepository.summaries(
+            data.customPrograms,
+            locale,
+            exerciseCatalog,
+            languageRepository.templateTextsFor(locale),
+        )
 
     fun program(id: String, locale: String): WorkoutProgram? {
-        val text = data.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
-        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog).program
+        val custom = data.customPrograms[id]
+        val text = custom ?: templateRepository.builtInTexts[id] ?: return null
+        val templateText = if (custom == null) languageRepository.templateTextsFor(locale)[id] else null
+        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog, templateText).program
     }
 
     fun activeProgram(locale: String = activeLocale): WorkoutProgram {
@@ -501,8 +510,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun programFor(source: AppData, id: String, locale: String): WorkoutProgram? {
-        val text = source.customPrograms[id] ?: templateRepository.builtInTexts[id] ?: return null
-        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog).program
+        val custom = source.customPrograms[id]
+        val text = custom ?: templateRepository.builtInTexts[id] ?: return null
+        val templateText = if (custom == null) languageRepository.templateTextsFor(locale)[id] else null
+        return ProgramTemplateParser.parse(id, text, locale, exerciseCatalog, templateText).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

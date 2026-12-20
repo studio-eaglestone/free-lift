@@ -1,6 +1,9 @@
 package com.studioeaglestone.freelift.i18n
 
+import com.studioeaglestone.freelift.core.BUILT_IN_TEMPLATE_IDS
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.core.ProgramTemplateText
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class LanguagePack(
@@ -9,6 +12,7 @@ data class LanguagePack(
     val strings: Map<String, String>,
     val englishName: String = name,
     val exerciseAliases: Map<String, List<String>> = emptyMap(),
+    val templates: Map<String, ProgramTemplateText> = emptyMap(),
 )
 
 fun parseLanguagePack(json: String): LanguagePack {
@@ -59,12 +63,63 @@ fun parseLanguagePack(json: String): LanguagePack {
         }
     }
 
+    val templates = mutableMapOf<String, ProgramTemplateText>()
+    if (root.has("templates") && !root.isNull("templates")) {
+        val group = root.get("templates") as? JSONObject
+            ?: throw IllegalArgumentException("templates must be an object")
+        for (id in group.keys()) {
+            require(id in BUILT_IN_TEMPLATE_IDS) { "templates.$id is not a built-in template" }
+            val obj = group.get(id) as? JSONObject
+                ?: throw IllegalArgumentException("templates.$id must be an object")
+            for (field in obj.keys()) {
+                require(field == "name" || field == "description" || field == "days") {
+                    "templates.$id.$field is not allowed"
+                }
+            }
+
+            fun optionalText(key: String): String? {
+                if (!obj.has(key) || obj.isNull(key)) return null
+                val value = obj.get(key)
+                if (value !is String) {
+                    throw IllegalArgumentException("templates.$id.$key must be a string")
+                }
+                val trimmed = value.trim()
+                require(trimmed.isNotEmpty()) { "templates.$id.$key must not be blank" }
+                return trimmed
+            }
+
+            val templateName = optionalText("name")
+            val templateDescription = optionalText("description")
+            val days = if (obj.has("days") && !obj.isNull("days")) {
+                val array = obj.get("days") as? JSONArray
+                    ?: throw IllegalArgumentException("templates.$id.days must be an array")
+                (0 until array.length()).map { index ->
+                    val value = array.opt(index)
+                    if (value !is String) {
+                        throw IllegalArgumentException("templates.$id.days must contain strings")
+                    }
+                    val trimmed = value.trim()
+                    require(trimmed.isNotEmpty()) { "templates.$id.days must contain non-empty strings" }
+                    trimmed
+                }
+            } else {
+                emptyList()
+            }
+            templates[id] = ProgramTemplateText(
+                name = templateName,
+                description = templateDescription,
+                days = days,
+            )
+        }
+    }
+
     return LanguagePack(
         locale = locale,
         name = name,
         strings = strings,
         englishName = root.optString("englishName").trim().ifBlank { name },
         exerciseAliases = aliases,
+        templates = templates,
     )
 }
 

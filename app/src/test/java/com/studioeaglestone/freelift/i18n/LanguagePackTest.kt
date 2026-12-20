@@ -57,6 +57,10 @@ class LanguagePackTest {
             val aliasOffenders = pack.exerciseAliases.values.flatten()
                 .filter { hangul.containsMatchIn(it) }
             assertTrue("$locale pack has Korean aliases: $aliasOffenders", aliasOffenders.isEmpty())
+            val templateOffenders = pack.templates.values.flatMap { template ->
+                listOfNotNull(template.name, template.description) + template.days
+            }.filter { hangul.containsMatchIn(it) }
+            assertTrue("$locale pack has Korean template text: $templateOffenders", templateOffenders.isEmpty())
         }
     }
 
@@ -139,6 +143,35 @@ class LanguagePackTest {
                 parseLanguagePack("""{"locale":"en","name":"X","strings":{"a":"x"},"exerciseAliases":{"squat":[" "]}}""")
             }.isFailure,
         )
+    }
+
+    @Test
+    fun `pack parser validates optional templates`() {
+        val ok = parseLanguagePack(
+            """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":{"base-5x5":{"name":"5×5 ベース","description":"説明","days":["A","B"]}}}""",
+        )
+        val template = ok.templates.getValue("base-5x5")
+        assertEquals("5×5 ベース", template.name)
+        assertEquals("説明", template.description)
+        assertEquals(listOf("A", "B"), template.days)
+        val partial = parseLanguagePack(
+            """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":{"base-5x5":{"days":["A"]}}}""",
+        )
+        assertTrue(partial.templates.getValue("base-5x5").name == null)
+        assertTrue(parseLanguagePack("""{"locale":"ja","name":"日本語","strings":{"a":"x"}}""").templates.isEmpty())
+
+        fun rejects(templates: String) {
+            val json = """{"locale":"ja","name":"日本語","strings":{"a":"x"},"templates":$templates}"""
+            assertTrue("accepted $templates", runCatching { parseLanguagePack(json) }.isFailure)
+        }
+        rejects("[]")
+        rejects("""{"unknown-template":{"name":"X"}}""")
+        rejects("""{"base-5x5":{"extra":"X"}}""")
+        rejects("""{"base-5x5":{"name":" "}}""")
+        rejects("""{"base-5x5":{"description":3}}""")
+        rejects("""{"base-5x5":{"days":["A"," "]}}""")
+        rejects("""{"base-5x5":{"days":"A"}}""")
+        rejects("""{"base-5x5":[]}""")
     }
 
     @Test

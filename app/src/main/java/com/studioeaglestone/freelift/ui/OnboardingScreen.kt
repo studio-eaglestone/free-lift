@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +56,8 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.i18n.AppStrings
-import com.studioeaglestone.freelift.i18n.LanguagePack
+import com.studioeaglestone.freelift.i18n.LanguageRepository
+import com.studioeaglestone.freelift.i18n.buildLanguageOptions
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -73,7 +75,7 @@ private const val TEAM_NAME = "Studio Eagle Stone"
 fun OnboardingScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
-    languages: List<LanguagePack>,
+    languageRepository: LanguageRepository,
     currentLocale: String,
     followSystem: Boolean,
     systemLocale: String,
@@ -102,7 +104,7 @@ fun OnboardingScreen(
         WelcomeStep(
             strings = strings,
             previewProgram = viewModel.program(DEFAULT_PROGRAM_ID, strings.current.locale),
-            languages = languages,
+            languageRepository = languageRepository,
             currentLocale = currentLocale,
             followSystem = followSystem,
             systemLocale = systemLocale,
@@ -436,7 +438,7 @@ fun OnboardingScreen(
 private fun WelcomeStep(
     strings: AppStrings,
     previewProgram: WorkoutProgram?,
-    languages: List<LanguagePack>,
+    languageRepository: LanguageRepository,
     currentLocale: String,
     followSystem: Boolean,
     systemLocale: String,
@@ -447,7 +449,9 @@ private fun WelcomeStep(
     modifier: Modifier = Modifier,
 ) {
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
-    val currentLanguageName = languages.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
+    val languageState by languageRepository.state.collectAsState()
+    val languageOptions = remember(languageState) { buildLanguageOptions(languageState) }
+    val currentLanguageName = languageOptions.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -486,7 +490,7 @@ private fun WelcomeStep(
         if (showLanguagePicker) {
             LanguagePickerDialog(
                 strings = strings,
-                languages = languages,
+                languageRepository = languageRepository,
                 currentLocale = currentLocale,
                 followSystem = followSystem,
                 systemLocale = systemLocale,

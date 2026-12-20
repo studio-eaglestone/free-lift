@@ -1,6 +1,6 @@
 # Storage
 
-FreeLift keeps all data on the device. There is no server, no account, and no internet permission. This document explains how the app stores data, the modern Android storage options that were reviewed, and the encryption options considered.
+FreeLift keeps user data on the device. There is no server, no account, and no background network access. The app declares network permissions only for user-requested language pack searches and downloads from GitHub. This document explains how the app stores data, the modern Android storage options that were reviewed, and the encryption options considered.
 
 ## Current implementation
 
@@ -21,6 +21,21 @@ Workout data is stored in a private SQLite database: `freelift.db` in the app's 
 | `custom_programs` | User-made program templates by id. |
 
 Small settings stay in `SharedPreferences`: `settings_prefs` (unit, rest time, warm-up, reminder, rest timer) and `language_prefs` (selected locale).
+
+### Language pack cache
+
+Downloaded language packs and the cached remote language list use a separate private SQLite database: `language_packs.db` in the app's `databases/` folder (`i18n/LanguagePackStore.kt`, `SQLiteOpenHelper`, WAL, version 1). The app avoids Room here too.
+
+| Table | Contents |
+| --- | --- |
+| `catalogue` | Last successful GitHub listing: locale, file name, Git blob SHA, size, and listing time |
+| `meta` | Small key-value metadata; currently `last_checked_at` in epoch milliseconds |
+| `downloads` | Downloaded packs keyed by locale: file name, SHA, byte size, raw JSON text, and download time |
+
+- Bundled packs in the APK (`language-pack/*.json`) are always authoritative; a remote file cannot replace a bundled locale.
+- A catalogue refresh replaces `catalogue` and updates `last_checked_at` in one transaction. A download or update writes one row with its download time in one transaction and is reparsed from the stored row before it becomes active. If a stored row fails validation on load, the app logs it, skips it, and deletes it.
+- Downloaded packs are cache, not user data. Backup export/import and Reset app data do not include or delete them; the **Remove** action in the language picker deletes a downloaded pack. Removing the active pack returns the app to **Follow system language**.
+- Validation before saving or activating a remote pack checks the 256 KiB size cap, UTF-8 text, listed size and Git blob SHA-1, strict `parseLanguagePack` schema including optional `templates`, locale/file-name identity, bundled-locale collision, exercise name/alias conflicts, and placeholder parity against bundled English. Storage format details are in [languages.md](languages.md) and [remote-language-packs.md](remote-language-packs.md).
 
 ### Migration from the old store
 
@@ -43,14 +58,14 @@ Backup export writes a JSON file to a location chosen with Android's document pi
 
 ### Decision
 
-Workout history is a growing list of structured records. FreeLift moved it from one SharedPreferences JSON string to SQLite because SQLite gives transactions, indexed queries, and incremental writes. The app uses the built-in `SQLiteOpenHelper` instead of Room to keep the build simple and avoid adding libraries or build plugins. The schema is versioned (`DATABASE_VERSION`) so later versions can add migrations. Moving settings from SharedPreferences to DataStore is a possible later cleanup; it does not affect workout records.
+Workout history is a growing list of structured records. FreeLift moved it from one SharedPreferences JSON string to SQLite because SQLite gives transactions, indexed queries, and incremental writes. The app uses the built-in `SQLiteOpenHelper` instead of Room to keep the build simple and avoid adding libraries or build plugins. The language pack catalogue and downloads use the same built-in helper approach in a separate database so the disposable cache stays separate from workout history. Schemas are versioned (`DATABASE_VERSION`) so later versions can add migrations. Moving settings from SharedPreferences to DataStore is a possible later cleanup; it does not affect workout records.
 
 ## Encryption options reviewed
 
 | Option | What it gives | Status |
 | --- | --- | --- |
 | Android file-based encryption (FBE) | Encryption managed by Android. All devices launching with Android 10 or newer must use it. App data is encrypted at rest with device and user keys. | Active by default on modern devices. |
-| App-private storage sandbox | Normal apps cannot read another app's private database or preferences. | Used for `freelift.db` and SharedPreferences. |
+| App-private storage sandbox | Normal apps cannot read another app's private database or preferences. | Used for `freelift.db`, `language_packs.db`, and SharedPreferences. |
 | Jetpack Security `EncryptedSharedPreferences` / `EncryptedFile` | Keystore-backed encrypted preferences and files. | Not used. All `security-crypto` APIs were deprecated in version 1.1.0 and the library has no further releases. |
 | SQLCipher for Android | Transparent AES-256 encryption of the SQLite database file. Integrates with Room or a support helper factory. The app must manage the passphrase. | Not enabled. SQLCipher is a third-party native library. It adds native binaries and app size, which conflicts with keeping FreeLift free of extra libraries. |
 | Android Keystore with AES-GCM | Non-exportable keys in the Keystore. The recommended cipher is `AES/GCM/NoPadding`. | Could wrap a random SQLCipher passphrase or encrypt selected values. Not needed for the current app-private SQLite file, which is protected by FBE. |

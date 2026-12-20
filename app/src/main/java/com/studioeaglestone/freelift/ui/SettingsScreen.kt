@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 import com.studioeaglestone.freelift.i18n.LanguageRepository
+import com.studioeaglestone.freelift.i18n.buildLanguageOptions
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -77,9 +79,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val packs = remember { languageRepository.packs }
-    val languages = remember(packs) { packs.values.sortedBy { it.name.lowercase() } }
-    val currentLanguageName = languages.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
+    val languageState by languageRepository.state.collectAsState()
+    val languageOptions = remember(languageState) { buildLanguageOptions(languageState) }
+    val currentLanguageName = languageOptions.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
     val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
     val weightExercises = activeProgram?.allExercises().orEmpty()
@@ -444,7 +446,7 @@ fun SettingsScreen(
     if (showLanguagePicker) {
         LanguagePickerDialog(
             strings = strings,
-            languages = languages,
+            languageRepository = languageRepository,
             currentLocale = currentLocale,
             followSystem = followSystem,
             systemLocale = systemLocale,

@@ -1,10 +1,11 @@
 package com.studioeaglestone.freelift.data
 
 import android.content.Context
+import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
-import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.ProgramTemplateText
 
 /** Loads built-in workout templates from the workout-template/ asset folder. */
 class ProgramTemplateRepository(context: Context) {
@@ -29,9 +30,10 @@ class ProgramTemplateRepository(context: Context) {
         customPrograms: Map<String, String>,
         locale: String,
         catalog: ExerciseCatalog,
+        templateTexts: Map<String, ProgramTemplateText> = emptyMap(),
     ): List<ProgramSummary> {
         val builtIns = builtInTexts.map { (id, text) ->
-            val result = ProgramTemplateParser.parse(id, text, locale, catalog)
+            val result = ProgramTemplateParser.parse(id, text, locale, catalog, templateTexts[id])
             ProgramSummary(id = id, program = result.program, builtIn = true, errors = result.errors)
         }.sortedBy { if (it.id == DEFAULT_PROGRAM_ID) 0 else 1 }
 

@@ -23,6 +23,22 @@ data class ProgramSummary(
     val description: String get() = program?.description.orEmpty()
 }
 
+/** Optional translated text for a built-in program template, stored in a language pack. */
+data class ProgramTemplateText(
+    val name: String? = null,
+    val description: String? = null,
+    val days: List<String> = emptyList(),
+)
+
+/** Built-in template file IDs that a language pack may translate with [ProgramTemplateText]. */
+val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
+    "base-5x5",
+    "base-5x5-plus",
+    "beginner-linear-5x5",
+    "upper-lower-4-day",
+    "push-pull-legs",
+)
+
 /**
  * Parses a workout template text file.
  *
@@ -56,13 +72,15 @@ object ProgramTemplateParser {
         text: String,
         locale: String,
         catalog: ExerciseCatalog,
+        templateText: ProgramTemplateText? = null,
     ): TemplateParseResult {
         val errors = mutableListOf<TemplateError>()
         var name: String? = null
-        var description = ""
+        var description = templateText?.description?.takeIf { it.isNotBlank() }.orEmpty()
         var schedule: WorkoutScheduleSettings? = null
         val days = mutableListOf<DayBuilder>()
         var currentDay: DayBuilder? = null
+        var dayIndex = 0
 
         text.lines().forEachIndexed { index, rawLine ->
             val lineNo = index + 1
@@ -74,9 +92,11 @@ object ProgramTemplateParser {
                 if (rawTitle.isEmpty()) {
                     errors += TemplateError(lineNo, "template.error.day_title")
                 } else {
-                    val builder = DayBuilder(lineNo, localized(rawTitle, locale))
+                    val translatedTitle = templateText?.days?.getOrNull(dayIndex)?.takeIf { it.isNotBlank() }
+                    val builder = DayBuilder(lineNo, translatedTitle ?: localized(rawTitle, locale))
                     days += builder
                     currentDay = builder
+                    dayIndex += 1
                 }
                 return@forEachIndexed
             }
@@ -92,14 +112,16 @@ object ProgramTemplateParser {
                 val value = line.substring(colon + 1).trim()
                 when (key) {
                     "name" -> {
-                        val localizedValue = localized(value, locale)
+                        val localizedValue = templateText?.name?.takeIf { it.isNotBlank() } ?: localized(value, locale)
                         if (localizedValue.isBlank()) {
                             errors += TemplateError(lineNo, "template.error.missing_name")
                         } else {
                             name = localizedValue
                         }
                     }
-                    "description" -> description = localized(value, locale)
+                    "description" -> {
+                        description = templateText?.description?.takeIf { it.isNotBlank() } ?: localized(value, locale)
+                    }
                     "schedule" -> {
                         val parsed = parseSchedule(value)
                         if (parsed == null) {

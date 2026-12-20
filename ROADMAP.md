@@ -16,6 +16,7 @@ Status date: 2026-12-19
 | 6 | Data stability tests | Medium | Planned |
 | 7 | Feature ideas for after release | Medium, after release | Planned |
 | 8 | Feedback policy (issues only) | Low | Done |
+| 9 | Remote language packs | Medium | Done |
 
 ## Delivery plan
 
@@ -69,7 +70,7 @@ Done:
 - Changed the Korean language code from `kr` to `ko` and migrated saved language settings.
 - Documented the English rule for commit messages and pull requests.
 - Added release signing configuration in `app/build.gradle.kts`. It reads the git-ignored `keystore.properties` file when present.
-- Added a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, verifies the signature and APK metadata (package, version, and no internet permission), writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed. Tags starting with `v0.` are marked as pre-releases. A manual `workflow_dispatch` run builds and uploads the artifacts without creating a release; enabling its publish option on the default branch creates tag `v<version>` and publishes the GitHub Release with the matching changelog file.
+- Added a GitHub Actions release workflow (`.github/workflows/release.yml`) that runs tests, builds and signs the release APK, verifies the signature and APK metadata (package, version, and a strict permission allowlist), writes a SHA-256 checksum, and creates a GitHub Release when a `v*` tag is pushed. Tags starting with `v0.` are marked as pre-releases. A manual `workflow_dispatch` run builds and uploads the artifacts without creating a release; enabling its publish option on the default branch creates tag `v<version>` and publishes the GitHub Release with the matching changelog file.
 - Added a concise README install section with the latest release link and the Wiki install guide, a three-screenshot Features gallery, Wiki user manual links, and the Powered by Freebuff footer.
 - Added the English Wiki user manual (Home, Install, User Guide, and FAQ) with current app screenshots.
 - Created the release signing key outside the repository and added the four GitHub Actions signing secrets. A manual `workflow_dispatch` run of the release workflow succeeded.
@@ -140,7 +141,7 @@ Ideas:
 
 - **Notification reliability:** check the notification permission flow and reminder behavior after reboot and in battery saver mode. Reminder restore after reboot already exists.
 - **Accessibility and large text:** check that workout screens stay usable with large font settings, since users check the app during a workout.
-- **Longer-term features:** home screen widget, Health Connect, and downloadable language packs ([design](docs/remote-language-packs.md): local-first, opt-in GitHub downloads with a local SQLite cache, validation, and consent before network use). Evaluate each against the rule that the app has no developer server. Not implemented; downloadable packs will add `INTERNET` and `ACCESS_NETWORK_STATE` and require privacy, README, Wiki, and release-workflow updates. If a feature handles health data, update `SECURITY.md` and the privacy documents at the same time.
+- **Longer-term features:** home screen widget and Health Connect. Evaluate each against the rule that the app has no developer server. Downloadable language packs are done as item 9. If a feature handles health data, update `SECURITY.md` and the privacy documents at the same time.
 
 ## 8. Feedback policy (issues only)
 
@@ -149,3 +150,17 @@ Ideas:
 **Status:** Done
 
 FreeLift is owned and maintained only by its author. Nobody else can change the code, documentation, or repository. See the README for how to send bug reports and feature requests. A Discord community is planned for later. `SECURITY.md` is in place.
+
+## 9. Remote language packs
+
+**Priority:** Medium
+
+**Status:** Done
+
+Implemented the local-first remote language pack framework described in [docs/remote-language-packs.md](docs/remote-language-packs.md):
+
+- Bundled Korean, English, and Vietnamese packs stay authoritative. Remote packs add other locales and can translate built-in program names, descriptions, and day titles with the optional `templates` field.
+- One process-wide `LanguageRepository` exposes an observable snapshot. Downloaded packs and the cached GitHub catalogue live in the separate `language_packs.db` SQLite database.
+- The language picker lists bundled, downloaded, and cached remote packs with statuses, offers an explicit **Search online for more languages** action with confirmation and mobile-data warnings, and supports download, update, and removal.
+- Remote files are fetched from the fixed `main` branch with HTTPS host checks, size and Git blob SHA-1 checks, strict schema and identity checks, exercise name conflict checks, placeholder parity checks against English, and a reparse before activation. No background sync, analytics, or developer server was added.
+- The manifest now declares `INTERNET` and `ACCESS_NETWORK_STATE`; the release workflow checks a strict permission allowlist. Privacy, storage, architecture, feature, language, development, README, and Wiki documents were updated.

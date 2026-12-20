@@ -31,7 +31,7 @@ GitHub Actions builds and publishes releases with [`.github/workflows/release.ym
 1. Reads `versionName` and `versionCode` from Gradle (`:app:printVersion`).
 2. Checks that a tag push matches `versionName`.
 3. Runs the unit tests and builds the signed release APK with the keystore stored in GitHub Actions secrets.
-4. Verifies the APK signature with `apksigner` and checks the package name, version, and permissions with `aapt2`. The APK must not request `android.permission.INTERNET`.
+4. Verifies the APK signature with `apksigner` and checks the package name, version, and permissions with `aapt2`. The release APK must contain the required permissions (`VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `INTERNET`, `ACCESS_NETWORK_STATE`) and may only add AndroidX Core's app-scoped `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` signature permission. Any other permission fails the build.
 5. Writes `FreeLift-v<version>.apk` and `FreeLift-v<version>.apk.sha256`.
 6. A separate release job creates a GitHub Release and attaches both files. It runs when a matching `v*` tag is pushed, or when the manual workflow run has **Publish this build as a GitHub Release** enabled on the default branch. A manual publish creates tag `v<version>` at the tested commit. If the tag or release already exists, the job fails with a clear message. If `CHANGELOG-<version>.md` exists and is not empty (for example `CHANGELOG-0.1.1.md` for `v0.1.1`), the job uses that file as the release notes. Otherwise, it checks `CHANGELOG-<major>.<minor>.md` (for example `CHANGELOG-0.1.md` for `v0.1.0`). Otherwise, it uses GitHub's generated notes. Tags starting with `v0.` are marked as pre-releases.
 
@@ -91,7 +91,7 @@ app/src/main/java/com/studioeaglestone/freelift/
 ├── MainActivity.kt
 ├── core/     pure Kotlin game rules, parsers, stats, calculators
 ├── data/     SQLite data store, settings, templates, reminders
-├── i18n/     language packs and string lookup
+├── i18n/     language packs, validation, remote client, SQLite cache, snapshot manager
 └── ui/       Compose screens, ViewModel, theme
 language-pack/      ko.json, en.json, vi.json (bundled as APK assets)
 workout-template/   built-in program templates (bundled as APK assets)
@@ -102,8 +102,11 @@ workout-template/   built-in program templates (bundled as APK assets)
 ## Tests
 
 - `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
-- `app/src/test/.../i18n/LanguagePackTest.kt` discovers every pack in `language-pack/` and checks strict parsing, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts.
-- `LocaleTagsTest` covers BCP 47 matching, `ExerciseIdsTest` covers Unicode IDs, and `ui/DateFormattingTest` covers CLDR skeleton selection with a test seam. Template tests loop over all bundled locales and an unsupported locale to check English fallback.
+- `app/src/test/.../i18n/LanguagePackTest.kt` discovers every pack in `language-pack/` and checks strict parsing, optional `templates` validation, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts.
+- `app/src/test/.../i18n/RemoteLanguagePackTest.kt` covers catalogue parsing, locale/file-name rules, Git blob SHA-1, size/UTF-8/schema/identity/bundled-locale checks, exercise conflict (including existing downloaded packs) and placeholder validation, and language option statuses.
+- `app/src/test/.../i18n/LanguagePackRemoteTest.kt` uses a fake transport to cover the GitHub client URL allowlist, manual redirect handling, rate-limit header classification, size limits, and transport failures without calling GitHub.
+- `app/src/test/.../i18n/LanguagePackManagerTest.kt` uses an in-memory store and fake remote to cover bundled plus downloaded merge, invalid or conflicting stored rows, catalogue refresh and failures, download validation and storage errors, update success/failure, removal, and exercise catalog rebuilds without calling GitHub.
+- `LocaleTagsTest` covers BCP 47 matching, `ExerciseIdsTest` covers Unicode IDs, and `ui/DateFormattingTest` covers CLDR skeleton selection with a test seam. Template tests loop over all bundled locales and an unsupported locale to check English fallback and `templates` overlay behavior.
 
 Run all unit tests with `./gradlew :app:testDebugUnitTest`.
 
