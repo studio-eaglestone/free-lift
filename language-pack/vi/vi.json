@@ -144,7 +144,7 @@
       "rest_timer_sound": "Âm báo hết nghỉ",
       "rest_timer_sound_description": "Phát tiếng chuông khi hết thời gian nghỉ.",
       "celebration_animation": "Hiệu ứng chúc mừng khi xong buổi",
-      "celebration_animation_description": "Hiện pháo giấy ngắn và phát tiếng reo hò khi kết thúc buổi tập.",
+      "celebration_animation_description": "Hiện pháo giấy ngắn và phát tiếng reo hò khi hoàn thành mọi hiệp mà không có hiệp nào thất bại.",
       "periodization": "Tuần deload theo kế hoạch",
       "periodization_description": "Sau vài tuần luyện tập, hãy thêm một tuần deload với tạ nhẹ hơn và ít hiệp hơn. Tuần deload là một tuần luyện tập nhẹ, không phải tuần nghỉ. Tắt để tập 5×5 như bình thường.",
       "periodization_enabled": "Dùng tuần deload",

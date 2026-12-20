@@ -156,6 +156,11 @@ object WorkoutInsights {
         return remaining.takeIf { it > 1e-9 }
     }
 
+    /** True when any set in the session failed or was left incomplete. */
+    fun hasFailure(session: WorkoutSession): Boolean = session.entries.any { entry ->
+        entry.failed || entry.targetSets <= 0 || entry.completedSets < entry.targetSets
+    }
+
     fun summaryStats(session: WorkoutSession): SummaryStats = SummaryStats(
         minutes = ((session.finishedAt - session.startedAt).coerceAtLeast(0L) / 60_000L),
         volumeKg = HistoryStats.sessionVolumeKg(session),

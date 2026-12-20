@@ -53,7 +53,10 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   accent colors plus a few neutrals. No endless rain.
 - Render as a non-blocking overlay behind/around the summary. Do not block buttons or steal focus.
 - Always show the normal completion title and summary without animation. Confetti is decorative.
-- Skip confetti when either condition is true:
+- Skip confetti and the cheer sound when any set failed or was left incomplete (including an early
+  finish), so a failed workout does not get a celebration.
+- Skip confetti when any of these conditions is true:
+  - the workout has a failed or incomplete set (`WorkoutInsights.hasFailure(session)`), or
   - the app setting `celebrationAnimationEnabled` is off, or
   - system animations are disabled (`ValueAnimator.areAnimatorsEnabled() == false`, available since
     API 26 and matching the app's minSdk).
@@ -61,8 +64,8 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   are off, show the static completion state and optionally a short note in Settings.
 - Stop the effect when the screen leaves composition or the app is backgrounded. Do not keep a
   frame loop running after the burst.
-- The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when the
-  summary opens. The sound is played by `CelebrationSound` with media usage, so it follows media
+- The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when a
+  successful summary opens (no failed or incomplete sets). The sound is played by `CelebrationSound` with media usage, so it follows media
   volume and mute. It plays even when system animations are off, because only the confetti motion is
   skipped then.
 - Sound source: "Cheers" by Nocturnal_Vanguard (AuraVoice) on OpenGameArt

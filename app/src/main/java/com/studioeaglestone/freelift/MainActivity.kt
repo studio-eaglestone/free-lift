@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.LanguageRepository
@@ -210,7 +211,8 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             },
             periodizationLine = periodizationSummaryLine(viewModel.data, viewModel.settings, strings),
             recoveryWeek = wasRecoverySession(viewModel.data, viewModel.settings),
-            celebrationEnabled = viewModel.settings.celebrationAnimationEnabled,
+            celebrationEnabled = viewModel.settings.celebrationAnimationEnabled &&
+                !WorkoutInsights.hasFailure(session),
             newAchievements = viewModel.newlyUnlockedAchievements,
             failureCounts = if (viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD) {
                 viewModel.data.progress.mapValues { it.value.consecutiveFailures }

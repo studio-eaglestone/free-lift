@@ -145,7 +145,7 @@
       "rest_timer_sound": "Rest timer sound",
       "rest_timer_sound_description": "Play the boxing-bell sound when a rest period ends.",
       "celebration_animation": "Workout celebration animation",
-      "celebration_animation_description": "Show a short paper-confetti burst and play a cheer sound when a workout finishes.",
+      "celebration_animation_description": "Show a short paper-confetti burst and play a cheer sound when every set is completed without failure.",
       "periodization": "Planned deload",
       "periodization_description": "Train for several weeks, then do a deload week with lighter weights and fewer sets. A deload week is a training week, not a rest week. Turn off to use normal 5×5.",
       "periodization_enabled": "Plan deload weeks",

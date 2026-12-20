@@ -243,6 +243,29 @@ class WorkoutInsightsTest {
     }
 
     @Test
+    fun `has failure detects failed and incomplete sets`() {
+        val success = session(
+            id = 1,
+            finishedAt = 1_000L,
+            entries = listOf(entry("squat", completedSets = 5, targetSets = 5)),
+        )
+        val markedFailed = session(
+            id = 2,
+            finishedAt = 2_000L,
+            entries = listOf(entry("squat", completedSets = 5, targetSets = 5).copy(failed = true)),
+        )
+        val incomplete = session(
+            id = 3,
+            finishedAt = 3_000L,
+            entries = listOf(entry("squat", completedSets = 4, targetSets = 5)),
+        )
+
+        assertFalse(WorkoutInsights.hasFailure(success))
+        assertTrue(WorkoutInsights.hasFailure(markedFailed))
+        assertTrue(WorkoutInsights.hasFailure(incomplete))
+    }
+
+    @Test
     fun `summary stats use duration volume and completed sets`() {
         val session = session(
             id = 1,
