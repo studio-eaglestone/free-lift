@@ -50,8 +50,8 @@ wrong failure mark, an accidental workout, or a bad imported session.
   recomputed. History editing is a record correction, not a progression replay.
 - Deleting a workout removes it from history. If the deleted session was today, the workout
   reminder may fire again because today is no longer marked as trained.
-- Derived history data updates automatically: volume, graphs, Big 3 total, weekly report,
-  calendar, streak, 12-week starter block progress, badges, and history search.
+- Derived history data updates automatically: volume, graphs, Big 3 total and best Big 3
+  record, weekly report, calendar, streak, 12-week starter block progress, badges, and history search.
 - `seenAchievements` is not changed, so a badge that is earned again does not celebrate twice.
 
 ## Later phases

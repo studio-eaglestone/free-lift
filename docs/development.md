@@ -22,7 +22,7 @@ Build a debug APK:
 ./gradlew :app:assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/`. Debug builds use application ID `com.studioeaglestone.freelift.debug`, app name `FreeLift Debug`, and version name suffix `-debug` (for example `0.2.0-debug`). They install beside the release app and use the Android debug signing key.
+The debug APK is written to `app/build/outputs/apk/debug/`. Debug builds use application ID `com.studioeaglestone.freelift.debug`, app name `FreeLift Debug`, and version name suffix `-debug` (for example `0.3.0-debug`). They install beside the release app and use the Android debug signing key.
 
 ## Release builds
 
@@ -87,7 +87,7 @@ If a device has an older debug build installed under the release package ID `com
 1. Open the installed app and export a JSON backup (**Settings > Backup > Export JSON**).
 2. Uninstall the old app. This deletes its local data.
 3. Download `FreeLift-v<version>.apk` from GitHub Releases and install it.
-4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history, custom programs, language, weight unit, default rest time, warm-up display, and workout reminder settings are restored. Downloaded language packs are not in the backup; if the saved language pack is not installed, the app follows the system language. Backups from older versions do not contain settings, so importing one keeps the current settings.
+4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history, custom programs, language, weight unit, default rest time, warm-up display, workout feedback switches, recovery cycle and failure rules, per-workout increase, per-exercise increments, and workout reminder settings are restored. Downloaded language packs are not in the backup; if the saved language pack is not installed, the app follows the system language. Backups from older versions do not contain settings, so importing one keeps the current settings.
 
 Do not install debug builds on a phone that uses the release app. Use the separate `FreeLift Debug` app for local testing.
 
@@ -114,7 +114,8 @@ docs/               documentation, README, roadmap, security policy, license, no
 
 ## Tests
 
-- `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, cycles, history stats, calculators, reminders, rest timer rules, backup decoding, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
+- `app/src/test/.../core/` covers workout rules, program parsing and script import, built-in exercise IDs and multilingual names, periodization and failure modes, history editing rules, cycle milestones, history stats including the best Big 3 record, calculators, reminders, rest timer rules, backup decoding, backup settings, and legacy brand cleanup. `TestExercises` builds the exercise catalog from `language-pack/` for parser and import tests.
+- `app/src/test/.../cucumber/` and `app/src/test/resources/features/` use Cucumber-JVM (`RunCucumberTest` and `ProgramSteps`) to cover all five built-in programs in English, Korean, and Vietnamese (including structure equality with English), the template syntax, localization, schedule settings, and script import with 280 scenarios.
 - `app/src/test/.../i18n/LanguagePackTest.kt` discovers every `<locale>/<locale>.json` pack in `language-pack/` (including remote-only `vi`) and checks strict parsing, file name and locale agreement, no duplicate locales, key parity, non-empty values, English fallback, placeholder formatting, no Hangul in non-Korean packs, and that every built-in exercise display name, alias, and ID resolves to the right exercise without conflicts. Repository template tests check all five single-language templates per locale, no mixed language tags, structure equality with English, and localized names/days.
 - `app/src/test/.../i18n/RemoteLanguagePackTest.kt` covers Git Trees catalogue parsing (v1 root files ignored, incomplete folders ignored, truncated response rejected, bad SHA/size rejected), locale/file-name rules, Git blob SHA-1, size/UTF-8/schema/identity/bundled-locale checks, exercise conflict and placeholder validation, template validation (missing/oversize/SHA/Hangul/structural drift), and language option statuses including template-only updates.
 - `app/src/test/.../i18n/LanguagePackRemoteTest.kt` uses a fake transport to cover the Git Trees URL and fixed raw URLs for the JSON plus all five templates, URL allowlist, manual redirect handling, rate-limit header classification, size limits, and transport failures without calling GitHub.

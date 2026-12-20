@@ -8,7 +8,7 @@ FreeLift stores this data in private app storage:
 
 - Profile: age, sex, body weight, experience, and optional recent lift weights
 - Workout data: active workout, workout history, current weights, program progress, custom programs, cycle and schedule, goal weights, seen badges
-- Settings: weight unit, rest time, warm-up display, workout reminder, language
+- Settings: weight unit, rest time, warm-up display, workout feedback switches, recovery cycle and failure rules, per-workout increase, workout reminder, language
 - Language pack cache: the cached GitHub language list, last checked time, and downloaded language pack JSON and built-in program template files
 
 Workout data lives in the private SQLite database `freelift.db`. Downloaded language packs and the cached remote list live in the separate private SQLite database `language_packs.db`. Settings live in the SharedPreferences files `settings_prefs` and `language_prefs`. These files are private to the app and are not shared with other apps. Data at rest is protected by Android's app sandbox. Devices that launched with Android 10 or newer must also use file-based encryption. FreeLift does not add a separate database password. Reviewed encryption options are described in [storage.md](storage.md).

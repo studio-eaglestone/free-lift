@@ -202,8 +202,9 @@ Decision: **Option C**, the program/recovery card the user pointed to. A compact
 
 The weekly count uses the current calendar week (Monday–Sunday), the same count as the week
 strip. Days left count the days after today until Sunday; Sunday shows `오늘 마지막 날`.
-For consistency, while recovery weeks are on, the 12-week starter block card also appends the
-same days-left text to its existing weekly line.
+While planned recovery weeks are on, the 12-week starter block card is hidden on the Workout tab,
+so the recovery card is the only cycle and weekly-goal tracker. Turning planned recovery weeks off
+shows the 12-week starter block again.
 
 Changing a length mid-block should not delete history. Apply the new length carefully: clamp the
 remaining sessions in the current block, or state that the new length starts with the next block.

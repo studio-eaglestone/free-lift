@@ -54,7 +54,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Workout list shows the latest 20 sessions first and loads older sessions while you scroll, with search by exercise or date and a detail view for each session.
 - Growth graph for each exercise: weight, e1RM, volume, total reps, and total time.
 - Graph ranges: 4 weeks, 6 months, 1 year, and all time. Long ranges are grouped when needed.
-- Big 3 total (squat, bench press, and deadlift).
+- Big 3 total (squat, bench press, and deadlift), plus the best Big 3 total with the first date it was reached.
 - Weekly report with sessions, volume, and comparison with last week.
 - Attendance calendar with workout, rest day, scheduled, today, and in-progress markers. Recovery-week workout days use a separate color and are grouped together per week, with the recovery count in the month summary.
 - Weekly streak, total workouts, total volume, badges, and goal weights.
@@ -70,7 +70,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Backup and import
 
-- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback settings, periodic recovery week settings, per-workout increase, failure-weight settings, and workout reminder settings.
+- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback switches, periodic recovery week settings, failure rule, per-workout increase, next-cycle increase, cycle start weight mode, per-exercise increments, and workout reminder settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
 - Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.
