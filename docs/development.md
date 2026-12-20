@@ -37,7 +37,16 @@ GitHub Actions builds and publishes releases with [`.github/workflows/release.ym
 
 Bump `appVersionName` and `appVersionCode` in `app/build.gradle.kts` before you push a tag. The workflow fails if the tag does not match `versionName`.
 
-Add or update `.change-log/CHANGELOG-<version>.md` (preferred) or `.change-log/CHANGELOG-<major>.<minor>.md` before you publish. For `v0.1.0`, `.change-log/CHANGELOG-0.1.md` is used. Keep links in that file as full URLs so they also work in the GitHub Release body.
+Add or update `.change-log/CHANGELOG-<version>.md` (preferred) or `.change-log/CHANGELOG-<major>.<minor>.md` before you publish. For `v0.1.0`, `.change-log/CHANGELOG-0.1.md` is used. Keep links in that file as full URLs so they also work in the GitHub Release body. Describe only the changes in that version; do not add later features to an older file.
+
+Use the same release-note layout for every version. Copy [`.change-log/TEMPLATE.md`](../.change-log/TEMPLATE.md) to `.change-log/CHANGELOG-<version>.md` and fill it in:
+
+- Start with a centered header: version title, status line, a download button that links to the tag's APK, links to the APK, SHA-256 checksum, install guide, and user manual, and a **Versions** line that links to the other releases and the all-releases page.
+- Keep a short summary and the install note visible below the header.
+- Put the full details in `## Release details` as separate `<details>` accordions, one per category: `✨ New features`, `🐛 Bug fixes`, `⚙️ Improvements`, `🔒 Privacy and permissions`, `📝 Documentation and tooling`, and `📌 Not included`. Add only the categories that apply.
+- Keep `## Before you update` outside the accordions so users see it without opening anything.
+- Use full URLs with the exact version tag for APK, checksum, and version links.
+- Copy the same body to the published GitHub Release with `gh release edit v<version> --notes-file .change-log/CHANGELOG-<version>.md`.
 
 To test the release build without publishing, run the workflow manually: GitHub Actions > Release APK > Run workflow. `workflow_dispatch` runs the tests, signing, and checks, then uploads the APK and checksum as workflow artifacts. It does not create a GitHub Release unless **Publish this build as a GitHub Release** is enabled on the default branch.
 
