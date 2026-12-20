@@ -10,32 +10,26 @@ class EquipmentTest {
     @Test
     fun `typical profiles match the planned gym inventory`() {
         val kg = EquipmentProfile.typical(WeightUnit.KG)
-        assertEquals(EquipmentProfile.OLYMPIC_BAR_ID, kg.defaultBarId)
-        assertEquals(20.0, kg.defaultBar.weight, 0.001)
+        assertEquals(20.0, kg.barWeight, 0.001)
         assertEquals(listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25), kg.plates.map { it.weight })
         assertEquals(listOf(2, 2, 1, 2, 1, 1, 1), kg.plates.map { it.pairsPerSide })
         assertEquals(133.75, kg.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
-        assertEquals(287.5, kg.defaultBar.weight + 2.0 * kg.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
+        assertEquals(287.5, kg.barWeight + 2.0 * kg.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
         assertFalse(kg.customized)
 
         val lb = EquipmentProfile.typical(WeightUnit.LB)
-        assertEquals(45.0, lb.defaultBar.weight, 0.001)
+        assertEquals(45.0, lb.barWeight, 0.001)
         assertEquals(listOf(45.0, 35.0, 25.0, 10.0, 5.0, 2.5), lb.plates.map { it.weight })
         assertEquals(listOf(2, 1, 2, 2, 1, 1), lb.plates.map { it.pairsPerSide })
         assertEquals(202.5, lb.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
-        assertEquals(450.0, lb.defaultBar.weight + 2.0 * lb.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
+        assertEquals(450.0, lb.barWeight + 2.0 * lb.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
     }
 
     @Test
-    fun `sanitize clamps pairs drops invalid weights and merges duplicate sizes`() {
+    fun `sanitize keeps bar weight clamps pairs drops invalid weights and merges duplicate sizes`() {
         val raw = EquipmentProfile(
             unit = WeightUnit.KG,
-            defaultBarId = "missing",
-            bars = listOf(
-                BarOption("a", "Home", 20.0),
-                BarOption("b", "Bad", 0.0),
-                BarOption("a", "Duplicate", 25.0),
-            ),
+            barWeight = 12.5,
             plates = listOf(
                 PlateStock(20.0, 99),
                 PlateStock(20.0, 1),
@@ -48,39 +42,36 @@ class EquipmentTest {
 
         val clean = EquipmentProfile.sanitize(raw, WeightUnit.KG)
 
-        assertEquals("a", clean.defaultBarId)
-        assertEquals(listOf("a"), clean.bars.map { it.id })
-        assertEquals(20.0, clean.bars.first().weight, 0.001)
+        assertEquals(12.5, clean.barWeight, 0.001)
         assertTrue(clean.plates.any { it.weight == 20.0 && it.pairsPerSide == 10 })
         assertTrue(clean.plates.any { it.weight == 5.0 && it.pairsPerSide == 0 })
         assertTrue(clean.plates.any { it.weight == 2.5 && it.pairsPerSide == 10 })
         assertTrue(clean.plates.none { it.weight == 0.0 })
         assertTrue(clean.customized)
-        // Standard sizes stay available in the editor.
-        assertEquals(EquipmentProfile.standardPlateWeights(WeightUnit.KG), clean.plates.map { it.weight })
+        // Deleted standard sizes are not silently added back.
+        assertEquals(listOf(20.0, 5.0, 2.5), clean.plates.map { it.weight })
     }
 
     @Test
-    fun `sanitize falls back to one standard bar and typical plates when empty`() {
+    fun `sanitize keeps an empty plate list and falls back for a non-positive bar`() {
         val raw = EquipmentProfile(
             unit = WeightUnit.KG,
-            defaultBarId = "",
-            bars = emptyList(),
+            barWeight = -5.0,
             plates = emptyList(),
+            customized = true,
         )
 
         val clean = EquipmentProfile.sanitize(raw, WeightUnit.KG)
 
-        assertEquals(EquipmentProfile.standardBars(WeightUnit.KG), clean.bars)
-        assertEquals(EquipmentProfile.typical(WeightUnit.KG).plates, clean.plates)
-        assertEquals(EquipmentProfile.OLYMPIC_BAR_ID, clean.defaultBarId)
+        assertEquals(EquipmentProfile.typicalBarWeight(WeightUnit.KG), clean.barWeight, 0.001)
+        assertTrue(clean.plates.isEmpty())
+        assertTrue(clean.customized)
     }
 
     @Test
-    fun `codec round trips custom equipment and unit profiles stay separate`() {
+    fun `codec round trips bar weight and plates and allows deleting every plate`() {
         val custom = EquipmentProfile.typical(WeightUnit.KG).copy(
-            defaultBarId = "custom-bar-1",
-            bars = EquipmentProfile.standardBars(WeightUnit.KG) + BarOption("custom-bar-1", "Home", 12.5),
+            barWeight = 12.5,
             plates = EquipmentProfile.typical(WeightUnit.KG).plates + PlateStock(0.5, 2),
             customized = true,
         )
@@ -90,13 +81,47 @@ class EquipmentTest {
         assertEquals(custom, decoded)
         assertFalse(decoded.plates.any { it.weight == 45.0 })
 
-        val lb = EquipmentCodec.decode(encoded.replace("12.5", "45.0"), WeightUnit.LB)
+        val lb = EquipmentCodec.decode(encoded, WeightUnit.LB)
         assertEquals(WeightUnit.LB, lb.unit)
-        assertTrue(lb.bars.any { it.weight == 45.0 })
+        assertEquals(12.5, lb.barWeight, 0.001)
+
+        val noPlates = EquipmentProfile(
+            unit = WeightUnit.KG,
+            barWeight = 15.0,
+            plates = emptyList(),
+            customized = true,
+        )
+        assertEquals(noPlates, EquipmentCodec.decode(EquipmentCodec.encode(noPlates), WeightUnit.KG))
     }
 
     @Test
-    fun `codec falls back to typical profile on malformed json`() {
+    fun `codec migrates legacy bars and default bar selection to a bar weight`() {
+        val legacy = """
+            {
+              "defaultBarId": "home",
+              "customized": true,
+              "bars": [
+                {"id": "olympic", "name": "", "weight": 20.0},
+                {"id": "home", "name": "Home", "weight": 12.5},
+                {"id": "bad", "name": "Bad", "weight": 0.0}
+              ],
+              "plates": [
+                {"weight": 20.0, "pairsPerSide": 1},
+                {"weight": 5.0, "pairsPerSide": 2}
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = EquipmentCodec.decode(legacy, WeightUnit.KG)
+
+        assertEquals(12.5, decoded.barWeight, 0.001)
+        assertEquals(listOf(20.0, 5.0), decoded.plates.map { it.weight })
+        assertEquals(listOf(1, 2), decoded.plates.map { it.pairsPerSide })
+        assertTrue(decoded.customized)
+    }
+
+    @Test
+    fun `codec falls back to typical profile on malformed or unusable legacy json`() {
         assertEquals(
             EquipmentProfile.typical(WeightUnit.KG),
             EquipmentCodec.decode("not json", WeightUnit.KG),
@@ -104,6 +129,10 @@ class EquipmentTest {
         assertEquals(
             EquipmentProfile.typical(WeightUnit.LB),
             EquipmentCodec.decode("{\"bars\":[],\"plates\":[]}", WeightUnit.LB),
+        )
+        assertEquals(
+            EquipmentProfile.typical(WeightUnit.KG),
+            EquipmentCodec.decode("{\"bars\":[{\"weight\":-5.0}],\"plates\":[]}", WeightUnit.KG),
         )
     }
 

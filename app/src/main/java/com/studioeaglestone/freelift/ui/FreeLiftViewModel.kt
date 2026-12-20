@@ -534,48 +534,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun equipmentProfile(unit: WeightUnit = settings.unit): EquipmentProfile =
         if (unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
 
-    fun setDefaultBar(unit: WeightUnit, barId: String) {
-        val profile = equipmentProfile(unit)
-        if (profile.bars.none { it.id == barId }) return
-        val changed = profile.defaultBarId != barId
-        updateEquipment(
-            unit,
-            profile.copy(
-                defaultBarId = barId,
-                customized = profile.customized || changed,
-            ),
-        )
-    }
-
-    fun addCustomBar(unit: WeightUnit, name: String, weight: Double) {
+    fun setBarWeight(unit: WeightUnit, weight: Double) {
         if (!weight.isFinite() || weight <= 0.0) return
         val profile = equipmentProfile(unit)
-        val baseId = "custom-bar-" + now()
-        var id = baseId
-        var suffix = 1
-        while (profile.bars.any { it.id == id }) {
-            id = "$baseId-$suffix"
-            suffix += 1
-        }
-        val bar = com.studioeaglestone.freelift.core.BarOption(
-            id = id,
-            name = name.trim(),
-            weight = EquipmentProfile.roundMilli(weight),
-        )
-        updateEquipment(unit, profile.copy(bars = profile.bars + bar, customized = true))
-    }
-
-    fun removeCustomBar(unit: WeightUnit, barId: String) {
-        if (EquipmentProfile.isStandardBar(barId)) return
-        val profile = equipmentProfile(unit)
-        if (profile.bars.size <= 1) return
-        val remaining = profile.bars.filterNot { it.id == barId }
-        if (remaining.isEmpty()) return
-        val defaultBarId = if (profile.defaultBarId == barId) remaining.first().id else profile.defaultBarId
-        updateEquipment(
-            unit,
-            profile.copy(defaultBarId = defaultBarId, bars = remaining, customized = true),
-        )
+        val rounded = EquipmentProfile.roundMilli(weight)
+        if (profile.barWeight == rounded) return
+        updateEquipment(unit, profile.copy(barWeight = rounded, customized = true))
     }
 
     fun setPlatePairs(unit: WeightUnit, plateWeight: Double, pairsPerSide: Int) {
@@ -609,9 +573,6 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun removePlateSize(unit: WeightUnit, weight: Double) {
         val targetMilli = EquipmentProfile.toMilli(weight)
         val profile = equipmentProfile(unit)
-        val isStandard = EquipmentProfile.standardPlateWeights(unit)
-            .any { EquipmentProfile.toMilli(it) == targetMilli }
-        if (isStandard) return
         val remaining = profile.plates.filterNot { EquipmentProfile.toMilli(it.weight) == targetMilli }
         if (remaining.size == profile.plates.size) return
         updateEquipment(unit, profile.copy(plates = remaining, customized = true))

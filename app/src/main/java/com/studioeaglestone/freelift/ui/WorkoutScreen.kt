@@ -437,7 +437,7 @@ fun WorkoutScreen(
             unit = unit,
             profile = viewModel.equipmentProfile(unit),
             strings = strings,
-            onSelectBar = { barId -> viewModel.setDefaultBar(unit, barId) },
+            onSetBarWeight = { weight -> viewModel.setBarWeight(unit, weight) },
             onEditEquipment = {
                 returnPlateExerciseId = id
                 equipmentReturnToPlate = true
@@ -453,9 +453,7 @@ fun WorkoutScreen(
             unit = unit,
             profile = viewModel.equipmentProfile(unit),
             strings = strings,
-            onSetDefaultBar = { barId -> viewModel.setDefaultBar(unit, barId) },
-            onAddBar = { name, weight -> viewModel.addCustomBar(unit, name, weight) },
-            onRemoveBar = { barId -> viewModel.removeCustomBar(unit, barId) },
+            onSetBarWeight = { weight -> viewModel.setBarWeight(unit, weight) },
             onSetPlatePairs = { weight, pairs -> viewModel.setPlatePairs(unit, weight, pairs) },
             onAddPlate = { weight, pairs -> viewModel.addPlateSize(unit, weight, pairs) },
             onRemovePlate = { weight -> viewModel.removePlateSize(unit, weight) },

@@ -75,7 +75,7 @@ object PlateCalculator {
         profile: EquipmentProfile = EquipmentProfile.typical(unit),
     ): PlateResult {
         val safeProfile = EquipmentProfile.sanitize(profile, unit)
-        val barDisplay = safeProfile.defaultBar.weight
+        val barDisplay = safeProfile.barWeight
         val barMilli = EquipmentProfile.toMilli(barDisplay)
         val targetMilli = if (targetWeight.isFinite()) EquipmentProfile.toMilli(targetWeight) else 0L
 

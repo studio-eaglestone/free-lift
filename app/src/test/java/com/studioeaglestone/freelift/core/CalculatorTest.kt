@@ -44,8 +44,7 @@ class CalculatorTest {
     fun `plate calculator finds bounded exact combination that greedy misses`() {
         val profile = EquipmentProfile(
             unit = WeightUnit.KG,
-            defaultBarId = EquipmentProfile.OLYMPIC_BAR_ID,
-            bars = EquipmentProfile.standardBars(WeightUnit.KG),
+            barWeight = 20.0,
             plates = listOf(PlateStock(25.0, 1), PlateStock(20.0, 2)),
         )
 
@@ -60,8 +59,7 @@ class CalculatorTest {
     fun `plate calculator reports closest below and next above from owned plates`() {
         val profile = EquipmentProfile(
             unit = WeightUnit.KG,
-            defaultBarId = EquipmentProfile.OLYMPIC_BAR_ID,
-            bars = EquipmentProfile.standardBars(WeightUnit.KG),
+            barWeight = 20.0,
             plates = listOf(PlateStock(20.0, 1), PlateStock(5.0, 1)),
         )
 
@@ -89,8 +87,7 @@ class CalculatorTest {
     fun `plate calculator tie prefers fewer plates then heavier plates first`() {
         val profile = EquipmentProfile(
             unit = WeightUnit.KG,
-            defaultBarId = EquipmentProfile.OLYMPIC_BAR_ID,
-            bars = EquipmentProfile.standardBars(WeightUnit.KG),
+            barWeight = 20.0,
             plates = listOf(
                 PlateStock(25.0, 1),
                 PlateStock(20.0, 2),
@@ -148,7 +145,7 @@ class CalculatorTest {
         assertEquals(95.0, exact.selected!!.total, 0.001)
 
         val typical = EquipmentProfile.typical(WeightUnit.LB)
-        assertEquals(45.0, typical.defaultBar.weight, 0.001)
+        assertEquals(45.0, typical.barWeight, 0.001)
         assertEquals(450.0, 45.0 + 2.0 * typical.plates.sumOf { it.weight * it.pairsPerSide }, 0.001)
     }
 

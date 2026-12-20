@@ -2,7 +2,6 @@ package com.studioeaglestone.freelift.data
 
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
-import com.studioeaglestone.freelift.core.BarOption
 import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.EquipmentProfile
 import com.studioeaglestone.freelift.core.PlateStock
@@ -150,8 +149,7 @@ class BackupSettingsCodecTest {
     @Test
     fun `equipment profiles round trip and old or invalid backups fall back to typical`() {
         val customKg = EquipmentProfile.typical(WeightUnit.KG).copy(
-            defaultBarId = "custom-bar-1",
-            bars = EquipmentProfile.standardBars(WeightUnit.KG) + BarOption("custom-bar-1", "Home", 12.5),
+            barWeight = 12.5,
             plates = EquipmentProfile.typical(WeightUnit.KG).plates + PlateStock(0.5, 2),
             customized = true,
         )
@@ -191,8 +189,7 @@ class BackupSettingsCodecTest {
             )
         }.toString()
         val invalidSettings = BackupSettingsCodec.decode(invalidJson)!!.settings!!
-        assertEquals(EquipmentProfile.standardBars(WeightUnit.KG), invalidSettings.equipmentKg.bars)
-        assertTrue(invalidSettings.equipmentKg.plates.any { it.weight == 20.0 && it.pairsPerSide == 10 })
+        assertEquals(EquipmentProfile.typical(WeightUnit.KG), invalidSettings.equipmentKg)
         assertEquals(EquipmentProfile.typical(WeightUnit.LB), invalidSettings.equipmentLb)
     }
 

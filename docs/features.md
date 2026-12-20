@@ -39,8 +39,8 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Warm-up rows appear only on the current exercise card while a workout is active when warm-up display is on in Settings. The Settings toggle includes its source note.
 - Warm-up sets use working-weight percentages: empty bar × 5, 50% × 3, 75% × 1 (deadlift 70% × 2). This is a simplified mix of ExRx.net and Starting Strength/StrongLifts practice, not an official standard. See [warmup-review.md](warmup-review.md).
 - Warm-up calculator and plate calculator are available for the current exercise during a workout.
-- The plate calculator opens as a bottom sheet with the exact or closest load, a per-side plate diagram and text list, an editable target weight, a bar selector, and a link to **My equipment**. It uses the saved bar and plate counts for the current unit (kg or lb), never suggests plates the user does not own, and never changes the workout weight.
-- **My equipment** is available from the calculator and from Settings › Plate calculator. It stores the default bar, custom bars, plate sizes, and pairs per side separately for kg and lb. Equipment settings are saved on the device and included in JSON backups.
+- The plate calculator opens as a bottom sheet with the exact or closest load, a per-side plate diagram and text list, an editable target weight, a bar weight change action, and a link to **My equipment**. It uses the saved bar weight and plate counts for the current unit (kg or lb), never suggests plates the user does not own, and never changes the workout weight.
+- **My equipment** is available from the calculator and from Settings › Plate calculator. It stores one bar weight, plate sizes, and pairs per side separately for kg and lb. Any plate size can be removed, including standard sizes, and added again later; **Reset to typical gym** restores the default bar weight and plate list. Equipment settings are saved on the device and included in JSON backups.
 - Switch between kg and lb in Settings. The change applies to weights, increments, and calculators.
 
 ## Schedule and reminders

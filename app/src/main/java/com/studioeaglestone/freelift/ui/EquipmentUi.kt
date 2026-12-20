@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -37,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,9 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.studioeaglestone.freelift.core.BarOption
 import com.studioeaglestone.freelift.core.EquipmentProfile
 import com.studioeaglestone.freelift.core.PlateCalculator
 import com.studioeaglestone.freelift.core.PlateLoad
@@ -78,17 +73,10 @@ import com.studioeaglestone.freelift.i18n.AppStrings
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-internal fun barDisplayName(bar: BarOption, strings: AppStrings): String = when (bar.id) {
-    EquipmentProfile.OLYMPIC_BAR_ID -> strings["equipment.bar_olympic"]
-    EquipmentProfile.BAR_15_KG_ID -> strings["equipment.bar_15kg"]
-    EquipmentProfile.BAR_35_LB_ID -> strings["equipment.bar_35lb"]
-    else -> bar.name.ifBlank { strings["equipment.custom_bar"] }
-}
-
 internal fun equipmentSummaryLine(profile: EquipmentProfile, unit: WeightUnit, strings: AppStrings): String =
     strings.format(
         "settings.plate_calculator_summary",
-        "bar" to "${barDisplayName(profile.defaultBar, strings)} ${WeightMath.formatDisplay(profile.defaultBar.weight, unit)}",
+        "bar" to WeightMath.formatDisplay(profile.barWeight, unit),
         "sizes" to profile.availableSizeCount.toString(),
     )
 
@@ -115,7 +103,7 @@ internal fun PlateCalculatorSheet(
     unit: WeightUnit,
     profile: EquipmentProfile,
     strings: AppStrings,
-    onSelectBar: (String) -> Unit,
+    onSetBarWeight: (Double) -> Unit,
     onEditEquipment: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -129,7 +117,7 @@ internal fun PlateCalculatorSheet(
     }
     var target by remember(workingWeightKg, unit) { mutableStateOf(workingDisplay) }
     var selectedChoice by remember { mutableStateOf<CandidateChoice?>(null) }
-    var barPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var showBarWeight by rememberSaveable { mutableStateOf(false) }
 
     val result = remember(target, unit, profile) {
         PlateCalculator.calculate(target, unit, profile)
@@ -348,41 +336,16 @@ internal fun PlateCalculatorSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "${barDisplayName(profile.defaultBar, strings)} " +
-                                WeightMath.formatDisplay(profile.defaultBar.weight, unit),
+                            text = WeightMath.formatDisplay(profile.barWeight, unit),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            onClick = { barPickerOpen = !barPickerOpen },
+                            onClick = { showBarWeight = true },
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             Text(strings["workout.plate_change"])
-                        }
-                    }
-                    if (barPickerOpen) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            profile.bars.forEach { bar ->
-                                FilterChip(
-                                    selected = bar.id == profile.defaultBarId,
-                                    onClick = {
-                                        onSelectBar(bar.id)
-                                        barPickerOpen = false
-                                    },
-                                    label = {
-                                        Text(
-                                            "${barDisplayName(bar, strings)} " +
-                                                WeightMath.formatDisplay(bar.weight, unit),
-                                        )
-                                    },
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                )
-                            }
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -432,6 +395,19 @@ internal fun PlateCalculatorSheet(
                 Text(strings["common.done"])
             }
         }
+    }
+
+    if (showBarWeight) {
+        BarWeightDialog(
+            unit = unit,
+            currentWeight = profile.barWeight,
+            strings = strings,
+            onDismiss = { showBarWeight = false },
+            onConfirm = { weight ->
+                onSetBarWeight(weight)
+                showBarWeight = false
+            },
+        )
     }
 }
 
@@ -678,16 +654,14 @@ internal fun EquipmentEditorDialog(
     unit: WeightUnit,
     profile: EquipmentProfile,
     strings: AppStrings,
-    onSetDefaultBar: (String) -> Unit,
-    onAddBar: (String, Double) -> Unit,
-    onRemoveBar: (String) -> Unit,
+    onSetBarWeight: (Double) -> Unit,
     onSetPlatePairs: (Double, Int) -> Unit,
     onAddPlate: (Double, Int) -> Unit,
     onRemovePlate: (Double) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var showAddBar by rememberSaveable { mutableStateOf(false) }
+    var showBarWeight by rememberSaveable { mutableStateOf(false) }
     var showAddPlate by rememberSaveable { mutableStateOf(false) }
     var showResetConfirm by rememberSaveable { mutableStateOf(false) }
 
@@ -748,58 +722,29 @@ internal fun EquipmentEditorDialog(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    profile.bars.forEach { bar ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .selectable(
-                                    selected = profile.defaultBarId == bar.id,
-                                    role = Role.RadioButton,
-                                    onClick = { onSetDefaultBar(bar.id) },
-                                )
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            RadioButton(
-                                selected = profile.defaultBarId == bar.id,
-                                onClick = null,
-                            )
-                            Text(
-                                text = barDisplayName(bar, strings),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = WeightMath.formatDisplay(bar.weight, unit),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            if (!EquipmentProfile.isStandardBar(bar.id)) {
-                                val removeLabel = strings.format(
-                                    "equipment.remove_bar",
-                                    "name" to barDisplayName(bar, strings),
-                                )
-                                TextButton(
-                                    onClick = { onRemoveBar(bar.id) },
-                                    contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .semantics { contentDescription = removeLabel },
-                                ) {
-                                    Text("✕")
-                                }
-                            }
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { showAddBar = true },
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("+ " + strings["equipment.add_bar"])
+                        Text(
+                            text = strings["equipment.bar_weight"],
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = WeightMath.formatDisplay(profile.barWeight, unit),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        TextButton(
+                            onClick = { showBarWeight = true },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(strings["workout.plate_change"])
+                        }
                     }
 
                     HorizontalDivider()
@@ -814,14 +759,8 @@ internal fun EquipmentEditorDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    val standardMilli = remember(unit) {
-                        EquipmentProfile.standardPlateWeights(unit)
-                            .map { EquipmentProfile.toMilli(it) }
-                            .toSet()
-                    }
                     profile.plates.forEach { stock ->
                         val weightText = WeightMath.formatDisplay(stock.weight, unit)
-                        val isCustom = EquipmentProfile.toMilli(stock.weight) !in standardMilli
                         val summary = if (stock.pairsPerSide == 1) {
                             strings["equipment.pair_summary_one"]
                         } else {
@@ -847,33 +786,37 @@ internal fun EquipmentEditorDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = weightText,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (stock.pairsPerSide == 0) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                )
-                                Text(
-                                    text = summary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                if (isCustom) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = weightText,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (stock.pairsPerSide == 0) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
                                     val removeLabel = strings.format("equipment.remove", "weight" to weightText)
                                     TextButton(
                                         onClick = { onRemovePlate(stock.weight) },
                                         contentPadding = PaddingValues(0.dp),
                                         modifier = Modifier
-                                            .heightIn(min = 48.dp)
+                                            .size(48.dp)
                                             .semantics { contentDescription = removeLabel },
                                     ) {
                                         Text("✕")
                                     }
                                 }
+                                Text(
+                                    text = summary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             PlateStepButton(
                                 label = "−",
@@ -925,14 +868,15 @@ internal fun EquipmentEditorDialog(
         }
     }
 
-    if (showAddBar) {
-        AddBarDialog(
+    if (showBarWeight) {
+        BarWeightDialog(
             unit = unit,
+            currentWeight = profile.barWeight,
             strings = strings,
-            onDismiss = { showAddBar = false },
-            onConfirm = { name, weight ->
-                onAddBar(name, weight)
-                showAddBar = false
+            onDismiss = { showBarWeight = false },
+            onConfirm = { weight ->
+                onSetBarWeight(weight)
+                showBarWeight = false
             },
         )
     }
@@ -1004,28 +948,23 @@ private fun PlateStepButton(
 }
 
 @Composable
-private fun AddBarDialog(
+private fun BarWeightDialog(
     unit: WeightUnit,
+    currentWeight: Double,
     strings: AppStrings,
     onDismiss: () -> Unit,
-    onConfirm: (String, Double) -> Unit,
+    onConfirm: (Double) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var weightText by rememberSaveable { mutableStateOf("") }
+    var weightText by rememberSaveable(currentWeight, unit) {
+        mutableStateOf(WeightMath.formatDisplayValue(roundToHundredths(currentWeight), unit))
+    }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings["equipment.add_bar"]) },
+        title = { Text(strings["equipment.bar_weight"]) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { if (it.length <= 40) name = it },
-                    label = { Text(strings["equipment.bar_name"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
                 OutlinedTextField(
                     value = weightText,
                     onValueChange = { raw ->
@@ -1058,11 +997,11 @@ private fun AddBarDialog(
                     if (weight == null) {
                         error = strings["equipment.invalid_value"]
                     } else {
-                        onConfirm(name.trim(), weight)
+                        onConfirm(weight)
                     }
                 },
             ) {
-                Text(strings["equipment.add"])
+                Text(strings["common.done"])
             }
         },
         dismissButton = {

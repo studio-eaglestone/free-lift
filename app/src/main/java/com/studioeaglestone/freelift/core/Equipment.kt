@@ -4,13 +4,6 @@ import kotlin.math.roundToLong
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One selectable bar. The weight is stored in the profile's display unit. */
-data class BarOption(
-    val id: String,
-    val name: String,
-    val weight: Double,
-)
-
 /** Owned plates of one size. [pairsPerSide] is the limit used per side. */
 data class PlateStock(
     val weight: Double,
@@ -20,15 +13,11 @@ data class PlateStock(
 /** Equipment available for one weight unit. Values are in that unit, never converted. */
 data class EquipmentProfile(
     val unit: WeightUnit,
-    val defaultBarId: String,
-    val bars: List<BarOption>,
+    val barWeight: Double,
     val plates: List<PlateStock>,
     /** False while the profile still matches the typical gym setup. */
     val customized: Boolean = false,
 ) {
-    val defaultBar: BarOption
-        get() = bars.firstOrNull { it.id == defaultBarId } ?: bars.first()
-
     /** Plate sizes that can actually be loaded (at least one pair). */
     val availableSizeCount: Int
         get() = plates.count { it.pairsPerSide > 0 }
@@ -38,9 +27,6 @@ data class EquipmentProfile(
 
     companion object {
         const val MAX_PAIRS_PER_SIDE = 10
-        const val OLYMPIC_BAR_ID = "olympic"
-        const val BAR_15_KG_ID = "bar-15"
-        const val BAR_35_LB_ID = "bar-35"
 
         private val KG_PLATE_COUNTS = listOf(
             25.0 to 2,
@@ -60,59 +46,31 @@ data class EquipmentProfile(
             2.5 to 1,
         )
 
+        fun typicalBarWeight(unit: WeightUnit): Double =
+            if (unit == WeightUnit.KG) 20.0 else 45.0
+
         fun standardPlateWeights(unit: WeightUnit): List<Double> =
             if (unit == WeightUnit.KG) KG_PLATE_COUNTS.map { it.first } else LB_PLATE_COUNTS.map { it.first }
-
-        fun standardBars(unit: WeightUnit): List<BarOption> =
-            if (unit == WeightUnit.KG) {
-                listOf(
-                    BarOption(OLYMPIC_BAR_ID, "", 20.0),
-                    BarOption(BAR_15_KG_ID, "", 15.0),
-                )
-            } else {
-                listOf(
-                    BarOption(OLYMPIC_BAR_ID, "", 45.0),
-                    BarOption(BAR_35_LB_ID, "", 35.0),
-                )
-            }
-
-        fun isStandardBar(id: String): Boolean =
-            id == OLYMPIC_BAR_ID || id == BAR_15_KG_ID || id == BAR_35_LB_ID
 
         /** The default "typical gym" profile for [unit]. Counts are pairs per side. */
         fun typical(unit: WeightUnit, customized: Boolean = false): EquipmentProfile {
             val counts = if (unit == WeightUnit.KG) KG_PLATE_COUNTS else LB_PLATE_COUNTS
             return EquipmentProfile(
                 unit = unit,
-                defaultBarId = OLYMPIC_BAR_ID,
-                bars = standardBars(unit),
+                barWeight = typicalBarWeight(unit),
                 plates = counts.map { (weight, pairs) -> PlateStock(weight, pairs) },
                 customized = customized,
             )
         }
 
         /**
-         * Clamps pair counts, drops non-positive or non-finite weights, merges duplicate plate
-         * sizes (keeping the larger count), guarantees at least one bar, and falls back to the
-         * typical lists when nothing usable remains.
+         * Clamps pair counts, drops non-positive or non-finite weights, and merges duplicate
+         * plate sizes (keeping the larger count). An empty plate list stays empty so the user
+         * can delete every size; a non-positive bar weight falls back to the typical bar.
          */
         fun sanitize(profile: EquipmentProfile, unit: WeightUnit): EquipmentProfile {
-            val barsSeen = mutableSetOf<String>()
-            val cleanBars = mutableListOf<BarOption>()
-            profile.bars.forEachIndexed { index, bar ->
-                val weight = roundMilli(bar.weight)
-                if (!weight.isFinite() || weight <= 0.0) return@forEachIndexed
-                val id = bar.id.trim().ifBlank { "custom-bar-${toMilli(weight)}-$index" }
-                if (!barsSeen.add(id)) return@forEachIndexed
-                cleanBars += BarOption(
-                    id = id,
-                    name = bar.name.trim(),
-                    weight = weight,
-                )
-            }
-            val bars = cleanBars.ifEmpty { standardBars(unit) }
-            val requestedDefault = profile.defaultBarId.trim()
-            val defaultBarId = if (bars.any { it.id == requestedDefault }) requestedDefault else bars.first().id
+            val rawBar = roundMilli(profile.barWeight)
+            val barWeight = if (rawBar.isFinite() && rawBar > 0.0) rawBar else typicalBarWeight(unit)
 
             val plateCounts = linkedMapOf<Long, Int>()
             profile.plates.forEach { stock ->
@@ -123,24 +81,15 @@ data class EquipmentProfile(
                 val current = plateCounts[key]
                 plateCounts[key] = if (current == null) pairs else maxOf(current, pairs)
             }
-            val plates = if (plateCounts.isEmpty()) {
-                typical(unit).plates
-            } else {
-                standardPlateWeights(unit).forEach { standard ->
-                    val key = toMilli(standard)
-                    if (key !in plateCounts) plateCounts[key] = 0
+            val plates = plateCounts.entries
+                .sortedByDescending { it.key }
+                .map { (weightMilli, pairs) ->
+                    PlateStock(fromMilli(weightMilli), pairs.coerceIn(0, MAX_PAIRS_PER_SIDE))
                 }
-                plateCounts.entries
-                    .sortedByDescending { it.key }
-                    .map { (weightMilli, pairs) ->
-                        PlateStock(fromMilli(weightMilli), pairs.coerceIn(0, MAX_PAIRS_PER_SIDE))
-                    }
-            }
 
             return EquipmentProfile(
                 unit = unit,
-                defaultBarId = defaultBarId,
-                bars = bars,
+                barWeight = barWeight,
                 plates = plates,
                 customized = profile.customized,
             )
@@ -162,22 +111,8 @@ object EquipmentCodec {
         toJson(profile).toString()
 
     fun toJson(profile: EquipmentProfile): JSONObject = JSONObject().apply {
-        put("defaultBarId", profile.defaultBarId)
+        put("barWeight", profile.barWeight)
         put("customized", profile.customized)
-        put(
-            "bars",
-            JSONArray().apply {
-                profile.bars.forEach { bar ->
-                    put(
-                        JSONObject().apply {
-                            put("id", bar.id)
-                            put("name", bar.name)
-                            put("weight", bar.weight)
-                        },
-                    )
-                }
-            },
-        )
         put(
             "plates",
             JSONArray().apply {
@@ -198,23 +133,19 @@ object EquipmentCodec {
             ?: EquipmentProfile.typical(unit)
 
     fun fromJson(obj: JSONObject, unit: WeightUnit): EquipmentProfile {
-        val bars = mutableListOf<BarOption>()
-        obj.optJSONArray("bars")?.let { array ->
-            for (index in 0 until array.length()) {
-                val bar = array.optJSONObject(index) ?: continue
-                val weight = bar.optDouble("weight", Double.NaN)
-                if (!weight.isFinite()) continue
-                bars += BarOption(
-                    id = bar.optString("id", ""),
-                    name = bar.optString("name", ""),
-                    weight = weight,
-                )
-            }
+        val hasBarWeight = obj.has("barWeight")
+        val legacyBarWeight = if (hasBarWeight) null else legacyBarWeight(obj)
+        val rawBarWeight = when {
+            hasBarWeight -> obj.optDouble("barWeight", Double.NaN)
+            legacyBarWeight != null -> legacyBarWeight
+            else -> Double.NaN
         }
+
+        val platesArray = obj.optJSONArray("plates")
         val plates = mutableListOf<PlateStock>()
-        obj.optJSONArray("plates")?.let { array ->
-            for (index in 0 until array.length()) {
-                val plate = array.optJSONObject(index) ?: continue
+        if (platesArray != null) {
+            for (index in 0 until platesArray.length()) {
+                val plate = platesArray.optJSONObject(index) ?: continue
                 val weight = plate.optDouble("weight", Double.NaN)
                 if (!weight.isFinite()) continue
                 plates += PlateStock(
@@ -223,15 +154,37 @@ object EquipmentCodec {
                 )
             }
         }
+
+        // Legacy backups used bars/defaultBarId and always seeded the standard plate sizes.
+        // Import a usable legacy profile, but fall back to typical defaults when it has no
+        // usable bar or plate data. New-format profiles may intentionally have no plates.
+        if (!hasBarWeight && (legacyBarWeight == null || platesArray == null || platesArray.length() == 0)) {
+            return EquipmentProfile.typical(unit)
+        }
+
         return EquipmentProfile.sanitize(
             EquipmentProfile(
                 unit = unit,
-                defaultBarId = obj.optString("defaultBarId", ""),
-                bars = bars,
+                barWeight = rawBarWeight,
                 plates = plates,
                 customized = obj.optBoolean("customized", false),
             ),
             unit,
         )
+    }
+
+    private fun legacyBarWeight(obj: JSONObject): Double? {
+        val bars = obj.optJSONArray("bars") ?: return null
+        val defaultBarId = obj.optString("defaultBarId", "")
+        var firstValid: Double? = null
+        var defaultWeight: Double? = null
+        for (index in 0 until bars.length()) {
+            val bar = bars.optJSONObject(index) ?: continue
+            val weight = bar.optDouble("weight", Double.NaN)
+            if (!weight.isFinite() || weight <= 0.0) continue
+            if (firstValid == null) firstValid = weight
+            if (bar.optString("id", "") == defaultBarId) defaultWeight = weight
+        }
+        return defaultWeight ?: firstValid
     }
 }
