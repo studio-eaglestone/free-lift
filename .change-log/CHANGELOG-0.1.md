@@ -1,27 +1,31 @@
-# FreeLift 0.1 Pre-release
+<div align="center">
 
-- **Version:** 0.1.0 (versionCode 1)
-- **Status:** Pre-release
-- **Platform:** Android 8.0 or newer
-- **Package:** `com.studioeaglestone.freelift`
+# FreeLift v0.1.0
 
-FreeLift is a free, ad-free strength training log for Android. It keeps your program, sets, rest timer, plate calculator, and progress on your phone. There is no account and no ads, and the app makes no network request unless you ask it to search for or download a language pack.
+**Pre-release** · Android 8.0+ · `com.studioeaglestone.freelift`
 
-## Download and install
+[![Download FreeLift v0.1.0 APK](https://img.shields.io/badge/Download-FreeLift_v0.1.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/studio-eaglestone/free-lift/releases/download/v0.1.0/FreeLift-v0.1.0.apk)
 
-- [Download the latest release](https://github.com/studio-eaglestone/free-lift/releases/latest)
-- APK file: `FreeLift-v0.1.0.apk`
-- Checksum file: `FreeLift-v0.1.0.apk.sha256`
-- [Install guide](https://github.com/studio-eaglestone/free-lift/wiki/Install)
-- [English user manual](https://github.com/studio-eaglestone/free-lift/wiki/User-Guide)
+[APK file](https://github.com/studio-eaglestone/free-lift/releases/download/v0.1.0/FreeLift-v0.1.0.apk) · [SHA-256 checksum](https://github.com/studio-eaglestone/free-lift/releases/download/v0.1.0/FreeLift-v0.1.0.apk.sha256) · [Install guide](https://github.com/studio-eaglestone/free-lift/wiki/Install) · [User manual](https://github.com/studio-eaglestone/free-lift/wiki/User-Guide)
 
-FreeLift is installed directly from GitHub Releases, not an app store. Android 8.0 or newer is required. Early `v0.x` releases are marked **Pre-release**; if the release link opens the Releases page, open the newest pre-release.
+**Versions:** [v0.2.0 (newer)](https://github.com/studio-eaglestone/free-lift/releases/tag/v0.2.0) · **v0.1.0 (this release)** · [All releases](https://github.com/studio-eaglestone/free-lift/releases)
 
-## What's new in 0.1
+</div>
+
+---
+
+FreeLift is a free, ad-free strength training log for Android. It keeps your program, sets, rest timer, plate calculator, and progress on your phone. There is no account and no ads, and the app has no internet permission.
 
 This is the first FreeLift pre-release. It includes:
 
-### Workout logging
+> FreeLift is installed directly from GitHub Releases, not an app store. Android 8.0 or newer is required. Early `v0.x` releases are marked **Pre-release**; if the release link opens the Releases page, open the newest pre-release.
+
+## Release details
+
+<details>
+<summary><b>✨ New features</b></summary>
+
+#### Workout logging
 
 - One-tap set logging with immediate saving.
 - Failed-set handling, including clearing a failure marked by mistake.
@@ -31,14 +35,14 @@ This is the first FreeLift pre-release. It includes:
 - A workout summary with increases, failures, deloads, the next workout, and new badges.
 - Finish early with incomplete sets recorded as failed, or cancel a workout without saving its sets.
 
-### Rest timer and calculators
+#### Rest timer and calculators
 
 - Automatic rest timer after each working set and warm-up set.
 - `+15s` and `−15s` controls, skip rest, extra rest after a failed set, and vibration when the timer ends.
 - Optional warm-up sets before working sets.
 - Warm-up calculator and plate calculator during a workout. The plate calculator shows plates per side and reports weight that cannot be loaded with the selected plates.
 
-### Programs
+#### Programs
 
 - Five built-in programs:
   - Base 5×5
@@ -46,10 +50,10 @@ This is the first FreeLift pre-release. It includes:
   - Beginner Linear 5×5
   - Push Pull Legs 3-Day
   - Upper Lower 4-Day
-- Custom programs written as text with a syntax guide, copy-and-edit for built-in programs with a clean single-language template for the active language, custom exercises, bodyweight and timed exercises, and language-tagged text for custom programs.
+- Custom programs written as text with a syntax guide, copy-and-edit for built-in programs, custom exercises, bodyweight and timed exercises, and bilingual `Korean | English` text.
 - Program search by program or exercise, with program changes locked after sets or failures are recorded in a workout.
 
-### History and progress
+#### History and progress
 
 - Progress summary with weekly streak, workouts this week, days together, total workouts, total volume, and goal hits.
 - Weekly report with sessions and volume compared with the previous week.
@@ -60,22 +64,22 @@ This is the first FreeLift pre-release. It includes:
 - Badges for workouts, streaks, total volume, and goals.
 - Recent workouts with search by exercise or date and a detail view for each session.
 
-### Settings, schedules, and reminders
+#### Settings, schedules, and reminders
 
-- English and Korean are built in. Other languages, including Vietnamese, can be searched and downloaded from GitHub in the language picker after you confirm, together with their localized built-in program templates. Built-in programs switch automatically with the language; custom programs stay as written.
+- English and Korean.
 - kg and lb units.
 - Default rest time, warm-up display, and current exercise weights.
 - Workout schedule by weekdays or by an interval with rest days between workouts.
 - Optional local workout reminder at a chosen time on workout days, skipped after a completed or started workout. Android 13 and newer need notification permission.
 - Reminders are restored after the phone restarts.
 
-### First-launch setup
+#### First-launch setup
 
 - Welcome screen with a language choice.
 - Optional starting weight suggestions based on body weight, age, sex, experience, and optional recent 10-rep weights.
 - Skip setup and start with default weights.
 
-### Data and backup
+#### Data and backup
 
 - Local SQLite storage. The app has no server, account, cloud sync, ads, or analytics.
 - JSON backup export from Settings.
@@ -83,36 +87,42 @@ This is the first FreeLift pre-release. It includes:
 - A FreeLift backup replaces the current saved data. Language, weight unit, default rest time, warm-up display, and workout reminder settings are not included in the JSON backup, so set them again after restoring on a new phone.
 - Reset app data with multiple confirmations and a countdown.
 
-### Privacy and permissions
+</details>
 
-- No background network traffic. The app contacts GitHub only after you confirm an online language search or download, and it sends no workout or profile data.
-- Permissions are used only for the rest-timer vibration, local workout reminders, restoring reminders after restart, and user-requested language pack downloads (internet and network state).
+<details>
+<summary><b>🔒 Privacy and permissions</b></summary>
+
+- No internet permission.
+- Permissions are used only for the rest-timer vibration, local workout reminders, and restoring reminders after restart.
 - FreeLift is not a medical device. Talk to a doctor before you start a program if you have pain or a health condition.
 
-### Documentation
+</details>
 
-- Updated README and documentation under `docs/` with a concise install section, latest release link, current screenshots, and Wiki links.
+<details>
+<summary><b>📝 Documentation</b></summary>
+
+- Updated README with a concise install section, latest release link, key screenshots, and Wiki links.
 - English user manual on the GitHub Wiki: Home, Install, User Guide, and FAQ, with current app screenshots.
-- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `docs/THIRD_PARTY_NOTICES.md`.
+- Feature, architecture, storage, development, language, and privacy documents under `docs/`, and third-party notices in `THIRD_PARTY_NOTICES.md`.
+
+</details>
+
+<details>
+<summary><b>📌 Not included</b></summary>
+
+- No account, cloud sync, social feed, ads, analytics, or developer server.
+- No internet permission.
+- No Health Connect integration.
+
+</details>
 
 ## Before you update
 
 This is an early pre-release. Export a JSON backup before you update, and expect changes in later versions. Bug reports and feature requests are welcome through GitHub Issues. Report security problems privately as described in [SECURITY.md](https://github.com/studio-eaglestone/free-lift/blob/main/docs/SECURITY.md).
 
-## Not included
-
-- No account, cloud sync, social feed, ads, analytics, background sync, or developer server.
-- No network traffic unless you ask to search for or download a language pack.
-- No Health Connect integration.
-
 ## Links
 
-- [GitHub repository](https://github.com/studio-eaglestone/free-lift)
-- [Latest release](https://github.com/studio-eaglestone/free-lift/releases/latest)
-- [GitHub Issues](https://github.com/studio-eaglestone/free-lift/issues)
-- [Wiki user manual](https://github.com/studio-eaglestone/free-lift/wiki)
-- [Full feature list](https://github.com/studio-eaglestone/free-lift/blob/main/docs/features.md)
-- [Privacy details](https://github.com/studio-eaglestone/free-lift/blob/main/docs/privacy.md)
+[GitHub repository](https://github.com/studio-eaglestone/free-lift) · [All releases](https://github.com/studio-eaglestone/free-lift/releases) · [GitHub Issues](https://github.com/studio-eaglestone/free-lift/issues) · [User manual](https://github.com/studio-eaglestone/free-lift/wiki) · [Full feature list](https://github.com/studio-eaglestone/free-lift/blob/main/docs/features.md) · [Privacy details](https://github.com/studio-eaglestone/free-lift/blob/main/docs/privacy.md)
 
 ## License
 
