@@ -1,6 +1,7 @@
 package com.studioeaglestone.freelift.data
 
 import android.content.Context
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.WeightUnit
 
 data class UserSettings(
@@ -9,6 +10,11 @@ data class UserSettings(
     val reminderEnabled: Boolean = false,
     val reminderMinuteOfDay: Int = DEFAULT_REMINDER_MINUTE,
     val warmupEnabled: Boolean = true,
+    val periodicDeloadEnabled: Boolean = false,
+    val trainingWeeks: Int = PeriodizationCalculator.DEFAULT_TRAINING_WEEKS,
+    val deloadWeeks: Int = PeriodizationCalculator.DEFAULT_DELOAD_WEEKS,
+    val restTimerSoundEnabled: Boolean = true,
+    val celebrationAnimationEnabled: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_REST_SECONDS = 180
@@ -28,6 +34,15 @@ class SettingsStore(context: Context) {
         reminderMinuteOfDay = prefs.getInt(KEY_REMINDER_MINUTE, UserSettings.DEFAULT_REMINDER_MINUTE)
             .coerceIn(0, 23 * 60 + 59),
         warmupEnabled = prefs.getBoolean(KEY_WARMUP_ENABLED, true),
+        periodicDeloadEnabled = prefs.getBoolean(KEY_PERIODIC_DELOAD_ENABLED, false),
+        trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(
+            prefs.getInt(KEY_TRAINING_WEEKS, PeriodizationCalculator.DEFAULT_TRAINING_WEEKS),
+        ),
+        deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(
+            prefs.getInt(KEY_DELOAD_WEEKS, PeriodizationCalculator.DEFAULT_DELOAD_WEEKS),
+        ),
+        restTimerSoundEnabled = prefs.getBoolean(KEY_REST_TIMER_SOUND_ENABLED, true),
+        celebrationAnimationEnabled = prefs.getBoolean(KEY_CELEBRATION_ANIMATION_ENABLED, true),
     )
 
     fun save(settings: UserSettings) {
@@ -37,6 +52,11 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_REMINDER_ENABLED, settings.reminderEnabled)
             .putInt(KEY_REMINDER_MINUTE, settings.reminderMinuteOfDay.coerceIn(0, 23 * 60 + 59))
             .putBoolean(KEY_WARMUP_ENABLED, settings.warmupEnabled)
+            .putBoolean(KEY_PERIODIC_DELOAD_ENABLED, settings.periodicDeloadEnabled)
+            .putInt(KEY_TRAINING_WEEKS, PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks))
+            .putInt(KEY_DELOAD_WEEKS, PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
+            .putBoolean(KEY_REST_TIMER_SOUND_ENABLED, settings.restTimerSoundEnabled)
+            .putBoolean(KEY_CELEBRATION_ANIMATION_ENABLED, settings.celebrationAnimationEnabled)
             .apply()
     }
 
@@ -87,5 +107,10 @@ class SettingsStore(context: Context) {
         const val KEY_REST_END_AT = "rest_end_at"
         const val KEY_REST_AFTER_FAILED = "rest_after_failed"
         const val KEY_WARMUP_ENABLED = "warmup_enabled"
+        const val KEY_PERIODIC_DELOAD_ENABLED = "periodic_deload_enabled"
+        const val KEY_TRAINING_WEEKS = "training_weeks"
+        const val KEY_DELOAD_WEEKS = "deload_weeks"
+        const val KEY_REST_TIMER_SOUND_ENABLED = "rest_timer_sound_enabled"
+        const val KEY_CELEBRATION_ANIMATION_ENABLED = "celebration_animation_enabled"
     }
 }

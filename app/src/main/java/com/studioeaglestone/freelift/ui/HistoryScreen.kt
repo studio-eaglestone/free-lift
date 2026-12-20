@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,7 +36,14 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +69,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.BIG3_EXERCISE_ID
 import com.studioeaglestone.freelift.core.ChartMetric
@@ -66,6 +78,7 @@ import com.studioeaglestone.freelift.core.ChartRange
 import com.studioeaglestone.freelift.core.ExercisePoint
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.HistoryEditRules
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WeightMath
@@ -76,6 +89,7 @@ import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private const val HISTORY_PAGE_SIZE = 20
 
@@ -121,6 +135,10 @@ fun HistoryScreen(
     var showGraph by rememberSaveable { mutableStateOf(false) }
     var visibleSessionCount by rememberSaveable { mutableIntStateOf(HISTORY_PAGE_SIZE) }
     var selectedSession by remember { mutableStateOf<WorkoutSession?>(null) }
+    var editingSession by remember { mutableStateOf<WorkoutSession?>(null) }
+    var sessionToDelete by remember { mutableStateOf<WorkoutSession?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var exerciseHistoryId by remember { mutableStateOf<String?>(null) }
     val todayCal = remember { Calendar.getInstance().apply { timeInMillis = now } }
     var year by rememberSaveable { mutableStateOf(todayCal.get(Calendar.YEAR)) }
@@ -249,8 +267,9 @@ fun HistoryScreen(
         return
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -396,6 +415,11 @@ fun HistoryScreen(
             }
         }
     }
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
+    }
 
     if (goalsDialog) {
         GoalsDialog(
@@ -408,12 +432,77 @@ fun HistoryScreen(
     }
 
     selectedSession?.let { session ->
+        val liveSession = history.firstOrNull { it.id == session.id } ?: session
         SessionDetailDialog(
+            session = liveSession,
+            strings = strings,
+            unit = unit,
+            localeCode = localeCode,
+            onEdit = { editingSession = liveSession },
+            onDelete = { sessionToDelete = liveSession },
+            onDismiss = { selectedSession = null },
+        )
+    }
+
+    sessionToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { sessionToDelete = null },
+            title = { Text(strings["history.delete_confirm_title"]) },
+            text = { Text(strings["history.delete_confirm_body"]) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val removed = viewModel.deleteHistorySession(target.id)
+                        sessionToDelete = null
+                        if (selectedSession?.id == target.id) selectedSession = null
+                        if (editingSession?.id == target.id) editingSession = null
+                        if (removed != null) {
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                val result = snackbarHostState.showSnackbar(
+                                    message = strings["history.deleted"],
+                                    actionLabel = strings["history.undo"],
+                                    duration = SnackbarDuration.Short,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreHistorySession(removed)
+                                }
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(strings["history.delete"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { sessionToDelete = null }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
+    }
+
+    editingSession?.let { session ->
+        EditSessionDialog(
             session = session,
             strings = strings,
             unit = unit,
             localeCode = localeCode,
-            onDismiss = { selectedSession = null },
+            incrementKgFor = { id -> viewModel.incrementKgFor(id) },
+            onDismiss = { editingSession = null },
+            onSave = { updated ->
+                viewModel.updateHistorySession(updated)
+                editingSession = null
+                selectedSession = updated
+                scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = strings["history.updated"],
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            },
         )
     }
 }
@@ -1678,6 +1767,8 @@ private fun SessionDetailDialog(
     strings: AppStrings,
     unit: WeightUnit,
     localeCode: String,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val dayTitle = session.dayTitle.ifBlank {
@@ -1728,11 +1819,306 @@ private fun SessionDetailDialog(
             }
         },
         confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(strings["history.delete"])
+                }
+                TextButton(onClick = onEdit) {
+                    Text(strings["history.edit"])
+                }
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(strings["common.close"])
             }
         },
     )
+}
+
+private data class EntryDraft(
+    val entry: SessionEntry,
+    val weightKg: Double = entry.weightKg,
+    val targetReps: Int = entry.targetReps,
+    val completedSets: Int = entry.completedSets,
+    val failed: Boolean = entry.failed,
+) {
+    fun toEntry(): SessionEntry = HistoryEditRules.editEntry(
+        entry = entry,
+        weightKg = weightKg,
+        targetReps = targetReps,
+        completedSets = completedSets,
+        failed = failed,
+    )
+}
+
+@Composable
+private fun EditSessionDialog(
+    session: WorkoutSession,
+    strings: AppStrings,
+    unit: WeightUnit,
+    localeCode: String,
+    incrementKgFor: (String) -> Double,
+    onDismiss: () -> Unit,
+    onSave: (WorkoutSession) -> Unit,
+) {
+    val initialDrafts = remember(session.id, session) { session.entries.map { EntryDraft(it) } }
+    var drafts by remember(session.id, session) { mutableStateOf(initialDrafts) }
+    var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
+    val changed = drafts != initialDrafts
+    val dayTitle = session.dayTitle.ifBlank {
+        strings.format(
+            "history.day_format",
+            "day" to if (session.dayIndex % 2 == 0) "A" else "B",
+        )
+    }
+    val requestDismiss = {
+        if (changed) showDiscardConfirm = true else onDismiss()
+    }
+
+    Dialog(
+        onDismissRequest = requestDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = strings["history.edit_title"],
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "$dayTitle · ${formatDateWithWeekday(session.finishedAt, localeCode)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    drafts.forEachIndexed { index, draft ->
+                        val entry = draft.entry
+                        val update: (EntryDraft) -> Unit = { next ->
+                            drafts = drafts.toMutableList().also { it[index] = next }
+                        }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = entry.displayName(strings),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                if (entry.exerciseType == ExerciseType.WEIGHT_REPS) {
+                                    val increment = incrementKgFor(entry.exerciseId)
+                                    EditStepperRow(
+                                        label = strings["history.edit_weight"],
+                                        value = WeightMath.format(draft.weightKg, unit),
+                                        minusEnabled = draft.weightKg > 0.0,
+                                        plusEnabled = true,
+                                        onMinus = {
+                                            update(
+                                                draft.copy(
+                                                    weightKg = HistoryEditRules.clampWeightKg(
+                                                        draft.weightKg - increment,
+                                                    ),
+                                                ),
+                                            )
+                                        },
+                                        onPlus = {
+                                            update(
+                                                draft.copy(
+                                                    weightKg = HistoryEditRules.clampWeightKg(
+                                                        draft.weightKg + increment,
+                                                    ),
+                                                ),
+                                            )
+                                        },
+                                    )
+                                }
+                                val targetLabel = if (entry.exerciseType == ExerciseType.TIME) {
+                                    strings["history.edit_target_seconds"]
+                                } else {
+                                    strings["history.edit_target_reps"]
+                                }
+                                EditStepperRow(
+                                    label = targetLabel,
+                                    value = draft.targetReps.toString(),
+                                    minusEnabled = draft.targetReps > 1,
+                                    plusEnabled = true,
+                                    onMinus = {
+                                        update(
+                                            draft.copy(
+                                                targetReps = HistoryEditRules.clampTargetValue(draft.targetReps - 1),
+                                            ),
+                                        )
+                                    },
+                                    onPlus = {
+                                        update(draft.copy(targetReps = draft.targetReps + 1))
+                                    },
+                                )
+                                EditStepperRow(
+                                    label = strings["history.edit_completed_sets"],
+                                    value = "${draft.completedSets}/${entry.targetSets}",
+                                    minusEnabled = draft.completedSets > 0,
+                                    plusEnabled = draft.completedSets < entry.targetSets,
+                                    onMinus = {
+                                        update(
+                                            draft.copy(
+                                                completedSets = HistoryEditRules.clampCompletedSets(
+                                                    draft.completedSets - 1,
+                                                    entry.targetSets,
+                                                ),
+                                            ),
+                                        )
+                                    },
+                                    onPlus = {
+                                        update(
+                                            draft.copy(
+                                                completedSets = HistoryEditRules.clampCompletedSets(
+                                                    draft.completedSets + 1,
+                                                    entry.targetSets,
+                                                ),
+                                            ),
+                                        )
+                                    },
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = strings["history.edit_failed"],
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Switch(
+                                        checked = draft.failed,
+                                        onCheckedChange = { failed -> update(draft.copy(failed = failed)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = requestDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings["common.cancel"])
+                    }
+                    Button(
+                        onClick = {
+                            onSave(session.copy(entries = drafts.map { it.toEntry() }))
+                        },
+                        enabled = changed,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings["history.edit_save"])
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDiscardConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text(strings["history.discard_title"]) },
+            text = { Text(strings["history.discard_body"]) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardConfirm = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(strings["history.discard_confirm"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirm = false }) {
+                    Text(strings["common.cancel"])
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EditStepperRow(
+    label: String,
+    value: String,
+    minusEnabled: Boolean,
+    plusEnabled: Boolean,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(
+            onClick = onMinus,
+            enabled = minusEnabled,
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(44.dp),
+        ) {
+            Text("−", style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 64.dp, max = 96.dp),
+        )
+        OutlinedButton(
+            onClick = onPlus,
+            enabled = plusEnabled,
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(44.dp),
+        ) {
+            Text("+", style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 @Composable

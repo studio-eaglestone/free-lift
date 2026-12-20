@@ -19,8 +19,9 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - When a workout succeeds, the weight for the next session goes up automatically.
 - Bodyweight exercises track reps and timed exercises track seconds. Each success adds reps or seconds to the target as the program defines.
 - Cancel a workout started by mistake. Unfinished sets are recorded as failed when you finish early.
-- The workout summary shows increases, failures, deloads, the next workout, and any new badges.
+- The workout summary shows increases, failures, deloads, the next workout, and any new badges. A short paper-confetti celebration plays when it opens if the celebration switch is on and system animations are enabled.
 - The 12-week starter block tracks 36 workouts, the current week, remaining workouts, and an optional goal if every session succeeds.
+- Optional periodic recovery weeks: after 4–8 training weeks (default 8), take 1–2 recovery weeks (default 1) at 90% weight with fewer sets (3 instead of 5). Progress is frozen during recovery and normal weights return afterward. Recovery weeks can also be started early with confirmation.
 
 ## Rest timer
 
@@ -28,7 +29,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Shows the remaining time in a bar at the bottom of the workout screen.
 - Add or subtract 15 seconds, or skip the rest.
 - A failed set gets extra rest.
-- Plays a CC0 boxing-bell sound and vibrates when it finishes.
+- Plays a CC0 boxing-bell sound and vibrates when it finishes. The sound can be turned off in Settings; vibration stays on.
 
 ## Warm-ups and calculators
 
@@ -56,6 +57,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Weekly report with sessions, volume, and comparison with last week.
 - Attendance calendar with workout, scheduled, today, and in-progress markers.
 - Weekly streak, total workouts, total volume, badges, and goal weights.
+- Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order.
 - Export your history as JSON.
 
 ## Onboarding
@@ -67,7 +69,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Backup and import
 
-- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, and workout reminder settings.
+- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback settings, periodic recovery week settings, and workout reminder settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
 - Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.

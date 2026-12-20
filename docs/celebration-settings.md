@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Proposal only. Not implemented yet.**
+Status: **Implemented** (custom Compose Canvas confetti, no new dependency; vibration switch deferred).
 
 Status date: 2026-12-20
 

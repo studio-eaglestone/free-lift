@@ -35,12 +35,13 @@ class WorkoutEngine {
         now: Long,
         program: WorkoutProgram,
         unit: WeightUnit,
+        workingWeightKg: Double? = null,
     ): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated
         val exercise = currentExercise(program, active, exerciseId) ?: return updated
         if (exercise.type != ExerciseType.WEIGHT_REPS) return updated
-        val warmups = WarmupCalculator.calculate(data.weightFor(exercise), unit, exercise.id)
+        val warmups = WarmupCalculator.calculate(workingWeightKg ?: data.weightFor(exercise), unit, exercise.id)
         if (warmups.isEmpty()) return updated
         val done = active.completedWarmupSets[exerciseId] ?: 0
         if (done >= warmups.size) return updated
@@ -73,7 +74,14 @@ class WorkoutEngine {
         return data.copy(progress = progress, activeWorkout = active)
     }
 
-    fun finishWorkout(data: AppData, now: Long, unit: WeightUnit, program: WorkoutProgram): AppData {
+    fun finishWorkout(
+        data: AppData,
+        now: Long,
+        unit: WeightUnit,
+        program: WorkoutProgram,
+        weightFor: ((Exercise) -> Double)? = null,
+        advanceProgress: Boolean = true,
+    ): AppData {
         val active = data.activeWorkout ?: return data
         val progress = data.progress.toMutableMap()
 
@@ -82,12 +90,16 @@ class WorkoutEngine {
             val currentTarget = current.targetValue ?: exercise.reps
             val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
             val failed = exercise.id in active.failedExercises || completed < exercise.sets
-            val (next, deloaded) = advance(current, failed, unit, exercise, data.incrementFor(exercise, unit))
-            progress[exercise.id] = next
+            val (next, deloaded) = if (advanceProgress) {
+                advance(current, failed, unit, exercise, data.incrementFor(exercise, unit))
+            } else {
+                current to false
+            }
+            if (advanceProgress) progress[exercise.id] = next
 
             SessionEntry(
                 exerciseId = exercise.id,
-                weightKg = current.weightKg,
+                weightKg = weightFor?.invoke(exercise) ?: current.weightKg,
                 completedSets = completed,
                 targetSets = exercise.sets,
                 targetReps = currentTarget,

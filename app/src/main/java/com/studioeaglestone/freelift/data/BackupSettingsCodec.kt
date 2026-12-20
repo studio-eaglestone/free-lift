@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.data
 
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.WeightUnit
 import org.json.JSONObject
 
@@ -31,6 +32,11 @@ object BackupSettingsCodec {
                 put("reminderEnabled", settings.reminderEnabled)
                 put("reminderMinuteOfDay", settings.reminderMinuteOfDay)
                 put("warmupEnabled", settings.warmupEnabled)
+                put("periodicDeloadEnabled", settings.periodicDeloadEnabled)
+                put("trainingWeeks", PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks))
+                put("deloadWeeks", PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
+                put("restTimerSoundEnabled", settings.restTimerSoundEnabled)
+                put("celebrationAnimationEnabled", settings.celebrationAnimationEnabled)
             },
         )
         root.put(
@@ -62,6 +68,15 @@ object BackupSettingsCodec {
         reminderMinuteOfDay = obj.optInt("reminderMinuteOfDay", UserSettings.DEFAULT_REMINDER_MINUTE)
             .coerceIn(0, 23 * 60 + 59),
         warmupEnabled = obj.optBoolean("warmupEnabled", true),
+        periodicDeloadEnabled = obj.optBoolean("periodicDeloadEnabled", false),
+        trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(
+            obj.optInt("trainingWeeks", PeriodizationCalculator.DEFAULT_TRAINING_WEEKS),
+        ),
+        deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(
+            obj.optInt("deloadWeeks", PeriodizationCalculator.DEFAULT_DELOAD_WEEKS),
+        ),
+        restTimerSoundEnabled = obj.optBoolean("restTimerSoundEnabled", true),
+        celebrationAnimationEnabled = obj.optBoolean("celebrationAnimationEnabled", true),
     )
 
     private fun decodeLanguage(obj: JSONObject): BackupLanguage {

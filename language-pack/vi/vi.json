@@ -3,11 +3,26 @@
   "name": "Tiếng Việt",
   "englishName": "Vietnamese",
   "exerciseAliases": {
-    "squat": ["Squat", "Gánh đùi"],
-    "bench": ["Đẩy ngực", "Bench Press"],
-    "row": ["Kéo tạ đòn", "Barbell Row"],
-    "ohp": ["Đẩy vai", "Overhead Press"],
-    "deadlift": ["Deadlift", "Kéo tạ đất"]
+    "squat": [
+      "Squat",
+      "Gánh đùi"
+    ],
+    "bench": [
+      "Đẩy ngực",
+      "Bench Press"
+    ],
+    "row": [
+      "Kéo tạ đòn",
+      "Barbell Row"
+    ],
+    "ohp": [
+      "Đẩy vai",
+      "Overhead Press"
+    ],
+    "deadlift": [
+      "Deadlift",
+      "Kéo tạ đất"
+    ]
   },
   "strings": {
     "app_name": "FreeLift",
@@ -123,7 +138,24 @@
       "reminder_enabled": "Nhận nhắc tập",
       "reminder_time": "Giờ nhắc",
       "reminder_permission_denied": "Quyền thông báo đang tắt. Hãy cho phép thông báo trong cài đặt thiết bị.",
-      "version": "Phiên bản {version}"
+      "version": "Phiên bản {version}",
+      "feedback": "Phản hồi buổi tập",
+      "feedback_description": "Âm thanh và hiệu ứng trong và sau buổi tập.",
+      "rest_timer_sound": "Âm báo hết nghỉ",
+      "rest_timer_sound_description": "Phát tiếng chuông khi hết thời gian nghỉ.",
+      "celebration_animation": "Hiệu ứng chúc mừng khi xong buổi",
+      "celebration_animation_description": "Hiện pháo giấy ngắn khi kết thúc buổi tập.",
+      "periodization": "Tuần hồi phục định kỳ",
+      "periodization_description": "Sau vài tuần luyện tập, dành một tuần hồi phục với tạ nhẹ hơn và ít hiệp hơn. Tắt để tập 5×5 như bình thường.",
+      "periodization_enabled": "Bật tuần hồi phục định kỳ",
+      "periodization_training_weeks": "Giai đoạn luyện tập",
+      "periodization_weeks_count": "{weeks} tuần",
+      "periodization_deload_weeks": "Giai đoạn hồi phục",
+      "periodization_plan": "{training} buổi luyện tập, sau đó {deload} buổi hồi phục với {load}% tạ và ít hiệp hơn.",
+      "periodization_change_hint": "Thay đổi áp dụng cho khối hiện tại.",
+      "periodization_intro_title": "Tuần hồi phục hoạt động thế nào",
+      "periodization_intro_body": "Sau {training} tuần luyện tập, bạn có {deload} tuần hồi phục. Buổi hồi phục dùng {load}% tạ thường và ít hiệp hơn, ví dụ 3 hiệp thay vì 5. Sau tuần hồi phục, bạn quay lại mức tạ thường.",
+      "periodization_ok": "Đã hiểu"
     },
     "workout": {
       "start": "Bắt đầu tập",
@@ -179,7 +211,8 @@
       "next_weight": "Mức tạ tiếp theo: {weight}",
       "failure_streak_hint": "Thất bại {count} lần liên tiếp · Lặp lại mức tạ này",
       "deload_next_hint": "Thất bại {count} lần liên tiếp · Thất bại tiếp theo sẽ giảm 10% tạ",
-      "summary_new_badges": "{count} huy hiệu mới"
+      "summary_new_badges": "{count} huy hiệu mới",
+      "summary_recovery": "Hồi phục"
     },
     "programs": {
       "builtin": "Chương trình có sẵn",
@@ -322,7 +355,24 @@
       "graph_open": "Mở biểu đồ",
       "graph_exercise": "Bài tập",
       "graph_metric": "Chỉ số",
-      "graph_range": "Khoảng thời gian"
+      "graph_range": "Khoảng thời gian",
+      "edit": "Sửa",
+      "delete": "Xóa",
+      "delete_confirm_title": "Xóa buổi tập này?",
+      "delete_confirm_body": "Biểu đồ, kỷ lục, chuỗi ngày và tiến độ khối 12 tuần sẽ cập nhật. Mức tạ hiện tại và thứ tự buổi tiếp theo giữ nguyên.",
+      "deleted": "Đã xóa buổi tập",
+      "undo": "Hoàn tác",
+      "updated": "Đã lưu thay đổi",
+      "edit_title": "Sửa buổi tập",
+      "edit_weight": "Mức tạ",
+      "edit_target_reps": "Số lần mục tiêu",
+      "edit_target_seconds": "Số giây mục tiêu",
+      "edit_completed_sets": "Số hiệp đã xong",
+      "edit_failed": "Thất bại",
+      "edit_save": "Lưu",
+      "discard_title": "Bỏ thay đổi?",
+      "discard_body": "Các thay đổi chưa lưu sẽ mất.",
+      "discard_confirm": "Bỏ thay đổi"
     },
     "week": {
       "this_week": "Tuần này",
@@ -435,6 +485,23 @@
     "notification": {
       "reminder_title": "Hôm nay là ngày tập",
       "reminder_body": "Mở FreeLift và bắt đầu buổi tập hôm nay."
+    },
+    "periodization": {
+      "title": "Tuần hồi phục định kỳ",
+      "block_format": "Khối {block}",
+      "training_progress": "Đã luyện {done}/{total} buổi · còn {remaining} buổi tới tuần hồi phục",
+      "training_progress_done": "Đã xong {done}/{total} buổi luyện tập",
+      "before_deload_hint": "Tiếp theo: {weeks} tuần hồi phục · {load}% tạ, ít hiệp hơn",
+      "deload_banner": "Tuần hồi phục {done}/{total} · {load}% tạ, chỉ {sets} hiệp",
+      "complete": "Xong tuần hồi phục. Mức tạ thường trở lại từ buổi tiếp theo.",
+      "start_early": "Bắt đầu tuần hồi phục sớm",
+      "start_early_confirm_title": "Bắt đầu tuần hồi phục ngay?",
+      "start_early_confirm_body": "Khối luyện tập hiện tại kết thúc ở đây và tuần hồi phục bắt đầu với {load}% tạ và ít hiệp hơn. Chỉ có thể bắt đầu khi đang luyện tập.",
+      "start_early_action": "Bắt đầu tuần hồi phục",
+      "overdue_hint": "Đã hơn một tuần từ buổi tập cuối. Hôm nay hãy bắt đầu nhẹ — khoảng {load}% tạ thường cho hiệp đầu.",
+      "summary_next_deload": "Tiếp theo: {weeks} tuần hồi phục · {load}% tạ, ít hiệp hơn.",
+      "summary_deload_progress": "Đã xong tuần hồi phục {done}/{total} · {load}% tạ, ít hiệp hơn.",
+      "summary_complete": "Xong tuần hồi phục. Mức tạ thường trở lại từ buổi tiếp theo."
     }
   }
 }

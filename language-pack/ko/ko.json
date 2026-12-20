@@ -3,11 +3,26 @@
   "name": "한국어",
   "englishName": "Korean",
   "exerciseAliases": {
-    "squat": ["스쿼트", "백 스쿼트"],
-    "bench": ["벤치프레스", "벤치 프레스"],
-    "row": ["바벨 로우", "바벨로우", "로우"],
-    "ohp": ["오버헤드 프레스", "오버헤드프레스"],
-    "deadlift": ["데드리프트"]
+    "squat": [
+      "스쿼트",
+      "백 스쿼트"
+    ],
+    "bench": [
+      "벤치프레스",
+      "벤치 프레스"
+    ],
+    "row": [
+      "바벨 로우",
+      "바벨로우",
+      "로우"
+    ],
+    "ohp": [
+      "오버헤드 프레스",
+      "오버헤드프레스"
+    ],
+    "deadlift": [
+      "데드리프트"
+    ]
   },
   "strings": {
     "app_name": "FreeLift",
@@ -123,7 +138,24 @@
       "reminder_enabled": "운동 알림 받기",
       "reminder_time": "알림 시간",
       "reminder_permission_denied": "알림 권한이 없어 알림을 보낼 수 없어요. 기기 설정에서 알림을 허용하세요.",
-      "version": "버전 {version}"
+      "version": "버전 {version}",
+      "feedback": "운동 피드백",
+      "feedback_description": "운동 중과 운동 후에 나는 소리와 효과를 정합니다.",
+      "rest_timer_sound": "휴식 종료 알림음",
+      "rest_timer_sound_description": "휴식이 끝나면 복싱벨 소리를 재생합니다.",
+      "celebration_animation": "운동 완료 축포 효과",
+      "celebration_animation_description": "운동을 마치면 짧게 축포 효과를 보여 줍니다.",
+      "periodization": "주기적 회복 주",
+      "periodization_description": "여러 주 훈련 후 회복 주에는 무게와 세트를 줄입니다. 끄면 기존 5×5를 그대로 진행합니다.",
+      "periodization_enabled": "주기적 회복 주 사용",
+      "periodization_training_weeks": "훈련 기간",
+      "periodization_weeks_count": "{weeks}주",
+      "periodization_deload_weeks": "회복 기간",
+      "periodization_plan": "훈련 {training}회 후 회복 {deload}회 · 평소 무게의 {load}%, 세트 수 줄임.",
+      "periodization_change_hint": "변경한 기간은 현재 블록부터 적용됩니다.",
+      "periodization_intro_title": "회복 주 이용 방법",
+      "periodization_intro_body": "훈련 {training}주 후 {deload}주 동안 회복합니다. 회복 주에는 평소 무게의 {load}%, 세트는 5세트 대신 3세트처럼 줄여서 합니다. 회복 주가 끝나면 평소 무게로 이어집니다.",
+      "periodization_ok": "확인"
     },
     "workout": {
       "start": "운동 시작",
@@ -179,7 +211,8 @@
       "next_weight": "다음 무게: {weight}",
       "failure_streak_hint": "{count}회 연속 실패 · 같은 무게로 한 번 더",
       "deload_next_hint": "{count}회 연속 실패 · 다음에 실패하면 10% 디로드",
-      "summary_new_badges": "새 배지 {count}개"
+      "summary_new_badges": "새 배지 {count}개",
+      "summary_recovery": "회복"
     },
     "programs": {
       "builtin": "기본 프로그램",
@@ -322,7 +355,24 @@
       "graph_open": "그래프 보기",
       "graph_exercise": "운동",
       "graph_metric": "보는 값",
-      "graph_range": "기간"
+      "graph_range": "기간",
+      "edit": "편집",
+      "delete": "삭제",
+      "delete_confirm_title": "이 운동을 삭제할까요?",
+      "delete_confirm_body": "그래프, 기록, 연속 일수, 12주 블록 진행이 업데이트됩니다. 현재 무게와 다음 운동 순서는 그대로 유지됩니다.",
+      "deleted": "운동을 삭제했습니다",
+      "undo": "되돌리기",
+      "updated": "변경 사항을 저장했습니다",
+      "edit_title": "운동 편집",
+      "edit_weight": "무게",
+      "edit_target_reps": "목표 반복",
+      "edit_target_seconds": "목표 초",
+      "edit_completed_sets": "완료 세트",
+      "edit_failed": "실패",
+      "edit_save": "저장",
+      "discard_title": "변경 사항을 버릴까요?",
+      "discard_body": "저장하지 않은 변경 사항은 사라집니다.",
+      "discard_confirm": "버리기"
     },
     "week": {
       "this_week": "이번 주",
@@ -435,6 +485,23 @@
     "notification": {
       "reminder_title": "오늘은 운동하는 날이에요",
       "reminder_body": "FreeLift에서 오늘의 운동을 시작해 보세요."
+    },
+    "periodization": {
+      "title": "주기적 회복 주",
+      "block_format": "{block}번째 블록",
+      "training_progress": "훈련 {done}/{total}회 · 회복 주까지 {remaining}회",
+      "training_progress_done": "훈련 {done}/{total}회 완료",
+      "before_deload_hint": "다음 단계: {weeks}주 회복 주 · 평소 무게의 {load}%, 세트 수 줄임",
+      "deload_banner": "회복 주 {done}/{total} · 평소 무게의 {load}%, {sets}세트만",
+      "complete": "회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다.",
+      "start_early": "회복 주 일찍 시작",
+      "start_early_confirm_title": "지금 회복 주를 시작할까요?",
+      "start_early_confirm_body": "현재 훈련 블록을 여기서 마치고 평소 무게의 {load}%, 줄인 세트로 회복 주를 시작합니다. 훈련 중에만 시작할 수 있습니다.",
+      "start_early_action": "회복 주 시작",
+      "overdue_hint": "일주일 넘게 쉬었어요. 오늘은 첫 세트를 평소 무게의 {load}%로 가볍게 시작해 보세요.",
+      "summary_next_deload": "다음은 {weeks}주 회복 주 · 평소 무게의 {load}%, 세트 수 줄임.",
+      "summary_deload_progress": "회복 주 {done}/{total} 완료 · 평소 무게의 {load}%, 세트 수 줄임",
+      "summary_complete": "회복 주 완료. 다음 운동부터 평소 무게로 이어갑니다."
     }
   }
 }

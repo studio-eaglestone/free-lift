@@ -3,11 +3,27 @@
   "name": "English",
   "englishName": "English",
   "exerciseAliases": {
-    "squat": ["Squat", "Back Squat"],
-    "bench": ["Bench Press", "Bench"],
-    "row": ["Barbell Row", "Bent Over Row", "Row"],
-    "ohp": ["Overhead Press", "OHP", "Press"],
-    "deadlift": ["Deadlift"]
+    "squat": [
+      "Squat",
+      "Back Squat"
+    ],
+    "bench": [
+      "Bench Press",
+      "Bench"
+    ],
+    "row": [
+      "Barbell Row",
+      "Bent Over Row",
+      "Row"
+    ],
+    "ohp": [
+      "Overhead Press",
+      "OHP",
+      "Press"
+    ],
+    "deadlift": [
+      "Deadlift"
+    ]
   },
   "strings": {
     "app_name": "FreeLift",
@@ -123,7 +139,24 @@
       "reminder_enabled": "Get workout reminders",
       "reminder_time": "Reminder time",
       "reminder_permission_denied": "Notification permission is off. Allow notifications in device settings.",
-      "version": "Version {version}"
+      "version": "Version {version}",
+      "feedback": "Workout feedback",
+      "feedback_description": "Sounds and celebrations during and after a workout.",
+      "rest_timer_sound": "Rest timer sound",
+      "rest_timer_sound_description": "Play the boxing-bell sound when a rest period ends.",
+      "celebration_animation": "Workout celebration animation",
+      "celebration_animation_description": "Show a short paper-confetti burst when a workout finishes.",
+      "periodization": "Recovery weeks",
+      "periodization_description": "Train for several weeks, then take a recovery week with lighter weights and fewer sets. Turn off to use normal 5×5.",
+      "periodization_enabled": "Periodic recovery weeks",
+      "periodization_training_weeks": "Training period",
+      "periodization_weeks_count": "{weeks} weeks",
+      "periodization_deload_weeks": "Recovery period",
+      "periodization_plan": "{training} training workouts, then {deload} recovery workouts at {load}% weight and fewer sets.",
+      "periodization_change_hint": "Changes apply to the current block.",
+      "periodization_intro_title": "How recovery weeks work",
+      "periodization_intro_body": "After {training} training weeks, you do {deload} recovery week(s). A recovery workout uses {load}% of your normal weight and fewer sets, for example 3 sets instead of 5. Your normal weights return after the recovery week.",
+      "periodization_ok": "Got it"
     },
     "workout": {
       "start": "Start workout",
@@ -179,7 +212,8 @@
       "next_weight": "Next weight: {weight}",
       "failure_streak_hint": "{count} failure in a row · Repeat the same weight",
       "deload_next_hint": "{count} failures in a row · Next failure triggers a 10% deload",
-      "summary_new_badges": "{count} new badges"
+      "summary_new_badges": "{count} new badges",
+      "summary_recovery": "Recovery"
     },
     "programs": {
       "builtin": "Built-in programs",
@@ -322,7 +356,24 @@
       "graph_open": "Open graph",
       "graph_exercise": "Exercise",
       "graph_metric": "Metric",
-      "graph_range": "Range"
+      "graph_range": "Range",
+      "edit": "Edit",
+      "delete": "Delete",
+      "delete_confirm_title": "Delete this workout?",
+      "delete_confirm_body": "Graphs, records, streak, and the 12-week block count update. Current working weights and the next workout order stay the same.",
+      "deleted": "Workout deleted",
+      "undo": "Undo",
+      "updated": "Changes saved",
+      "edit_title": "Edit workout",
+      "edit_weight": "Weight",
+      "edit_target_reps": "Target reps",
+      "edit_target_seconds": "Target seconds",
+      "edit_completed_sets": "Completed sets",
+      "edit_failed": "Failed",
+      "edit_save": "Save",
+      "discard_title": "Discard changes?",
+      "discard_body": "Your unsaved changes will be lost.",
+      "discard_confirm": "Discard"
     },
     "week": {
       "this_week": "This week",
@@ -435,6 +486,23 @@
     "notification": {
       "reminder_title": "It's a workout day",
       "reminder_body": "Open FreeLift and start today's workout."
+    },
+    "periodization": {
+      "title": "Periodic recovery week",
+      "block_format": "Block {block}",
+      "training_progress": "{done}/{total} training workouts · recovery in {remaining}",
+      "training_progress_done": "{done}/{total} training workouts done",
+      "before_deload_hint": "Next: {weeks} recovery week(s) at {load}% weight and fewer sets.",
+      "deload_banner": "Recovery week {done}/{total} · {load}% weight, {sets} sets only",
+      "complete": "Recovery week complete. Your normal weights return from the next workout.",
+      "start_early": "Start recovery week early",
+      "start_early_confirm_title": "Start recovery week now?",
+      "start_early_confirm_body": "The current training block ends here and the recovery week starts with {load}% weight and fewer sets. You can only start this during training.",
+      "start_early_action": "Start recovery week",
+      "overdue_hint": "It has been over a week since your last workout. Start light today — about {load}% of your normal weight for the first set.",
+      "summary_next_deload": "Next: {weeks} recovery week(s) · {load}% weight and fewer sets.",
+      "summary_deload_progress": "Recovery week {done}/{total} done · {load}% weight and fewer sets",
+      "summary_complete": "Recovery week complete. Your normal weights return from the next workout."
     }
   }
 }

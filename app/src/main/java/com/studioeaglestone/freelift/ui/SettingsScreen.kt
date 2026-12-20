@@ -55,6 +55,7 @@ import com.studioeaglestone.freelift.BuildConfig
 import com.studioeaglestone.freelift.R
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -84,6 +85,7 @@ fun SettingsScreen(
     val languageOptions = remember(languageState) { buildLanguageOptions(languageState) }
     val currentLanguageName = languageOptions.firstOrNull { it.locale == currentLocale }?.name ?: currentLocale
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
+    var showPeriodizationIntro by rememberSaveable { mutableStateOf(false) }
     val activeProgram = viewModel.program(viewModel.data.activeProgramId, strings.current.locale)
     val weightExercises = activeProgram?.allExercises().orEmpty()
         .filter { it.type == ExerciseType.WEIGHT_REPS }
@@ -185,6 +187,50 @@ fun SettingsScreen(
                     },
                 )
             }
+        }
+
+        HorizontalDivider()
+
+        SectionHeader(title = strings["settings.feedback"], description = strings["settings.feedback_description"])
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings["settings.rest_timer_sound"],
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = strings["settings.rest_timer_sound_description"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = viewModel.settings.restTimerSoundEnabled,
+                onCheckedChange = { enabled -> viewModel.setRestTimerSoundEnabled(enabled) },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings["settings.celebration_animation"],
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = strings["settings.celebration_animation_description"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = viewModel.settings.celebrationAnimationEnabled,
+                onCheckedChange = { enabled -> viewModel.setCelebrationAnimationEnabled(enabled) },
+            )
         }
 
         HorizontalDivider()
@@ -294,6 +340,101 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
         )
+
+        HorizontalDivider()
+
+        SectionHeader(
+            title = strings["settings.periodization"],
+            description = strings["settings.periodization_description"],
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = strings["settings.periodization_enabled"],
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = viewModel.settings.periodicDeloadEnabled,
+                onCheckedChange = { enabled ->
+                    viewModel.setPeriodicDeloadEnabled(enabled)
+                    if (enabled) showPeriodizationIntro = true
+                },
+            )
+        }
+        if (viewModel.settings.periodicDeloadEnabled) {
+            val weekly = schedule.weeklyTarget()
+            Text(
+                text = strings["settings.periodization_training_weeks"],
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                (PeriodizationCalculator.MIN_TRAINING_WEEKS..PeriodizationCalculator.MAX_TRAINING_WEEKS)
+                    .forEach { weeks ->
+                        FilterChip(
+                            selected = viewModel.settings.trainingWeeks == weeks,
+                            onClick = { viewModel.setTrainingWeeks(weeks) },
+                            label = {
+                                Text(
+                                    strings.format(
+                                        "settings.periodization_weeks_count",
+                                        "weeks" to weeks.toString(),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+            }
+            Text(
+                text = strings["settings.periodization_deload_weeks"],
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (PeriodizationCalculator.MIN_DELOAD_WEEKS..PeriodizationCalculator.MAX_DELOAD_WEEKS)
+                    .forEach { weeks ->
+                        FilterChip(
+                            selected = viewModel.settings.deloadWeeks == weeks,
+                            onClick = { viewModel.setDeloadWeeks(weeks) },
+                            label = {
+                                Text(
+                                    strings.format(
+                                        "settings.periodization_weeks_count",
+                                        "weeks" to weeks.toString(),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+            }
+            Text(
+                text = strings.format(
+                    "settings.periodization_plan",
+                    "training" to PeriodizationCalculator.trainingTarget(
+                        viewModel.settings.trainingWeeks,
+                        weekly,
+                    ).toString(),
+                    "deload" to PeriodizationCalculator.deloadTarget(
+                        viewModel.settings.deloadWeeks,
+                        weekly,
+                    ).toString(),
+                    "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = strings["settings.periodization_change_hint"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         HorizontalDivider()
 
@@ -449,6 +590,29 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (showPeriodizationIntro) {
+        val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT
+        AlertDialog(
+            onDismissRequest = { showPeriodizationIntro = false },
+            title = { Text(strings["settings.periodization_intro_title"]) },
+            text = {
+                Text(
+                    strings.format(
+                        "settings.periodization_intro_body",
+                        "training" to PeriodizationCalculator.normalizedTrainingWeeks(viewModel.settings.trainingWeeks).toString(),
+                        "deload" to PeriodizationCalculator.normalizedDeloadWeeks(viewModel.settings.deloadWeeks).toString(),
+                        "load" to load.toString(),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showPeriodizationIntro = false }) {
+                    Text(strings["settings.periodization_ok"])
+                }
+            },
+        )
     }
 
     if (showLanguagePicker) {

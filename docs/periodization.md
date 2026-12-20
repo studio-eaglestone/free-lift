@@ -1,6 +1,6 @@
 # Configurable Training Blocks and Recovery Weeks
 
-Status: **Proposal only. Not implemented yet.**
+Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred).
 
 Status date: 2026-12-20
 

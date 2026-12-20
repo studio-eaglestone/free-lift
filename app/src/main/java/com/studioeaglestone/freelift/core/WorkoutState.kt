@@ -65,6 +65,8 @@ data class AppData(
     val goalWeightsKg: Map<String, Double> = emptyMap(),
     /** Per-exercise progression increments chosen by the user, stored in kilograms. */
     val incrementOverridesKg: Map<String, Double> = emptyMap(),
+    /** Repeating training block and planned recovery week state, when enabled. */
+    val deloadBlock: DeloadBlock? = null,
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =

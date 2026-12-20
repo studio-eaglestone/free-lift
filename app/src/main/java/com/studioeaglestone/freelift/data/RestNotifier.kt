@@ -13,9 +13,9 @@ import com.studioeaglestone.freelift.R
 class RestNotifier(context: Context) {
     private val appContext = context.applicationContext
 
-    fun notifyFinished() {
+    fun notifyFinished(soundEnabled: Boolean = true) {
         vibrateFinished()
-        playFinished()
+        if (soundEnabled) playFinished()
     }
 
     fun vibrateFinished() {

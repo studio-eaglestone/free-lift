@@ -86,6 +86,22 @@ object AppDataCodec {
             )
         }
 
+        data.deloadBlock?.let { block ->
+            put(
+                "deloadBlock",
+                JSONObject()
+                    .put("blockNumber", block.blockNumber)
+                    .put("phase", block.phase.code)
+                    .put("startedAt", block.startedAt)
+                    .put("completedTrainingSessions", block.completedTrainingSessions)
+                    .put("completedDeloadSessions", block.completedDeloadSessions)
+                    .put("early", block.early)
+                    .put("baseWeightsKg", JSONObject().apply {
+                        for ((id, weightKg) in block.baseWeightsKg) put(id, weightKg)
+                    }),
+            )
+        }
+
         put("history", JSONArray().apply {
             for (session in data.history) {
                 put(
@@ -198,6 +214,18 @@ object AppDataCodec {
             )
         }
 
+        val deloadBlock = root.optJSONObject("deloadBlock")?.let { obj ->
+            DeloadBlock(
+                blockNumber = obj.optInt("blockNumber", 1).coerceAtLeast(1),
+                phase = DeloadPhase.fromCode(obj.optString("phase")),
+                startedAt = obj.optLong("startedAt", 0L),
+                completedTrainingSessions = obj.optInt("completedTrainingSessions", 0).coerceAtLeast(0),
+                completedDeloadSessions = obj.optInt("completedDeloadSessions", 0).coerceAtLeast(0),
+                baseWeightsKg = obj.optJSONObject("baseWeightsKg").parseDoubleMap(),
+                early = obj.optBoolean("early", false),
+            )
+        }
+
         val nextDayIndex = if (root.has("nextDayIndex")) {
             root.optInt("nextDayIndex", 0)
         } else {
@@ -232,6 +260,7 @@ object AppDataCodec {
             incrementOverridesKg = root.optJSONObject("incrementOverridesKg")
                 .parseDoubleMap()
                 .filterValues { it >= 0.0 },
+            deloadBlock = deloadBlock,
         )
         return LegacyBrandCleanup.cleanData(decoded)
     }

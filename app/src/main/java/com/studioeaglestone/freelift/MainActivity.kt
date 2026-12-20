@@ -48,6 +48,8 @@ import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
 import com.studioeaglestone.freelift.ui.WorkoutSummaryDialog
 import com.studioeaglestone.freelift.ui.cycleSummaryLine
+import com.studioeaglestone.freelift.ui.periodizationSummaryLine
+import com.studioeaglestone.freelift.ui.wasRecoverySession
 import com.studioeaglestone.freelift.ui.theme.FreeLiftTheme
 
 class MainActivity : ComponentActivity() {
@@ -202,6 +204,9 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             } else {
                 null
             },
+            periodizationLine = periodizationSummaryLine(viewModel.data, viewModel.settings, strings),
+            recoveryWeek = wasRecoverySession(viewModel.data, viewModel.settings),
+            celebrationEnabled = viewModel.settings.celebrationAnimationEnabled,
             newAchievements = viewModel.newlyUnlockedAchievements,
             failureCounts = viewModel.data.progress.mapValues { it.value.consecutiveFailures },
             onDismiss = viewModel::dismissSummary,

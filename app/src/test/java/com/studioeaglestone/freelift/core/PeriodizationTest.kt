@@ -1,0 +1,163 @@
+package com.studioeaglestone.freelift.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PeriodizationTest {
+
+    private val program = TestTemplates.load()
+
+    @Test
+    fun `deload sets drop by at least one and never increase`() {
+        assertEquals(3, PeriodizationCalculator.deloadSets(5))
+        assertEquals(2, PeriodizationCalculator.deloadSets(3))
+        assertEquals(1, PeriodizationCalculator.deloadSets(2))
+        assertEquals(1, PeriodizationCalculator.deloadSets(1))
+    }
+
+    @Test
+    fun `deload weight is ninety percent rounded to unit increment`() {
+        assertEquals(90.0, PeriodizationCalculator.deloadWeightKg(100.0, WeightUnit.KG), 0.001)
+        assertEquals(92.5, PeriodizationCalculator.deloadWeightKg(102.5, WeightUnit.KG), 0.001)
+        assertEquals(45.0, PeriodizationCalculator.deloadWeightKg(50.0, WeightUnit.KG), 0.001)
+    }
+
+    @Test
+    fun `targets use completed sessions from schedule`() {
+        val data = AppData(schedule = WorkoutScheduleSettings(mode = ScheduleMode.WEEKDAYS, weekdays = setOf(1, 3, 5)))
+        val status = PeriodizationCalculator.status(
+            data = data,
+            periodicDeloadEnabled = true,
+            trainingWeeks = 8,
+            deloadWeeks = 1,
+        )
+        assertEquals(24, status.trainingTarget)
+        assertEquals(3, status.deloadTarget)
+        val short = PeriodizationCalculator.status(
+            data = data,
+            periodicDeloadEnabled = true,
+            trainingWeeks = 4,
+            deloadWeeks = 2,
+        )
+        assertEquals(12, short.trainingTarget)
+        assertEquals(6, short.deloadTarget)
+    }
+
+    @Test
+    fun `finishing training workouts snapshots weights and advances phases`() {
+        var data = AppData(
+            progress = mapOf(
+                "squat" to ExerciseProgress(100.0),
+                "bench" to ExerciseProgress(60.0),
+                "row" to ExerciseProgress(70.0),
+            ),
+            schedule = WorkoutScheduleSettings(mode = ScheduleMode.WEEKDAYS, weekdays = setOf(1, 2, 3)),
+        )
+        data = PeriodizationCalculator.reconcile(data, true, 4, 1, now = 1L)
+        assertEquals(DeloadPhase.TRAINING, data.deloadBlock?.phase)
+
+        val weekly = data.schedule.weeklyTarget()
+        val trainingTarget = PeriodizationCalculator.trainingTarget(4, weekly)
+        repeat(trainingTarget - 1) { index ->
+            val before = data
+            data = PeriodizationCalculator.onWorkoutFinished(before, before, true, 4, 1)
+            assertEquals(DeloadPhase.TRAINING, data.deloadBlock?.phase)
+            assertEquals(index + 1, data.deloadBlock?.completedTrainingSessions)
+        }
+        val beforeDeload = data
+        data = PeriodizationCalculator.onWorkoutFinished(beforeDeload, beforeDeload, true, 4, 1)
+        assertEquals(DeloadPhase.DELOAD, data.deloadBlock?.phase)
+        assertEquals(100.0, data.deloadBlock?.baseWeightsKg?.get("squat") ?: 0.0, 0.001)
+        assertFalse(data.deloadBlock?.early ?: true)
+
+        val recoveryTarget = PeriodizationCalculator.deloadTarget(1, weekly)
+        repeat(recoveryTarget) {
+            val before = data
+            data = PeriodizationCalculator.onWorkoutFinished(before, before, true, 4, 1)
+        }
+        assertEquals(DeloadPhase.COMPLETE, data.deloadBlock?.phase)
+
+        val next = PeriodizationCalculator.startNextBlockAfterComplete(data, true, now = 99L)
+        assertEquals(DeloadPhase.TRAINING, next.deloadBlock?.phase)
+        assertEquals(2, next.deloadBlock?.blockNumber)
+        assertEquals(0, next.deloadBlock?.completedTrainingSessions)
+        assertTrue(next.deloadBlock?.baseWeightsKg?.isEmpty() ?: false)
+    }
+
+    @Test
+    fun `early recovery ends training and cannot run twice`() {
+        var data = AppData(
+            progress = mapOf("squat" to ExerciseProgress(100.0)),
+            deloadBlock = DeloadBlock(blockNumber = 1, phase = DeloadPhase.TRAINING, startedAt = 1L),
+        )
+        data = PeriodizationCalculator.startDeloadEarly(data, true)
+        assertEquals(DeloadPhase.DELOAD, data.deloadBlock?.phase)
+        assertTrue(data.deloadBlock?.early ?: false)
+        assertEquals(100.0, data.deloadBlock?.baseWeightsKg?.get("squat") ?: 0.0, 0.001)
+
+        val unchanged = PeriodizationCalculator.startDeloadEarly(data, true)
+        assertEquals(data, unchanged)
+    }
+
+    @Test
+    fun `disabling clears the block and enabling starts one`() {
+        val active = PeriodizationCalculator.reconcile(AppData(), true, 8, 1, now = 5L)
+        assertEquals(1, active.deloadBlock?.blockNumber)
+        assertEquals(5L, active.deloadBlock?.startedAt)
+        assertEquals(DeloadPhase.TRAINING, active.deloadBlock?.phase)
+
+        val off = PeriodizationCalculator.reconcile(active, false, 8, 1, now = 6L)
+        assertNull(off.deloadBlock)
+    }
+
+    @Test
+    fun `shortening training period transitions to recovery immediately`() {
+        val data = AppData(
+            deloadBlock = DeloadBlock(
+                blockNumber = 1,
+                phase = DeloadPhase.TRAINING,
+                startedAt = 1L,
+                completedTrainingSessions = 18,
+            ),
+            progress = mapOf("squat" to ExerciseProgress(100.0)),
+        )
+        val reconciled = PeriodizationCalculator.reconcile(data, true, 4, 1, now = 10L)
+        assertEquals(DeloadPhase.DELOAD, reconciled.deloadBlock?.phase)
+        assertEquals(100.0, reconciled.deloadBlock?.baseWeightsKg?.get("squat") ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `recovery program has fewer sets and finish freezes progress`() {
+        val deloadProgram = PeriodizationCalculator.withDeloadSets(program, active = true)
+        val squat = deloadProgram.exercisesFor(0).first { it.id == "squat" }
+        assertEquals(3, squat.sets)
+        val deadlift = deloadProgram.exercisesFor(1).first { it.id == "deadlift" }
+        assertEquals(1, deadlift.sets)
+
+        val engine = WorkoutEngine()
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(100.0)))
+        data = engine.startWorkout(data, now = 100L)
+        val exercise = deloadProgram.exercisesFor(0).first { it.id == "squat" }
+        val workingWeight = PeriodizationCalculator.deloadWeightKg(data.weightFor(exercise), WeightUnit.KG)
+        repeat(exercise.sets) {
+            data = engine.completeSet(data, "squat", now = 100L, program = deloadProgram)
+        }
+        val finished = engine.finishWorkout(
+            data = data,
+            now = 200L,
+            unit = WeightUnit.KG,
+            program = deloadProgram,
+            weightFor = { 90.0 },
+            advanceProgress = false,
+        )
+        assertEquals(100.0, finished.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(0, finished.progress.getValue("squat").consecutiveFailures)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(90.0, entry.weightKg, 0.001)
+        assertEquals(3, entry.targetSets)
+        assertEquals(workingWeight, entry.weightKg, 0.001)
+    }
+}
