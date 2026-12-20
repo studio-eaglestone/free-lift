@@ -394,6 +394,11 @@ fun ProgramsScreen(
                             viewModel.settings.deloadWeeks,
                         ).toString(),
                         "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                        "sets" to maxDeloadSetsFor(
+                            viewModel.baseProgram(viewModel.data.activeProgramId, locale)
+                                .days.flatMap { it.exercises }
+                                .maxOfOrNull { it.sets } ?: 5,
+                        ).toString(),
                     ),
                 )
             },

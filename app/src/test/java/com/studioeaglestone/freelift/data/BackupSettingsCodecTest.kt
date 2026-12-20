@@ -2,7 +2,10 @@ package com.studioeaglestone.freelift.data
 
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
+import com.studioeaglestone.freelift.core.BarOption
 import com.studioeaglestone.freelift.core.CycleWeightMode
+import com.studioeaglestone.freelift.core.EquipmentProfile
+import com.studioeaglestone.freelift.core.PlateStock
 import com.studioeaglestone.freelift.core.TestExercises
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutImport
@@ -142,6 +145,55 @@ class BackupSettingsCodecTest {
         assertEquals(FailureMode.REPEAT_DELOAD, wave.failureMode())
         assertEquals(FailureMode.REPEAT, wave.copy(failureDeloadEnabled = false).failureMode())
         assertEquals(FailureMode.INCREASE, wave.copy(failureIncreaseEnabled = true).failureMode())
+    }
+
+    @Test
+    fun `equipment profiles round trip and old or invalid backups fall back to typical`() {
+        val customKg = EquipmentProfile.typical(WeightUnit.KG).copy(
+            defaultBarId = "custom-bar-1",
+            bars = EquipmentProfile.standardBars(WeightUnit.KG) + BarOption("custom-bar-1", "Home", 12.5),
+            plates = EquipmentProfile.typical(WeightUnit.KG).plates + PlateStock(0.5, 2),
+            customized = true,
+        )
+        val settings = UserSettings(equipmentKg = customKg)
+        val json = BackupSettingsCodec.encode(
+            dataJson = AppDataCodec.encode(AppData(onboardingDone = true)),
+            settings = settings,
+            followSystem = false,
+            locale = "en",
+        )
+
+        assertEquals(customKg, BackupSettingsCodec.decode(json)!!.settings!!.equipmentKg)
+        assertEquals(
+            EquipmentProfile.typical(WeightUnit.LB),
+            BackupSettingsCodec.decode(json)!!.settings!!.equipmentLb,
+        )
+
+        val oldJson = JSONObject(AppDataCodec.encode(AppData(onboardingDone = true))).apply {
+            put("settings", JSONObject().apply { put("unit", "kg") })
+        }.toString()
+        val oldSettings = BackupSettingsCodec.decode(oldJson)!!.settings!!
+        assertEquals(EquipmentProfile.typical(WeightUnit.KG), oldSettings.equipmentKg)
+        assertEquals(EquipmentProfile.typical(WeightUnit.LB), oldSettings.equipmentLb)
+
+        val invalidJson = JSONObject(AppDataCodec.encode(AppData(onboardingDone = true))).apply {
+            put(
+                "settings",
+                JSONObject().apply {
+                    put("equipment", JSONObject().apply {
+                        put("kg", JSONObject().apply {
+                            put("bars", org.json.JSONArray().put(JSONObject().apply { put("weight", -5.0) }))
+                            put("plates", org.json.JSONArray().put(JSONObject().apply { put("weight", 20.0); put("pairsPerSide", 99) }))
+                        })
+                        put("lb", "broken")
+                    })
+                },
+            )
+        }.toString()
+        val invalidSettings = BackupSettingsCodec.decode(invalidJson)!!.settings!!
+        assertEquals(EquipmentProfile.standardBars(WeightUnit.KG), invalidSettings.equipmentKg.bars)
+        assertTrue(invalidSettings.equipmentKg.plates.any { it.weight == 20.0 && it.pairsPerSide == 10 })
+        assertEquals(EquipmentProfile.typical(WeightUnit.LB), invalidSettings.equipmentLb)
     }
 
     @Test

@@ -46,12 +46,17 @@ fun WeekStrip(
     data: AppData,
     strings: AppStrings,
     now: Long,
-    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val progress = CycleMath.progress(data, now)
     val days = CycleMath.weekDays(data, now)
     val dayNames = DAY_KEY_SUFFIXES.map { suffix -> strings["week.$suffix"] }
+    val daysLeft = CycleMath.daysLeftInWeek(now)
+    val weekRemaining = if (daysLeft <= 0) {
+        strings["periodization.week_last_day"]
+    } else {
+        strings.format("periodization.days_left", "days" to daysLeft.toString())
+    }
     val summary = buildString {
         append(
             strings.format(
@@ -86,34 +91,32 @@ fun WeekStrip(
             .clearAndSetSemantics { contentDescription = summary },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (!compact) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = strings["week.this_week"],
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = strings.format(
-                        "cycle.this_week_format",
-                        "done" to progress.thisWeekCompleted.toString(),
-                        "target" to progress.targetThisWeek.toString(),
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = strings["week.this_week"],
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = strings.format(
+                    "week.this_week_days",
+                    "done" to progress.thisWeekCompleted.toString(),
+                    "target" to progress.targetThisWeek.toString(),
+                    "remaining" to weekRemaining,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             days.forEach { day ->
-                val circleSize = if (compact) 26.dp else 34.dp
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -127,7 +130,7 @@ fun WeekStrip(
                     )
                     Box(
                         modifier = Modifier
-                            .size(circleSize)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(
                                 if (day.done) accent else MaterialTheme.colorScheme.surface,
@@ -145,11 +148,7 @@ fun WeekStrip(
                     ) {
                         Text(
                             text = day.dayOfMonth.toString(),
-                            style = if (compact) {
-                                MaterialTheme.typography.labelSmall
-                            } else {
-                                MaterialTheme.typography.labelLarge
-                            },
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (day.done || day.isToday) FontWeight.Bold else FontWeight.Normal,
                             color = when {
                                 day.done -> MaterialTheme.colorScheme.onPrimary
@@ -158,26 +157,24 @@ fun WeekStrip(
                             },
                         )
                     }
-                    if (!compact) {
-                        Box(
-                            modifier = Modifier.height(14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (day.inProgress) {
-                                Text(
-                                    text = "•",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = accent,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            } else if (day.done) {
-                                Text(
-                                    text = "✓",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = accent,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
+                    Box(
+                        modifier = Modifier.height(14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (day.inProgress) {
+                            Text(
+                                text = "•",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        } else if (day.done) {
+                            Text(
+                                text = "✓",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }
@@ -192,7 +189,6 @@ fun CycleCard(
     unit: WeightUnit,
     strings: AppStrings,
     now: Long,
-    showWeekDaysLeft: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val cycle = data.cycle ?: return
@@ -204,26 +200,6 @@ fun CycleCard(
         "sessions" to progress.remainingSessions.toString(),
         "days" to progress.remainingDays.toString(),
     )
-    val weekText = if (showWeekDaysLeft) {
-        val daysLeft = CycleMath.daysLeftInWeek(now)
-        val remaining = if (daysLeft <= 0) {
-            strings["periodization.week_last_day"]
-        } else {
-            strings.format("periodization.days_left", "days" to daysLeft.toString())
-        }
-        strings.format(
-            "cycle.this_week_days_format",
-            "done" to progress.thisWeekCompleted.toString(),
-            "target" to progress.targetThisWeek.toString(),
-            "remaining" to remaining,
-        )
-    } else {
-        strings.format(
-            "cycle.this_week_format",
-            "done" to progress.thisWeekCompleted.toString(),
-            "target" to progress.targetThisWeek.toString(),
-        )
-    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -283,7 +259,7 @@ fun CycleCard(
                 )
             }
             Text(
-                text = "$weekText · $remainingText",
+                text = remainingText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

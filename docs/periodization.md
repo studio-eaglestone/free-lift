@@ -1,8 +1,10 @@
-# Configurable Training Blocks and Recovery Weeks
+# Configurable Training Blocks and Deload Weeks
 
-Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20; controls moved to the Programs tab with block status, per-workout increase, recovery banner, and calendar grouping added 2026-12-20; training style presets, plain-language rules, a three-way failure rule, and wave cycle weights added 2026-12-20).
+Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20; controls moved to the Programs tab with block status, per-workout increase, recovery banner, and calendar grouping added 2026-12-20; training style presets, plain-language rules, a three-way failure rule, and wave cycle weights added 2026-12-20; Workout UX copy, compact deload strip, docked workout actions, rest next-action line, summary stats, and editable equipment profiles with the result-first plate calculator added 2026-12-20).
 
 Status date: 2026-12-20
+
+> UI note (2026-12-20): User-facing copy now uses **deload** ("planned deload", "deload week") instead of recovery week, and the weekly goal line lives in the Week strip header. The Workout tab shows a compact deload strip with expandable details instead of the older weekly-goal card. Historical research notes below keep the original working title and vocabulary. Stored field and backup names (`recoveryWeek`, `periodicDeloadEnabled`) do not change.
 
 ## Goal
 
@@ -133,12 +135,12 @@ first non-recovery session weights since the block start. When the next cycle be
 exercise uses `base + cycle increase`, failure streaks reset, and the new block records its own
 start weights. A **Next cycle example** line previews the result (for example, `Squat 60 → 62.5 kg`).
 
-The Workout tab shows the same rules as a single compact line on the recovery card, or in a small
-**Training style** card when planned recovery weeks are off. While planned recovery weeks are on, the
-12-week starter block card is hidden on the Workout tab and its line is omitted from the workout
-summary, because the recovery card is the current cycle tracker; turning planned recovery weeks off
-shows the 12-week starter block again. During a recovery workout the banner stays short; the full
-rule box is only in the Programs tab.
+On the Workout tab, planned deload weeks show a compact two-line deload strip (countdown and progress
+during training, completed count during deload) with expandable details. The full rule box stays in
+the Programs tab. While planned deload weeks are on, the 12-week starter block card is hidden on the
+Workout tab and its line is omitted from the workout summary, because the deload strip is the current
+cycle tracker; turning planned deload weeks off shows the 12-week starter block again. During a deload
+workout a short banner shows the completed count, reduced load, and reduced set count.
 
 ### Cycle start date and next cycle increase
 
@@ -182,6 +184,9 @@ finish a normal workout.
   that is already satisfied moves the block to its recovery week.
 
 ### Week goal and remaining days (UX design)
+
+> Superseded (2026-12-20): the weekly goal line now lives in the Week strip header
+> (`This week` / `{done}/{target} · {remaining}`) and is not repeated in the deload card.
 
 The user asked for this week's training goal and the days left when recovery weeks are enabled,
 and suggested the program card. Three places were compared:

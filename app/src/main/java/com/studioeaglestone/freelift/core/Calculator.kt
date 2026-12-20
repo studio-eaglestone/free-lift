@@ -1,5 +1,7 @@
 package com.studioeaglestone.freelift.core
 
+import kotlin.math.abs
+
 data class WarmupSet(
     val weightKg: Double,
     val reps: Int,
@@ -31,40 +33,179 @@ object WarmupCalculator {
     }
 }
 
-data class PlateResult(
-    val barKg: Double,
-    val perSideKg: List<Double>,
-    val leftoverKg: Double,
+enum class PlateStatus {
+    EXACT,
+    CLOSEST,
+    BAR_ONLY,
+    BELOW_BAR,
+    NO_PLATES,
+    ABOVE_MAX,
+}
+
+/** One loadable result, expressed in the profile's display unit. */
+data class PlateLoad(
+    val total: Double,
+    /** Plates for one side, heaviest nearest the bar. */
+    val perSide: List<Double>,
 )
 
+data class PlateResult(
+    val status: PlateStatus,
+    val unit: WeightUnit,
+    /** Target weight in the display unit. */
+    val target: Double,
+    /** Selected bar weight in the display unit. */
+    val bar: Double,
+    val selected: PlateLoad? = null,
+    val lower: PlateLoad? = null,
+    val upper: PlateLoad? = null,
+    val maxLoadable: Double? = null,
+)
+
+/**
+ * Bounded plate solver. All inputs and outputs are in the display unit of the profile.
+ * Values are converted to thousandths of the display unit so 45 lb stays 45 lb.
+ */
 object PlateCalculator {
-    private val KG_PLATES = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25)
-    private val LB_PLATES = listOf(45.0, 35.0, 25.0, 10.0, 5.0, 2.5)
     private const val EPSILON = 1e-9
 
-    fun calculate(totalWeightKg: Double, unit: WeightUnit): PlateResult {
-        val barKg = WeightMath.barKg(unit)
-        val totalDisplay = WeightMath.toDisplay(totalWeightKg, unit)
-        val barDisplay = WeightMath.toDisplay(barKg, unit)
+    fun calculate(
+        targetWeight: Double,
+        unit: WeightUnit,
+        profile: EquipmentProfile = EquipmentProfile.typical(unit),
+    ): PlateResult {
+        val safeProfile = EquipmentProfile.sanitize(profile, unit)
+        val barDisplay = safeProfile.defaultBar.weight
+        val barMilli = EquipmentProfile.toMilli(barDisplay)
+        val targetMilli = if (targetWeight.isFinite()) EquipmentProfile.toMilli(targetWeight) else 0L
 
-        if (totalDisplay < barDisplay - EPSILON) {
-            return PlateResult(barKg, emptyList(), totalWeightKg)
+        if (targetMilli < barMilli) {
+            return PlateResult(
+                status = PlateStatus.BELOW_BAR,
+                unit = unit,
+                target = targetWeight,
+                bar = barDisplay,
+            )
+        }
+        if (targetMilli == barMilli) {
+            return PlateResult(
+                status = PlateStatus.BAR_ONLY,
+                unit = unit,
+                target = targetWeight,
+                bar = barDisplay,
+                selected = PlateLoad(total = barDisplay, perSide = emptyList()),
+            )
         }
 
-        var perSide = (totalDisplay - barDisplay) / 2.0
-        val used = mutableListOf<Double>()
-        val plates = if (unit == WeightUnit.KG) KG_PLATES else LB_PLATES
-        for (plate in plates) {
-            while (perSide + EPSILON >= plate) {
-                used += plate
-                perSide -= plate
+        val stockedPlates = safeProfile.plates
+            .filter { stock -> stock.pairsPerSide > 0 && stock.weight > 0.0 }
+            .sortedByDescending { stock -> stock.weight }
+        if (stockedPlates.isEmpty()) {
+            return PlateResult(
+                status = PlateStatus.NO_PLATES,
+                unit = unit,
+                target = targetWeight,
+                bar = barDisplay,
+            )
+        }
+
+        // For every reachable per-side total keep the simplest loading:
+        // fewer plates first, then heavier plates first.
+        var reachable: Map<Long, List<Long>> = mapOf(0L to emptyList())
+        for (stock in stockedPlates) {
+            val weightMilli = EquipmentProfile.toMilli(stock.weight)
+            val maxCount = stock.pairsPerSide.coerceIn(1, EquipmentProfile.MAX_PAIRS_PER_SIDE)
+            val next = HashMap<Long, List<Long>>(reachable)
+            for ((sum, plates) in reachable) {
+                for (count in 1..maxCount) {
+                    val candidateSum = sum + weightMilli * count
+                    var candidate = plates
+                    repeat(count) { candidate = candidate + weightMilli }
+                    val existing = next[candidateSum]
+                    if (existing == null || isBetterLoading(candidate, existing)) {
+                        next[candidateSum] = candidate
+                    }
+                }
+            }
+            reachable = next
+        }
+
+        fun toLoad(perSideMilli: Long, plates: List<Long>): PlateLoad = PlateLoad(
+            total = EquipmentProfile.fromMilli(barMilli + 2L * perSideMilli),
+            perSide = plates.map { EquipmentProfile.fromMilli(it) },
+        )
+
+        val difference = targetMilli - barMilli
+        if (difference >= 0L && difference % 2L == 0L) {
+            val requiredPerSide = difference / 2L
+            reachable[requiredPerSide]?.let { plates ->
+                val exact = toLoad(requiredPerSide, plates)
+                if (abs(exact.total - targetWeight) <= 1e-6 || targetMilli == barMilli + 2L * requiredPerSide) {
+                    return PlateResult(
+                        status = PlateStatus.EXACT,
+                        unit = unit,
+                        target = targetWeight,
+                        bar = barDisplay,
+                        selected = exact,
+                    )
+                }
             }
         }
 
+        var lower: PlateLoad? = null
+        var upper: PlateLoad? = null
+        var lowerMilli = Long.MIN_VALUE
+        var upperMilli = Long.MAX_VALUE
+        var maxSideMilli = 0L
+        for ((perSideMilli, plates) in reachable) {
+            maxSideMilli = maxOf(maxSideMilli, perSideMilli)
+            val totalMilli = barMilli + 2L * perSideMilli
+            if (totalMilli < targetMilli && totalMilli > lowerMilli) {
+                lowerMilli = totalMilli
+                lower = toLoad(perSideMilli, plates)
+            }
+            if (totalMilli > targetMilli && totalMilli < upperMilli) {
+                upperMilli = totalMilli
+                upper = toLoad(perSideMilli, plates)
+            }
+        }
+
+        val maxTotalMilli = barMilli + 2L * maxSideMilli
+        if (targetMilli > maxTotalMilli) {
+            val maxLoad = lower ?: toLoad(maxSideMilli, emptyList())
+            return PlateResult(
+                status = PlateStatus.ABOVE_MAX,
+                unit = unit,
+                target = targetWeight,
+                bar = barDisplay,
+                selected = maxLoad,
+                lower = maxLoad,
+                upper = null,
+                maxLoadable = maxLoad.total,
+            )
+        }
+
+        // Never overshoot by default: show the closest loadable weight below the target.
+        // The upper candidate stays available as a selectable chip in the calculator.
+        val selected = lower ?: upper
         return PlateResult(
-            barKg = barKg,
-            perSideKg = used.map { WeightMath.toKg(it, unit) },
-            leftoverKg = WeightMath.toKg(perSide * 2.0, unit),
+            status = PlateStatus.CLOSEST,
+            unit = unit,
+            target = targetWeight,
+            bar = barDisplay,
+            selected = selected,
+            lower = lower,
+            upper = upper,
+            maxLoadable = if (lower != null && upper == null) lower.total else null,
         )
+    }
+
+    /** True when [candidate] is simpler: fewer plates, then heavier plates first. */
+    private fun isBetterLoading(candidate: List<Long>, current: List<Long>): Boolean {
+        if (candidate.size != current.size) return candidate.size < current.size
+        for (index in candidate.indices) {
+            if (candidate[index] != current[index]) return candidate[index] > current[index]
+        }
+        return false
     }
 }

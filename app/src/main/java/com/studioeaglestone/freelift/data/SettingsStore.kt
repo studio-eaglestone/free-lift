@@ -2,6 +2,8 @@ package com.studioeaglestone.freelift.data
 
 import android.content.Context
 import com.studioeaglestone.freelift.core.CycleWeightMode
+import com.studioeaglestone.freelift.core.EquipmentCodec
+import com.studioeaglestone.freelift.core.EquipmentProfile
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.WeightUnit
 
@@ -44,6 +46,10 @@ data class UserSettings(
     val cycleIncreaseSteps: Int = 1,
     /** Weight used as the base when the next cycle starts after a recovery week. */
     val cycleWeightMode: CycleWeightMode = CycleWeightMode.PREVIOUS,
+    /** Plate calculator equipment for kg. Values stay in kg when the unit changes. */
+    val equipmentKg: EquipmentProfile = EquipmentProfile.typical(WeightUnit.KG),
+    /** Plate calculator equipment for lb. Values stay in lb when the unit changes. */
+    val equipmentLb: EquipmentProfile = EquipmentProfile.typical(WeightUnit.LB),
 ) {
     companion object {
         const val DEFAULT_REST_SECONDS = 180
@@ -157,6 +163,8 @@ class SettingsStore(context: Context) {
         cycleWeightMode = CycleWeightMode.fromCode(
             prefs.getString(KEY_CYCLE_WEIGHT_MODE, null),
         ),
+        equipmentKg = EquipmentCodec.decode(prefs.getString(KEY_EQUIPMENT_KG, null), WeightUnit.KG),
+        equipmentLb = EquipmentCodec.decode(prefs.getString(KEY_EQUIPMENT_LB, null), WeightUnit.LB),
     )
 
     fun save(settings: UserSettings) {
@@ -183,6 +191,8 @@ class SettingsStore(context: Context) {
                 settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
             )
             .putString(KEY_CYCLE_WEIGHT_MODE, settings.cycleWeightMode.code)
+            .putString(KEY_EQUIPMENT_KG, EquipmentCodec.encode(settings.equipmentKg, WeightUnit.KG))
+            .putString(KEY_EQUIPMENT_LB, EquipmentCodec.encode(settings.equipmentLb, WeightUnit.LB))
             .apply()
     }
 
@@ -245,5 +255,7 @@ class SettingsStore(context: Context) {
         const val KEY_NEXT_CYCLE_INCREASE_ENABLED = "next_cycle_increase_enabled"
         const val KEY_CYCLE_INCREASE_STEPS = "cycle_increase_steps"
         const val KEY_CYCLE_WEIGHT_MODE = "cycle_weight_mode"
+        const val KEY_EQUIPMENT_KG = "equipment_kg"
+        const val KEY_EQUIPMENT_LB = "equipment_lb"
     }
 }
