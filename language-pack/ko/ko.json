@@ -144,7 +144,7 @@
       "rest_timer_sound": "휴식 종료 알림음",
       "rest_timer_sound_description": "휴식이 끝나면 복싱벨 소리를 재생합니다.",
       "celebration_animation": "운동 완료 축포 효과",
-      "celebration_animation_description": "운동을 마치면 짧게 축포 효과를 보여 줍니다.",
+      "celebration_animation_description": "운동을 마치면 짧게 축포 효과와 환호 소리를 보여 줍니다.",
       "periodization": "주기적 회복 주",
       "periodization_description": "디로드(회복 주) 설정입니다. 여러 주 훈련 후 회복 주에는 무게와 세트를 줄입니다. 끄면 기존 5×5를 그대로 진행합니다.",
       "periodization_enabled": "주기적 회복 주 사용",

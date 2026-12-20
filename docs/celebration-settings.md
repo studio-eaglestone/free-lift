@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Implemented** (custom Compose Canvas confetti, no new dependency; vibration switch deferred).
+Status: **Implemented** (custom Compose Canvas confetti, no new dependency; CC0 cheer sound `res/raw/celebration_cheer.ogg`; vibration switch deferred).
 
 Status date: 2026-12-20
 
@@ -64,8 +64,12 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   are off, show the static completion state and optionally a short note in Settings.
 - Stop the effect when the screen leaves composition or the app is backgrounded. Do not keep a
   frame loop running after the burst.
-- Do not add a special celebration sound unless requested separately; the rest-timer bell and
-  celebration animation are separate controls.
+- The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when the
+  summary opens. The sound is played by `CelebrationSound` with media usage, so it follows media
+  volume and mute. It plays even when system animations are off, because only the confetti motion is
+  skipped then.
+- Sound source: "Cheers" by Nocturnal_Vanguard (AuraVoice) on OpenGameArt
+  (https://opengameart.org/content/cheers-0), CC0 1.0, 2.0 s OGG Vorbis.
 
 ## Technical options
 

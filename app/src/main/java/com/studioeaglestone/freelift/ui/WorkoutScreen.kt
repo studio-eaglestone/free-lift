@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +64,7 @@ import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
+import com.studioeaglestone.freelift.data.CelebrationSound
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
 
@@ -839,6 +842,12 @@ fun WorkoutSummaryDialog(
     onDismiss: () -> Unit,
 ) {
     var celebrationVisible by remember(session.finishedAt) { mutableStateOf(true) }
+    val context = LocalContext.current
+    LaunchedEffect(session.finishedAt, celebrationEnabled) {
+        if (celebrationEnabled) {
+            CelebrationSound.play(context)
+        }
+    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
