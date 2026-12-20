@@ -22,7 +22,7 @@ Build a debug APK:
 ./gradlew :app:assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/`.
+The debug APK is written to `app/build/outputs/apk/debug/`. Debug builds use application ID `com.studioeaglestone.freelift.debug`, app name `FreeLift Debug`, and version name suffix `-debug` (for example `0.2.0-debug`). They install beside the release app and use the Android debug signing key.
 
 ## Release builds
 
@@ -78,7 +78,18 @@ Then run:
 ./gradlew :app:assembleRelease :app:testDebugUnitTest
 ```
 
-The signed APK is written to `app/build/outputs/apk/release/app-release.apk`. Without `keystore.properties`, the release build is unsigned. Debug and release APKs use different signing keys, so they cannot overwrite each other; export a JSON backup before you replace a debug build with a release build.
+The signed APK is written to `app/build/outputs/apk/release/app-release.apk`. Without `keystore.properties`, the release build is unsigned. Debug and release APKs use different signing keys, so they cannot overwrite each other. Debug builds use application ID `com.studioeaglestone.freelift.debug` and app name `FreeLift Debug`, so they install as a separate app beside the release build.
+
+### Fix an install conflict after a debug build
+
+If a device has an older debug build installed under the release package ID `com.studioeaglestone.freelift`, Android rejects a release update with “App not installed as package conflicts with an existing package”. Release APKs use the same signing key for every version, so updates between release versions install normally. To replace an old debug build:
+
+1. Open the installed app and export a JSON backup (**Settings > Backup > Export JSON**).
+2. Uninstall the old app. This deletes its local data.
+3. Download `FreeLift-v<version>.apk` from GitHub Releases and install it.
+4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history and custom programs are restored. Set language, weight unit, rest time, warm-up display, and workout reminder again.
+
+Do not install debug builds on a phone that uses the release app. Use the separate `FreeLift Debug` app for local testing.
 
 ## Automated checks
 
