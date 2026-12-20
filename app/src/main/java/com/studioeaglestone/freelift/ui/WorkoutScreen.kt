@@ -65,6 +65,8 @@ import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.CelebrationSound
+import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
 
@@ -84,6 +86,7 @@ fun WorkoutScreen(
     val exercises = viewModel.displayExercises(program, dayIndex)
     val deloadActive = viewModel.isDeloadActive()
     val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
+    val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
 
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
@@ -218,7 +221,7 @@ fun WorkoutScreen(
                         exercise = exercise,
                         weightKg = viewModel.workingWeightKg(exercise),
                         targetValue = data.targetFor(exercise),
-                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS && failureDeloadActive) {
                             data.progress[exercise.id]?.consecutiveFailures ?: 0
                         } else {
                             0
@@ -246,7 +249,7 @@ fun WorkoutScreen(
                         activeWorkout = active,
                         weightKg = viewModel.workingWeightKg(exercise),
                         targetValue = data.targetFor(exercise),
-                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS && failureDeloadActive) {
                             data.progress[exercise.id]?.consecutiveFailures ?: 0
                         } else {
                             0

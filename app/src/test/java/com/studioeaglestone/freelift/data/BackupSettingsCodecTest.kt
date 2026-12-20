@@ -2,6 +2,7 @@ package com.studioeaglestone.freelift.data
 
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
+import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.TestExercises
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutImport
@@ -24,9 +25,11 @@ class BackupSettingsCodecTest {
             reminderMinuteOfDay = 20 * 60,
             warmupEnabled = false,
             failureIncreaseEnabled = true,
+            failureDeloadEnabled = false,
             progressionSteps = 3,
             nextCycleIncreaseEnabled = true,
             cycleIncreaseSteps = 2,
+            cycleWeightMode = CycleWeightMode.CYCLE_START,
         )
         val json = BackupSettingsCodec.encode(
             dataJson = AppDataCodec.encode(AppData(onboardingDone = true)),
@@ -75,6 +78,7 @@ class BackupSettingsCodecTest {
                     put("warmupEnabled", false)
                     put("progressionSteps", 99)
                     put("cycleIncreaseSteps", 99)
+                    put("cycleWeightMode", "moon")
                 },
             )
             put(
@@ -116,7 +120,28 @@ class BackupSettingsCodecTest {
 
         val decoded = BackupSettingsCodec.decode(json)!!
 
-        assertEquals(3, decoded.settings!!.progressionSteps)
+        val settings = decoded.settings!!
+        assertEquals(3, settings.progressionSteps)
+        assertTrue(settings.failureDeloadEnabled)
+        assertEquals(CycleWeightMode.PREVIOUS, settings.cycleWeightMode)
+    }
+
+    @Test
+    fun `training presets apply their rules and match back`() {
+        assertEquals(TrainingPreset.BEGINNER_5X5, UserSettings().trainingPreset())
+        val wave = UserSettings().withPreset(TrainingPreset.WAVE_5X5)
+        assertTrue(wave.periodicDeloadEnabled)
+        assertTrue(wave.nextCycleIncreaseEnabled)
+        assertEquals(CycleWeightMode.CYCLE_START, wave.cycleWeightMode)
+        assertEquals(8, wave.trainingWeeks)
+        assertEquals(1, wave.deloadWeeks)
+        assertEquals(TrainingPreset.WAVE_5X5, wave.trainingPreset())
+        assertEquals(TrainingPreset.DELOAD_8_1, wave.withPreset(TrainingPreset.DELOAD_8_1).trainingPreset())
+        assertEquals(TrainingPreset.BEGINNER_5X5, wave.withPreset(TrainingPreset.BEGINNER_5X5).trainingPreset())
+        assertEquals(TrainingPreset.CUSTOM, wave.copy(progressionSteps = 2).trainingPreset())
+        assertEquals(FailureMode.REPEAT_DELOAD, wave.failureMode())
+        assertEquals(FailureMode.REPEAT, wave.copy(failureDeloadEnabled = false).failureMode())
+        assertEquals(FailureMode.INCREASE, wave.copy(failureIncreaseEnabled = true).failureMode())
     }
 
     @Test

@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
@@ -208,7 +210,11 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             recoveryWeek = wasRecoverySession(viewModel.data, viewModel.settings),
             celebrationEnabled = viewModel.settings.celebrationAnimationEnabled,
             newAchievements = viewModel.newlyUnlockedAchievements,
-            failureCounts = viewModel.data.progress.mapValues { it.value.consecutiveFailures },
+            failureCounts = if (viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD) {
+                viewModel.data.progress.mapValues { it.value.consecutiveFailures }
+            } else {
+                emptyMap()
+            },
             onDismiss = viewModel::dismissSummary,
         )
     }

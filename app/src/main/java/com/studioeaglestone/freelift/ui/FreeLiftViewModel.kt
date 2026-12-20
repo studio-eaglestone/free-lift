@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
+import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.DeloadPhase
 import com.studioeaglestone.freelift.core.Exercise
@@ -41,11 +42,14 @@ import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.AppDataStore
 import com.studioeaglestone.freelift.data.BackupSettingsCodec
+import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.ProgramTemplateRepository
 import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.withPreset
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -329,33 +333,39 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun startWorkout() {
         val current = reconciled(data)
+        val finishedBlock = current.deloadBlock
         val startsNewCycle = settings.periodicDeloadEnabled &&
-            current.deloadBlock?.phase == DeloadPhase.COMPLETE
+            finishedBlock?.phase == DeloadPhase.COMPLETE
         val prepared = PeriodizationCalculator.startNextBlockAfterComplete(
             current,
             settings.periodicDeloadEnabled,
             now(),
         )
-        val withIncrease = if (startsNewCycle && settings.nextCycleIncreaseEnabled) {
-            val increaseKg = settings.cycleIncreaseSteps
-                .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
-                WeightMath.incrementKg(settings.unit)
+        val withCycleWeights = if (startsNewCycle) {
+            val previousStart = PeriodizationCalculator.cycleStartWeights(current, finishedBlock)
+            val increaseKg = if (settings.nextCycleIncreaseEnabled) {
+                settings.cycleIncreaseSteps
+                    .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
+                    WeightMath.incrementKg(settings.unit)
+            } else {
+                0.0
+            }
             val weightedIds = (Exercises.all + activeProgram().allExercises())
                 .filter { it.type == ExerciseType.WEIGHT_REPS }
                 .map { it.id }
                 .toSet()
-            prepared.copy(
-                progress = PeriodizationCalculator.withCycleIncrease(
-                    progress = prepared.progress,
-                    weightedExerciseIds = weightedIds,
-                    increaseKg = increaseKg,
-                    unit = settings.unit,
-                ),
+            PeriodizationCalculator.withCycleStartWeights(
+                data = prepared,
+                previousStartWeightsKg = previousStart,
+                weightedExerciseIds = weightedIds,
+                mode = settings.cycleWeightMode,
+                increaseKg = increaseKg,
+                unit = settings.unit,
             )
         } else {
             prepared
         }
-        update(engine.startWorkout(withIncrease, now()))
+        update(engine.startWorkout(withCycleWeights, now()))
     }
 
     fun completeSet(exerciseId: String) {
@@ -435,6 +445,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             },
             advanceProgress = !wasDeload,
             increaseOnFailure = settings.failureIncreaseEnabled,
+            deloadOnFailure = settings.failureDeloadEnabled,
             recoveryWeek = wasDeload,
         )
         if (finishedRaw == data) return
@@ -570,6 +581,39 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         val updated = settings.copy(failureIncreaseEnabled = enabled)
         settingsStore.save(updated)
         settings = updated
+    }
+
+    fun setFailureMode(mode: FailureMode) {
+        val updated = when (mode) {
+            FailureMode.REPEAT_DELOAD -> settings.copy(
+                failureIncreaseEnabled = false,
+                failureDeloadEnabled = true,
+            )
+            FailureMode.REPEAT -> settings.copy(
+                failureIncreaseEnabled = false,
+                failureDeloadEnabled = false,
+            )
+            FailureMode.INCREASE -> settings.copy(
+                failureIncreaseEnabled = true,
+                failureDeloadEnabled = false,
+            )
+        }
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun setCycleWeightMode(mode: CycleWeightMode) {
+        val updated = settings.copy(cycleWeightMode = mode)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    fun applyTrainingPreset(preset: TrainingPreset) {
+        if (preset == TrainingPreset.CUSTOM) return
+        val updated = settings.withPreset(preset)
+        settingsStore.save(updated)
+        settings = updated
+        update(reconciled(data))
     }
 
     /** Sets the weight added after every workout for all weighted exercises. */

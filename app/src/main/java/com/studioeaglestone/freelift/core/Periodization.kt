@@ -13,6 +13,19 @@ enum class DeloadPhase(val code: String) {
     }
 }
 
+/** How the working weights of a new cycle are chosen. */
+enum class CycleWeightMode(val code: String) {
+    /** Keep the pre-recovery weights and add the cycle increase. */
+    PREVIOUS("previous"),
+    /** Wave: return to the weight that started the finished cycle, then add the cycle increase. */
+    CYCLE_START("cycle_start");
+
+    companion object {
+        fun fromCode(code: String?): CycleWeightMode =
+            entries.firstOrNull { it.code == code } ?: PREVIOUS
+    }
+}
+
 /** Stored state for the repeating training block and its planned recovery week. */
 data class DeloadBlock(
     val blockNumber: Int = 1,
@@ -23,6 +36,8 @@ data class DeloadBlock(
     /** Working weights just before the recovery week, kept so normal weights return afterward. */
     val baseWeightsKg: Map<String, Double> = emptyMap(),
     val early: Boolean = false,
+    /** Working weights when this block started, used as the base of a wave cycle. */
+    val startWeightsKg: Map<String, Double> = emptyMap(),
 )
 
 data class PeriodizationStatus(
@@ -79,8 +94,15 @@ object PeriodizationCalculator {
         periodicDeloadEnabled: Boolean,
     ): Boolean = periodicDeloadEnabled && data.deloadBlock?.phase == DeloadPhase.DELOAD
 
-    fun initialBlock(now: Long): DeloadBlock =
-        DeloadBlock(blockNumber = 1, phase = DeloadPhase.TRAINING, startedAt = now)
+    fun initialBlock(
+        now: Long,
+        startWeightsKg: Map<String, Double> = emptyMap(),
+    ): DeloadBlock = DeloadBlock(
+        blockNumber = 1,
+        phase = DeloadPhase.TRAINING,
+        startedAt = now,
+        startWeightsKg = startWeightsKg,
+    )
 
     fun status(
         data: AppData,
@@ -120,26 +142,34 @@ object PeriodizationCalculator {
         if (!periodicDeloadEnabled) {
             return if (data.deloadBlock != null) data.copy(deloadBlock = null) else data
         }
-        val block = data.deloadBlock ?: return data.copy(deloadBlock = initialBlock(now))
-        val weekly = data.schedule.weeklyTarget()
+        val existing = data.deloadBlock ?: return data.copy(
+            deloadBlock = initialBlock(now, data.progress.mapValues { it.value.weightKg }),
+        )
+        val block = if (existing.startWeightsKg.isEmpty()) {
+            existing.copy(startWeightsKg = cycleStartWeights(data, existing))
+        } else {
+            existing
+        }
+        val synced = if (block !== existing) data.copy(deloadBlock = block) else data
+        val weekly = synced.schedule.weeklyTarget()
         val trainTarget = trainingTarget(trainingWeeks, weekly)
         val recoveryTarget = deloadTarget(deloadWeeks, weekly)
         return when (block.phase) {
             DeloadPhase.TRAINING -> {
                 if (block.completedTrainingSessions >= trainTarget) {
-                    data.copy(deloadBlock = snapshotForDeload(data, block, early = false))
+                    synced.copy(deloadBlock = snapshotForDeload(synced, block, early = false))
                 } else {
-                    data
+                    synced
                 }
             }
             DeloadPhase.DELOAD -> {
                 if (block.completedDeloadSessions >= recoveryTarget) {
-                    data.copy(deloadBlock = block.copy(phase = DeloadPhase.COMPLETE))
+                    synced.copy(deloadBlock = block.copy(phase = DeloadPhase.COMPLETE))
                 } else {
-                    data
+                    synced
                 }
             }
-            DeloadPhase.COMPLETE -> data
+            DeloadPhase.COMPLETE -> synced
         }
     }
 
@@ -185,6 +215,10 @@ object PeriodizationCalculator {
         val completed = data.history.count { session ->
             !session.recoveryWeek && CycleMath.startOfDayMillis(session.dayAnchorMillis()) >= startDayMillis
         }
+        val earliest = earliestWeightsSince(data, startDayMillis)
+        val startWeights = data.progress.mapValues { (id, value) ->
+            earliest[id] ?: value.weightKg
+        }
         return data.copy(
             deloadBlock = block.copy(
                 startedAt = startDayMillis,
@@ -193,7 +227,73 @@ object PeriodizationCalculator {
                 completedDeloadSessions = 0,
                 baseWeightsKg = emptyMap(),
                 early = false,
+                startWeightsKg = startWeights,
             ),
+        )
+    }
+
+    /** Weights at the start of [block], falling back to the first sessions of the block. */
+    fun cycleStartWeights(data: AppData, block: DeloadBlock): Map<String, Double> {
+        if (block.startWeightsKg.isNotEmpty()) return block.startWeightsKg
+        val earliest = earliestWeightsSince(data, block.startedAt)
+        return data.progress.mapValues { (id, value) -> earliest[id] ?: value.weightKg }
+    }
+
+    private fun earliestWeightsSince(data: AppData, sinceDayMillis: Long): Map<String, Double> {
+        val sessions = data.history
+            .filter { session ->
+                !session.recoveryWeek &&
+                    CycleMath.startOfDayMillis(session.dayAnchorMillis()) >= sinceDayMillis
+            }
+            .sortedBy { it.dayAnchorMillis() }
+        val earliest = mutableMapOf<String, Double>()
+        sessions.forEach { session ->
+            session.entries.forEach { entry ->
+                if (entry.exerciseType == ExerciseType.WEIGHT_REPS &&
+                    entry.weightKg > 0.0 &&
+                    entry.exerciseId !in earliest
+                ) {
+                    earliest[entry.exerciseId] = entry.weightKg
+                }
+            }
+        }
+        return earliest
+    }
+
+    /**
+     * Applies the new-cycle weight rule when a recovery week ends. [data] must already hold the
+     * new block. In [CycleWeightMode.CYCLE_START] mode each weighted exercise returns to the
+     * weight it started the finished cycle with; otherwise the current weight is used. The cycle
+     * increase is added on top, failure streaks reset, and the new block records its start weights.
+     */
+    fun withCycleStartWeights(
+        data: AppData,
+        previousStartWeightsKg: Map<String, Double>,
+        weightedExerciseIds: Set<String>,
+        mode: CycleWeightMode,
+        increaseKg: Double,
+        unit: WeightUnit,
+    ): AppData {
+        val block = data.deloadBlock ?: return data
+        val progress = data.progress.mapValues { (id, value) ->
+            if (id in weightedExerciseIds) {
+                val base = if (mode == CycleWeightMode.CYCLE_START) {
+                    previousStartWeightsKg[id] ?: value.weightKg
+                } else {
+                    value.weightKg
+                }
+                value.copy(
+                    weightKg = WeightMath.roundToIncrement(base + increaseKg, unit),
+                    consecutiveFailures = 0,
+                )
+            } else {
+                value
+            }
+        }
+        val startWeights = progress.mapValues { it.value.weightKg }
+        return data.copy(
+            progress = progress,
+            deloadBlock = block.copy(startWeightsKg = startWeights),
         )
     }
 

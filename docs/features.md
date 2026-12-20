@@ -15,7 +15,8 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - The Workout tab shows the current program, next workout day, and exercises with sets, reps, and target weight.
 - Mark a set done with the round button. Each set is saved immediately.
-- Mark a set as failed. Consecutive failures repeat the same weight and can trigger a 10% deload. Optionally, a failed exercise can start its next workout higher by the **매 운동 증량** amount (1–10 steps of 2.5 kg or 5 lb). This replaces the 3-failure deload.
+- Mark a set as failed. Choose the failure rule in the Programs tab's **훈련 방식** card: repeat the weight and deload 10% after three consecutive failures (default), repeat with no automatic deload, or increase the next weight by the **매 운동 증량** amount (1–10 steps of 2.5 kg or 5 lb). Planned recovery weeks are a separate switch.
+- The **훈련 방식** card also has one-tap presets (beginner 5×5, 5×5 + recovery week, wave 5×5), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase.
 - When a workout succeeds, the weight for the next session goes up automatically.
 - Bodyweight exercises track reps and timed exercises track seconds. Each success adds reps or seconds to the target as the program defines.
 - Cancel a workout started by mistake. Unfinished sets are recorded as failed when you finish early.

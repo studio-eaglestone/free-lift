@@ -82,6 +82,7 @@ class WorkoutEngine {
         weightFor: ((Exercise) -> Double)? = null,
         advanceProgress: Boolean = true,
         increaseOnFailure: Boolean = false,
+        deloadOnFailure: Boolean = true,
         recoveryWeek: Boolean = false,
     ): AppData {
         val active = data.activeWorkout ?: return data
@@ -93,7 +94,15 @@ class WorkoutEngine {
             val completed = (active.completedSets[exercise.id] ?: 0).coerceAtMost(exercise.sets)
             val failed = exercise.id in active.failedExercises || completed < exercise.sets
             val (next, deloaded) = if (advanceProgress) {
-                advance(current, failed, unit, exercise, data.incrementFor(exercise, unit), increaseOnFailure)
+                advance(
+                    current,
+                    failed,
+                    unit,
+                    exercise,
+                    data.incrementFor(exercise, unit),
+                    increaseOnFailure,
+                    deloadOnFailure,
+                )
             } else {
                 current to false
             }
@@ -143,6 +152,7 @@ class WorkoutEngine {
         exercise: Exercise,
         stepKg: Double,
         increaseOnFailure: Boolean = false,
+        deloadOnFailure: Boolean = true,
     ): Pair<ExerciseProgress, Boolean> {
         if (exercise.type != ExerciseType.WEIGHT_REPS) {
             val currentTarget = current.targetValue ?: exercise.reps
@@ -170,6 +180,10 @@ class WorkoutEngine {
                 unit,
             )
             return ExerciseProgress(next) to false
+        }
+
+        if (!deloadOnFailure) {
+            return ExerciseProgress(current.weightKg) to false
         }
 
         val failures = current.consecutiveFailures + 1

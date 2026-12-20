@@ -1,6 +1,6 @@
 # Configurable Training Blocks and Recovery Weeks
 
-Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20; controls moved to the Programs tab with block status, per-workout increase, recovery banner, and calendar grouping added 2026-12-20).
+Status: **Implemented** (fixed 90% load and set reduction; advanced per-block percent controls deferred; custom period input and the weekly goal line added 2026-12-20; controls moved to the Programs tab with block status, per-workout increase, recovery banner, and calendar grouping added 2026-12-20; training style presets, plain-language rules, a three-way failure rule, and wave cycle weights added 2026-12-20).
 
 Status date: 2026-12-20
 
@@ -81,6 +81,62 @@ Labels:
   or 5 lb). It sets the increase added after every workout for all weighted exercises, and it is
   the same amount used when **실패해도 다음에 증량** is on in Settings.
 - Optional advanced control: recovery load (`90%` default) and set reduction (`60%` default).
+
+### Training style card, presets, and wave cycles
+
+Default training stays the beginner 5×5 linear progression: add the workout increase after a
+successful workout, repeat after a failure, and deload that lift by 10% after three failures in a
+row. A planned recovery week is optional and off by default.
+
+The Programs tab card is titled **훈련 방식** (Training style). It shows three preset chips, a
+plain-language **내 프로그램 규칙** (My program rules) box, and a collapsible **세부 설정**
+(Change rules) area:
+
+- **초보 5×5** — planned recovery week off, failure rule −10% after three failures, no cycle increase.
+- **5×5 + 회복 주** — 8 training weeks + 1 recovery week; after recovery, continue from the
+  pre-recovery weight.
+- **웨이브 5×5** — 8 + 1 recovery week, failure rule −10% after three failures, and each new cycle
+  returns to the cycle start weight plus the cycle increase (2.5 kg or 5 lb by default).
+- **사용자 설정** — shown only when any rule differs from the presets. Every control stays editable;
+  presets only apply a starting bundle.
+
+The rule box reads like a text program and updates as settings change, for example:
+
+> · 성공하면 매 운동 +2.5 kg  
+> · 실패하면 같은 무게 · 3회 연속 실패 시 -10%  
+> · 8주 훈련 후 1주 회복 · 무게 90% · 세트 3개  
+> · 회복 주 후 새 주기: 주기 시작 무게 +2.5 kg
+
+The **실패했을 때** (When a set fails) selector has three modes and replaces the old failure switch in
+Settings:
+
+- **3회 실패 시 -10%** (`failureIncreaseEnabled = false`, `failureDeloadEnabled = true`, default):
+  repeat the same weight; three failures in a row deload that exercise by 10%.
+- **같은 무게 반복** (`failureDeloadEnabled = false`): repeat the same weight; no automatic deload.
+- **오히려 증량** (`failureIncreaseEnabled = true`): a failed exercise adds the workout increase.
+
+**계획된 회복 주** (Planned recovery week) is its own switch and is independent of the failure rule.
+Turning it on shows the block status, training and recovery length chips, cycle start date, cycle
+start weight mode, and next-cycle increase controls.
+
+**새 주기 시작 무게** (New cycle start weight) chooses how the new cycle starts after a recovery
+week (`cycleWeightMode`):
+
+- **회복 전 무게에서 계속** (`previous`, default): keep the pre-recovery working weight.
+- **주기 시작 무게로 돌아가기** (`cycle_start`, wave): return to the weight that started the
+  finished cycle. This is the progressive wave pattern found in the 5×5/5-3-1 style: each wave
+  starts a little higher than the previous wave's start.
+
+`DeloadBlock.startWeightsKg` stores the starting weights of the block. It is captured when the
+block is created, when the cycle start date is changed (the first session weight for each exercise
+from that day), and when a new block starts. Older blocks without stored values fall back to the
+first non-recovery session weights since the block start. When the next cycle begins, each weighted
+exercise uses `base + cycle increase`, failure streaks reset, and the new block records its own
+start weights. A **다음 주기 예** line previews the result (for example, `스쿼트 60 → 62.5 kg`).
+
+The Workout tab shows the same rules as a single compact line on the recovery card, or in a small
+**훈련 방식** card when planned recovery weeks are off. During a recovery workout the banner stays
+short; the full rule box is only in the Programs tab.
 
 ### Cycle start date and next cycle increase
 
@@ -173,8 +229,11 @@ periodicDeloadEnabled: Boolean = false
 trainingWeeks: Int = 8          // 1..24 (presets 4..8)
 deloadWeeks: Int = 1            // 1..8 (presets 1..2)
 progressionSteps: Int = 1       // 1..10 steps of 2.5 kg or 5 lb
+failureIncreaseEnabled: Boolean = false
+failureDeloadEnabled: Boolean = true   // false repeats weight with no -10%
 nextCycleIncreaseEnabled: Boolean = false
 cycleIncreaseSteps: Int = 1     // 1..10 steps of 2.5 kg or 5 lb
+cycleWeightMode: String = "previous"   // "previous" | "cycle_start"
 deloadLoadPercent: Int = 90
 deloadSetPercent: Int = 60
 ```
@@ -192,7 +251,8 @@ deloadBlock: {
   completedTrainingSessions: Int
   completedDeloadSessions: Int
   baseWeightsKg: Map<exerciseId, Double>
-  source: "scheduled" | "early"
+  startWeightsKg: Map<exerciseId, Double>  // wave base for the next cycle
+  early: Boolean
 }
 ```
 

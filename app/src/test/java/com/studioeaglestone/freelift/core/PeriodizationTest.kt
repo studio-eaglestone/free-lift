@@ -158,6 +158,114 @@ class PeriodizationTest {
     }
 
     @Test
+    fun `wave cycle returns to the cycle start weight plus the increase`() {
+        val data = AppData(
+            progress = mapOf(
+                "squat" to ExerciseProgress(80.0, consecutiveFailures = 2),
+                "bench" to ExerciseProgress(60.0),
+                "plank" to ExerciseProgress(0.0),
+            ),
+            deloadBlock = DeloadBlock(
+                blockNumber = 2,
+                phase = DeloadPhase.TRAINING,
+                startedAt = 1L,
+                startWeightsKg = mapOf("squat" to 60.0, "bench" to 40.0),
+            ),
+        )
+        val wave = PeriodizationCalculator.withCycleStartWeights(
+            data = data,
+            previousStartWeightsKg = data.deloadBlock!!.startWeightsKg,
+            weightedExerciseIds = setOf("squat", "bench"),
+            mode = CycleWeightMode.CYCLE_START,
+            increaseKg = 2.5,
+            unit = WeightUnit.KG,
+        )
+        assertEquals(62.5, wave.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(0, wave.progress.getValue("squat").consecutiveFailures)
+        assertEquals(42.5, wave.progress.getValue("bench").weightKg, 0.001)
+        assertEquals(0.0, wave.progress.getValue("plank").weightKg, 0.001)
+        assertEquals(62.5, wave.deloadBlock?.startWeightsKg?.get("squat") ?: 0.0, 0.001)
+        assertEquals(42.5, wave.deloadBlock?.startWeightsKg?.get("bench") ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `previous-weight cycle adds the increase to the current weight`() {
+        val data = AppData(
+            progress = mapOf(
+                "squat" to ExerciseProgress(80.0),
+                "bench" to ExerciseProgress(60.0),
+            ),
+            deloadBlock = DeloadBlock(blockNumber = 2, phase = DeloadPhase.TRAINING, startedAt = 1L),
+        )
+        val next = PeriodizationCalculator.withCycleStartWeights(
+            data = data,
+            previousStartWeightsKg = mapOf("squat" to 60.0, "bench" to 40.0),
+            weightedExerciseIds = setOf("squat", "bench"),
+            mode = CycleWeightMode.PREVIOUS,
+            increaseKg = 5.0,
+            unit = WeightUnit.KG,
+        )
+        assertEquals(85.0, next.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(65.0, next.progress.getValue("bench").weightKg, 0.001)
+        assertEquals(85.0, next.deloadBlock?.startWeightsKg?.get("squat") ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `reconcile stores start weights and backfills a legacy block`() {
+        val fresh = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        val reconciled = PeriodizationCalculator.reconcile(fresh, true, 8, 1, now = 10L)
+        assertEquals(60.0, reconciled.deloadBlock?.startWeightsKg?.get("squat") ?: 0.0, 0.001)
+
+        val legacy = AppData(
+            progress = mapOf("squat" to ExerciseProgress(70.0)),
+            deloadBlock = DeloadBlock(blockNumber = 1, phase = DeloadPhase.TRAINING, startedAt = 0L),
+            history = listOf(
+                WorkoutSession(
+                    id = 1L,
+                    dayIndex = 0,
+                    dayTitle = "A",
+                    startedAt = 86_400_000L,
+                    finishedAt = 86_401_000L,
+                    entries = listOf(
+                        SessionEntry("squat", 60.0, 5, 5, 5, false, 62.5),
+                    ),
+                ),
+            ),
+        )
+        val backfilled = PeriodizationCalculator.reconcile(legacy, true, 8, 1, now = 10L)
+        assertEquals(60.0, backfilled.deloadBlock?.startWeightsKg?.get("squat") ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `cycle start date captures the first session weights from that day`() {
+        val day = 24 * 60 * 60 * 1000L
+        val data = AppData(
+            progress = mapOf("squat" to ExerciseProgress(70.0)),
+            deloadBlock = DeloadBlock(blockNumber = 2, phase = DeloadPhase.TRAINING, startedAt = 10 * day),
+            history = listOf(
+                WorkoutSession(
+                    id = 1L,
+                    dayIndex = 0,
+                    dayTitle = "A",
+                    startedAt = 5 * day,
+                    finishedAt = 5 * day + 1000,
+                    entries = listOf(SessionEntry("squat", 60.0, 5, 5, 5, false, 62.5)),
+                ),
+                WorkoutSession(
+                    id = 2L,
+                    dayIndex = 0,
+                    dayTitle = "A",
+                    startedAt = 6 * day,
+                    finishedAt = 6 * day + 1000,
+                    entries = listOf(SessionEntry("squat", 65.0, 5, 5, 5, false, 67.5)),
+                ),
+            ),
+        )
+        val updated = PeriodizationCalculator.withStartDate(data, 4 * day)
+        assertEquals(60.0, updated.deloadBlock?.startWeightsKg?.get("squat") ?: 0.0, 0.001)
+    }
+
+    @Test
     fun `early recovery ends training and cannot run twice`() {
         var data = AppData(
             progress = mapOf("squat" to ExerciseProgress(100.0)),

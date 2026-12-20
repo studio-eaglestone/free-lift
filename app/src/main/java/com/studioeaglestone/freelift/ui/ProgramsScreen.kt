@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
@@ -46,6 +47,8 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
+import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 
@@ -229,6 +232,9 @@ fun ProgramsScreen(
             onStartDate = { showStartDateDialog = true },
             onNextCycleIncrease = viewModel::setNextCycleIncreaseEnabled,
             onCycleIncreaseSteps = viewModel::setCycleIncreaseSteps,
+            onFailureMode = viewModel::setFailureMode,
+            onCycleWeightMode = viewModel::setCycleWeightMode,
+            onPreset = viewModel::applyTrainingPreset,
         )
     }
 
@@ -424,6 +430,9 @@ private fun ProgramActive(
     onStartDate: () -> Unit,
     onNextCycleIncrease: (Boolean) -> Unit,
     onCycleIncreaseSteps: (Int) -> Unit,
+    onFailureMode: (FailureMode) -> Unit,
+    onCycleWeightMode: (CycleWeightMode) -> Unit,
+    onPreset: (TrainingPreset) -> Unit,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
@@ -526,6 +535,7 @@ private fun ProgramActive(
 
         PeriodizationProgramSection(
             data = data,
+            program = program,
             settings = settings,
             strings = strings,
             now = now,
@@ -538,6 +548,9 @@ private fun ProgramActive(
             onStartDate = onStartDate,
             onNextCycleIncrease = onNextCycleIncrease,
             onCycleIncreaseSteps = onCycleIncreaseSteps,
+            onFailureMode = onFailureMode,
+            onCycleWeightMode = onCycleWeightMode,
+            onPreset = onPreset,
         )
 
         program.days.forEachIndexed { index, day ->

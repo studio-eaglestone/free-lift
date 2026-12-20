@@ -98,6 +98,9 @@ object AppDataCodec {
                     .put("early", block.early)
                     .put("baseWeightsKg", JSONObject().apply {
                         for ((id, weightKg) in block.baseWeightsKg) put(id, weightKg)
+                    })
+                    .put("startWeightsKg", JSONObject().apply {
+                        for ((id, weightKg) in block.startWeightsKg) put(id, weightKg)
                     }),
             )
         }
@@ -225,6 +228,7 @@ object AppDataCodec {
                 completedDeloadSessions = obj.optInt("completedDeloadSessions", 0).coerceAtLeast(0),
                 baseWeightsKg = obj.optJSONObject("baseWeightsKg").parseDoubleMap(),
                 early = obj.optBoolean("early", false),
+                startWeightsKg = obj.optJSONObject("startWeightsKg").parseDoubleMap(),
             )
         }
 

@@ -353,27 +353,6 @@ fun SettingsScreen(
 
         HorizontalDivider()
 
-        SectionHeader(
-            title = strings["settings.failure_weight"],
-            description = strings["settings.failure_weight_description"],
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = strings["settings.failure_increase"],
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = viewModel.settings.failureIncreaseEnabled,
-                onCheckedChange = { enabled -> viewModel.setFailureIncreaseEnabled(enabled) },
-            )
-        }
-
-        HorizontalDivider()
-
         SectionHeader(title = strings["settings.reminder"], description = strings["settings.reminder_description"])
         Row(
             modifier = Modifier.fillMaxWidth(),

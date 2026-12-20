@@ -92,6 +92,25 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `failure deload off repeats the weight without lowering`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(100.0)))
+        repeat(4) {
+            data = engine.startWorkout(data, now = 100L)
+            data = engine.finishWorkout(
+                data,
+                now = 200L,
+                unit = WeightUnit.KG,
+                program = program,
+                deloadOnFailure = false,
+            )
+            val squat = data.progress.getValue("squat")
+            assertEquals(100.0, squat.weightKg, 0.001)
+            assertEquals(0, squat.consecutiveFailures)
+        }
+        assertFalse(data.history.first().entries.first { it.exerciseId == "squat" }.deloaded)
+    }
+
+    @Test
     fun `failed flag is kept even when all sets are complete`() {
         var data = AppData()
         data = engine.startWorkout(data, now = 100L)
