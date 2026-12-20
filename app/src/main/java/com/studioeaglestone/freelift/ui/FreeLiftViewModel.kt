@@ -36,6 +36,7 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.data.AppDataStore
+import com.studioeaglestone.freelift.data.BackupSettingsCodec
 import com.studioeaglestone.freelift.data.ProgramTemplateRepository
 import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
@@ -288,6 +289,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         newlyUnlockedAchievements = emptyList()
         settingsStore.clear()
         settings = UserSettings()
+        languageRepository.resetAll()
+        activeLocale = languageRepository.systemLocale()
         update(AppData())
         syncReminder()
     }
@@ -420,7 +423,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         stopRestTimer()
     }
 
-    fun exportJson(): String = AppDataCodec.encode(data)
+    fun exportJson(): String = BackupSettingsCodec.encode(
+        dataJson = AppDataCodec.encode(data),
+        settings = settings,
+        followSystem = languageRepository.isFollowingSystem(),
+        locale = languageRepository.savedLocale(),
+    )
 
     fun importJson(json: String): Boolean {
         return when (val result = WorkoutImport.classify(json, exerciseCatalog)) {
@@ -432,9 +440,17 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private fun importBackup(json: String): Boolean {
         val decoded = runCatching { AppDataCodec.decode(json) }.getOrNull() ?: return false
+        val backupExtras = BackupSettingsCodec.decode(json)
         stopRestTimer()
         lastFinishedSession = null
         newlyUnlockedAchievements = emptyList()
+        backupExtras?.settings?.let { restoredSettings ->
+            settingsStore.save(restoredSettings)
+            settings = restoredSettings
+        }
+        backupExtras?.language?.let { restoredLanguage ->
+            activeLocale = languageRepository.restoreLocale(restoredLanguage.followSystem, restoredLanguage.locale)
+        }
         update(normalizeActiveProgram(CycleMath.ensureCycle(decoded, now())))
         syncReminder()
         return true

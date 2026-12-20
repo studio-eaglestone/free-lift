@@ -34,7 +34,7 @@ This error means the installed app and the downloaded APK use different signing 
 1. Open the installed FreeLift app and export a JSON backup (**Settings > Backup > Export JSON**).
 2. Uninstall the old FreeLift app. Uninstalling deletes its local data, so export the backup first.
 3. Download the latest `FreeLift-v<version>.apk` from [GitHub Releases](https://github.com/studio-eaglestone/free-lift/releases/latest) and install it.
-4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history and custom programs are restored. Set language, weight unit, rest time, warm-up display, and workout reminder again.
+4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history, custom programs, language, weight unit, default rest time, warm-up display, and workout reminder settings are restored. Downloaded language packs are not in the backup; if the saved language pack is not installed, the app follows the system language. Backups from older versions do not contain settings, so importing one keeps the current settings.
 
 Debug builds use application ID `com.studioeaglestone.freelift.debug`, app name `FreeLift Debug`, and version name suffix `-debug`. They install as a separate app and do not block release updates.
 

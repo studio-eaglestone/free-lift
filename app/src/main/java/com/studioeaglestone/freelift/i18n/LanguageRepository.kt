@@ -62,12 +62,36 @@ class LanguageRepository private constructor(context: Context) {
 
     fun isFollowingSystem(): Boolean = prefs.getString(KEY_LOCALE, null) == null
 
+    fun savedLocale(): String? = prefs.getString(KEY_LOCALE, null)?.let(::normalizeLocale)
+
+    /** Restores a saved language choice when its pack is available; otherwise follows the system. */
+    fun restoreLocale(followSystem: Boolean, locale: String?): String {
+        if (followSystem || locale.isNullOrBlank()) {
+            clearLocale()
+            return systemLocale()
+        }
+        val normalized = normalizeLocale(locale)
+        val available = LocaleTags.matchLocale(normalized, state.value.packs.keys)
+        if (available != null) {
+            saveLocale(available)
+            return available
+        }
+        clearLocale()
+        return systemLocale()
+    }
+
     fun saveLocale(locale: String) {
         prefs.edit().putString(KEY_LOCALE, normalizeLocale(locale)).apply()
     }
 
     fun clearLocale() {
         prefs.edit().remove(KEY_LOCALE).apply()
+    }
+
+    /** Clears the selected language and all downloaded language cache, returning to bundled packs. */
+    fun resetAll(): Boolean {
+        prefs.edit().clear().apply()
+        return manager.clearAll()
     }
 
     fun stringsFor(locale: String): AppStrings {

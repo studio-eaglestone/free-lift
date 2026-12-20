@@ -87,7 +87,7 @@ If a device has an older debug build installed under the release package ID `com
 1. Open the installed app and export a JSON backup (**Settings > Backup > Export JSON**).
 2. Uninstall the old app. This deletes its local data.
 3. Download `FreeLift-v<version>.apk` from GitHub Releases and install it.
-4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history and custom programs are restored. Set language, weight unit, rest time, warm-up display, and workout reminder again.
+4. Open FreeLift. On the welcome screen, tap **Skip and start now**. Open **Settings > Backup > Import history** and choose the backup file. Workout history, custom programs, language, weight unit, default rest time, warm-up display, and workout reminder settings are restored. Downloaded language packs are not in the backup; if the saved language pack is not installed, the app follows the system language. Backups from older versions do not contain settings, so importing one keeps the current settings.
 
 Do not install debug builds on a phone that uses the release app. Use the separate `FreeLift Debug` app for local testing.
 

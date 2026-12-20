@@ -36,7 +36,7 @@ Downloaded language packs and the cached remote language list use a separate pri
 
 - Bundled packs and templates in the APK (`language-pack/en/`, `language-pack/ko/`) are always authoritative; a remote file cannot replace a bundled locale.
 - A catalogue refresh replaces `catalogue` and `catalogue_templates` and updates `last_checked_at` in one transaction. A download or update writes the pack row and all five template rows with its download time in one transaction and is reparsed from storage before it becomes active. Deleting a pack deletes its template rows in the same transaction. If a stored download or one of its templates fails validation on load, the app logs it, skips it, and deletes the stored pack.
-- Downloaded packs are cache, not user data. Backup export/import and Reset app data do not include or delete them; the **Remove** action in the language picker deletes a downloaded pack and its templates. Removing the active pack returns the app to **Follow system language**; custom programs are unchanged.
+- Downloaded packs are cache, not user data. Backup export/import do not include them; the **Remove** action in the language picker deletes a downloaded pack and its templates. Removing the active pack returns the app to **Follow system language**; custom programs are unchanged. **Reset app data** clears downloaded packs, their templates, the cached GitHub language list, and the selected language, returning to bundled packs and **Follow system language**.
 - Validation before saving or activating a remote pack checks the exact five-template file set, JSON 256 KiB and template 32 KiB size caps, strict UTF-8, listed sizes and Git blob SHA-1, strict `parseLanguagePack` schema (the v1 `templates` field is ignored), locale/folder/file identity, bundled-locale collision, exercise name/alias conflicts, placeholder parity against bundled English, template parsing, structural equality with the English template, and no Hangul in non-Korean templates. Storage format details are in [languages.md](languages.md) and [remote-language-packs-v2.md](remote-language-packs-v2.md).
 
 ### Migration from the old store
@@ -46,6 +46,8 @@ Older versions stored all workout data as one JSON string in the `workout_data` 
 ### Backups and imports
 
 Backup export writes a JSON file to a location chosen with Android's document picker. Import reads only the file chosen by the user. Backup files are plain JSON and are not encrypted by FreeLift; keep them in a safe place.
+
+A FreeLift JSON backup contains workout data (history, progress, active workout, profile, schedule, goals, custom programs) plus user settings: selected language or **Follow system language**, weight unit, default rest time, warm-up display, and workout reminder enabled and time. Downloaded language packs and templates remain cache and are not included. On import, a saved explicit language is restored only when that pack is installed on the device; otherwise the app follows the system language. Importing an older backup without settings or language fields restores its workout data and keeps the current settings and language. Importing a FreeLift backup replaces the current saved data and settings; importing history from another app merges sessions by id.
 
 ## Modern Android storage options reviewed
 

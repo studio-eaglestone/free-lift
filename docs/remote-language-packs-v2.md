@@ -206,7 +206,7 @@ CREATE TABLE downloaded_templates (
 - `replaceCatalogue` replaces the catalogue and template metadata rows and `last_checked_at` in one transaction.
 - `saveDownload` replaces the pack row and all five template rows in one transaction.
 - `deleteDownload` deletes the template rows and pack row in one transaction. Deleting a pack deletes its templates; there is no half-removed state.
-- On load, a stored download with a missing or invalid template is logged, skipped, and deleted. Downloaded packs and templates remain cache only: not in backups and not cleared by **Reset app data**.
+- On load, a stored download with a missing or invalid template is logged, skipped, and deleted. Downloaded packs and templates remain cache only: not in backups, and **Reset app data** removes downloads, their templates, the cached catalogue, and metadata.
 
 ### Picker and UI text
 

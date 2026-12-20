@@ -179,6 +179,10 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                     followSystem = true
                     locale = languageRepository.systemLocale()
                 },
+                onPreferencesChanged = {
+                    locale = languageRepository.initialLocale()
+                    followSystem = languageRepository.isFollowingSystem()
+                },
                 viewModel = viewModel,
                 modifier = contentModifier,
             )

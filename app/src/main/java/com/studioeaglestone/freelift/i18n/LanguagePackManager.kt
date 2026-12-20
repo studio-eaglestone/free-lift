@@ -217,6 +217,21 @@ class LanguagePackManager(
         }
     }
 
+    /** Deletes the downloaded packs, cached catalogue, and their metadata, leaving bundled packs only. */
+    fun clearAll(): Boolean {
+        return try {
+            store.clear()
+            catalogue = emptyList()
+            lastCheckedAt = null
+            installed.clear()
+            publish()
+            true
+        } catch (error: Exception) {
+            onWarning("Could not clear language cache: ${error.message}")
+            false
+        }
+    }
+
     private fun validateStored(
         stored: StoredDownload,
         existingPacks: Collection<LanguagePack>,

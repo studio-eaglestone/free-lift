@@ -30,6 +30,16 @@ class SettingsStore(context: Context) {
         warmupEnabled = prefs.getBoolean(KEY_WARMUP_ENABLED, true),
     )
 
+    fun save(settings: UserSettings) {
+        prefs.edit()
+            .putString(KEY_UNIT, settings.unit.code)
+            .putInt(KEY_REST_SECONDS, settings.restSeconds)
+            .putBoolean(KEY_REMINDER_ENABLED, settings.reminderEnabled)
+            .putInt(KEY_REMINDER_MINUTE, settings.reminderMinuteOfDay.coerceIn(0, 23 * 60 + 59))
+            .putBoolean(KEY_WARMUP_ENABLED, settings.warmupEnabled)
+            .apply()
+    }
+
     fun saveUnit(unit: WeightUnit) {
         prefs.edit().putString(KEY_UNIT, unit.code).apply()
     }
