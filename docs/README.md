@@ -19,6 +19,16 @@ A free, ad-free strength training log for Android. No account.
 
 ---
 
+## Why FreeLift exists
+
+We believe strength training should be simple and open to everyone.
+
+FreeLift brings the basics together in one free app: your program, your exercises, a rest timer, a plate calculator, and progress graphs. There are no accounts and no ads, and your records stay on your device.
+
+The goal is simple — let everyone enjoy lifting, for free.
+
+## Features
+
 <table align="center">
   <tr>
     <td align="center">
@@ -35,6 +45,17 @@ A free, ad-free strength training log for Android. No account.
     </td>
   </tr>
 </table>
+
+- **Log in one tap:** a big set button, automatic rest timer, and failed-set handling.
+- **Progress that adjusts:** automatic weight increases, deloads, and a 12-week starter block.
+- **See your growth:** weight, e1RM and volume graphs, Big 3 total, weekly report, attendance calendar, streaks, badges, and goal weights.
+- **Start right:** 5 built-in programs and starting weight suggestions from a short setup.
+- **Make it yours:** text-based custom programs, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
+- **Keep your data:** local SQLite database, JSON backup export, and history import from CSV or JSON files.
+- **Your language:** English and Korean built in; more languages, including Vietnamese, are downloaded with their localized built-in program templates from GitHub in the language picker.
+- **No hidden network traffic:** the app contacts GitHub only when you ask to search for or download a language pack. It sends no workout or profile data.
+
+[Full feature list](features.md)
 
 ## Languages
 
