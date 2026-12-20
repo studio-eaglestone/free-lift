@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +42,7 @@ import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.i18n.AppStrings
@@ -70,6 +73,10 @@ fun ProgramsScreen(
     var editorErrors by remember { mutableStateOf<List<TemplateError>>(emptyList()) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var incrementExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    val incrementExercise = incrementExerciseId?.let { id ->
+        viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
+    }
 
     val openEditor: (String?, String) -> Unit = { existingId, text ->
         editorExistingId = existingId
@@ -201,6 +208,7 @@ fun ProgramsScreen(
                 )
             },
             onDelete = { pendingDeleteId = it },
+            onEditIncrement = { incrementExerciseId = it.id },
         )
     }
 
@@ -221,6 +229,52 @@ fun ProgramsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showHelp = false }) {
+                    Text(strings["common.close"])
+                }
+            },
+        )
+    }
+
+    if (incrementExerciseId != null && incrementExercise != null) {
+        val currentKg = data.incrementFor(incrementExercise, unit)
+        val options = incrementOptionsKg(unit, currentKg)
+        AlertDialog(
+            onDismissRequest = { incrementExerciseId = null },
+            title = {
+                Text(
+                    strings.format(
+                        "programs.increment_title",
+                        "name" to incrementExercise.displayName(strings),
+                    ),
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = strings["programs.increment_description"],
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        options.forEach { option ->
+                            FilterChip(
+                                selected = WeightMath.format(option, unit) ==
+                                    WeightMath.format(currentKg, unit),
+                                onClick = {
+                                    viewModel.setExerciseIncrement(incrementExercise.id, option)
+                                    incrementExerciseId = null
+                                },
+                                label = { Text(formatIncrement(option, unit)) },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { incrementExerciseId = null }) {
                     Text(strings["common.close"])
                 }
             },
@@ -268,6 +322,7 @@ private fun ProgramActive(
     onCreate: () -> Unit,
     onEdit: (ProgramSummary) -> Unit,
     onDelete: (String) -> Unit,
+    onEditIncrement: (Exercise) -> Unit,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
@@ -399,6 +454,16 @@ private fun ProgramActive(
                             targetValue = data.targetFor(exercise),
                             unit = unit,
                             strings = strings,
+                            incrementKg = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                                data.incrementFor(exercise, unit)
+                            } else {
+                                null
+                            },
+                            onEditIncrement = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                                { onEditIncrement(exercise) }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -601,6 +666,11 @@ private fun ProgramDetail(
                             targetValue = exercise.reps,
                             unit = unit,
                             strings = strings,
+                            incrementKg = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                                exercise.incrementKg
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -785,6 +855,8 @@ private fun ProgramExerciseRow(
     targetValue: Int,
     unit: WeightUnit,
     strings: AppStrings,
+    incrementKg: Double? = null,
+    onEditIncrement: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -801,15 +873,47 @@ private fun ProgramExerciseRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (incrementKg != null) {
+                Text(
+                    text = strings.format(
+                        "programs.increment_label",
+                        "weight" to formatIncrement(incrementKg, unit),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Text(
-            text = if (exercise.type == ExerciseType.WEIGHT_REPS) {
-                WeightMath.format(weightKg, unit)
-            } else {
-                exerciseTypeLabel(exercise.type, strings).orEmpty()
-            },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                    WeightMath.format(weightKg, unit)
+                } else {
+                    exerciseTypeLabel(exercise.type, strings).orEmpty()
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (onEditIncrement != null) {
+                TextButton(onClick = onEditIncrement) {
+                    Text(strings["programs.increment_change"])
+                }
+            }
+        }
     }
+}
+
+private fun formatIncrement(kg: Double, unit: WeightUnit): String {
+    val formatted = WeightMath.format(kg, unit)
+    return if (WeightMath.displayWeight(kg, unit) > 0.0) "+$formatted" else formatted
+}
+
+private fun incrementOptionsKg(unit: WeightUnit, currentKg: Double): List<Double> {
+    val presets = when (unit) {
+        WeightUnit.KG -> listOf(0.0, 2.5, 5.0, 10.0)
+        WeightUnit.LB -> listOf(0.0, 5.0, 10.0, 20.0).map { WeightMath.toKg(it, WeightUnit.LB) }
+    }
+    return (presets + currentKg)
+        .distinctBy { WeightMath.format(it, unit) }
+        .sortedBy { it }
 }

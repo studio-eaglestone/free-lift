@@ -69,6 +69,9 @@ data class WorkoutProgram(
     fun nextDayIndex(dayIndex: Int): Int =
         if (days.isEmpty()) 0 else (dayIndex.coerceAtLeast(0) + 1) % days.size
 
+    fun normalizedDayIndex(dayIndex: Int): Int =
+        if (days.isEmpty()) 0 else ((dayIndex % days.size) + days.size) % days.size
+
     fun allExercises(): List<Exercise> =
         days.flatMap { it.exercises }.distinctBy { it.id }
 }

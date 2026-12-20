@@ -63,6 +63,7 @@ object WorkoutImport {
         val freeLiftKeys = listOf(
             "history", "progress", "nextDayIndex", "onboardingDone", "activeWorkout",
             "cycle", "customPrograms", "schedule", "profile", "goalWeightsKg",
+            "incrementOverridesKg",
         )
         if (freeLiftKeys.any { root.has(it) }) return WorkoutImportResult.FreeLiftBackup
         return WorkoutImportResult.Invalid

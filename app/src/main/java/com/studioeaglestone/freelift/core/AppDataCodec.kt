@@ -18,6 +18,9 @@ object AppDataCodec {
         put("goalWeightsKg", JSONObject().apply {
             for ((id, weightKg) in data.goalWeightsKg) put(id, weightKg)
         })
+        put("incrementOverridesKg", JSONObject().apply {
+            for ((id, incrementKg) in data.incrementOverridesKg) put(id, incrementKg)
+        })
 
         put(
             "schedule",
@@ -226,6 +229,9 @@ object AppDataCodec {
             schedule = schedule,
             seenAchievements = root.optJSONArray("seenAchievements").toStringSet(),
             goalWeightsKg = root.optJSONObject("goalWeightsKg").parseDoubleMap(),
+            incrementOverridesKg = root.optJSONObject("incrementOverridesKg")
+                .parseDoubleMap()
+                .filterValues { it >= 0.0 },
         )
         return LegacyBrandCleanup.cleanData(decoded)
     }

@@ -394,6 +394,16 @@ class ProgramTemplateTest {
     }
 
     @Test
+    fun `normalized day index keeps the next day when switching programs`() {
+        val program = TestTemplates.load()
+
+        assertEquals(1, program.normalizedDayIndex(1))
+        assertEquals(0, program.normalizedDayIndex(2))
+        assertEquals(1, program.normalizedDayIndex(3))
+        assertEquals(1, program.normalizedDayIndex(-1))
+    }
+
+    @Test
     fun `comments and week markers are ignored`() {
         val result = parse(
             """

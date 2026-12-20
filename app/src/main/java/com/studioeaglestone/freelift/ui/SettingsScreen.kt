@@ -220,6 +220,11 @@ fun SettingsScreen(
                 onCheckedChange = { enabled -> viewModel.setWarmupEnabled(enabled) },
             )
         }
+        Text(
+            text = strings["settings.warmup_source"],
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         val schedule = viewModel.data.schedule
         Text(
