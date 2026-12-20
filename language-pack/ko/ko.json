@@ -324,6 +324,7 @@
       "range_all": "전체",
       "chart_grouped": "기간이 길어 {count}개 구간으로 묶어 보여 줘요.",
       "big3_title": "3대 합계",
+      "big3_best_label": "최대 3대",
       "chart_no_data": "이 기간에는 보여 줄 기록이 없어요.",
       "chart_single_hint": "기록이 하나예요. 다음 기록이 쌓이면 변화를 보여 드려요.",
       "chart_summary": "{start} → {now} ({delta})",

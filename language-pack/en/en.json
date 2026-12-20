@@ -325,6 +325,7 @@
       "range_all": "All",
       "chart_grouped": "Long range shown in {count} grouped intervals.",
       "big3_title": "Big 3 total",
+      "big3_best_label": "Best Big 3",
       "chart_no_data": "No records to show in this range.",
       "chart_single_hint": "One record so far. Your next workout will show the change.",
       "chart_summary": "{start} → {now} ({delta})",

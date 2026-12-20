@@ -100,6 +100,11 @@ data class WeeklyReport(
     val hasLastWeek: Boolean,
 )
 
+data class Big3Best(
+    val totalKg: Double,
+    val time: Long,
+)
+
 /** Pure calculations for history graphs, attendance and achievements. */
 object HistoryStats {
 
@@ -112,6 +117,11 @@ object HistoryStats {
         if (!hasBig3(data)) return null
         return BIG3_IDS.sumOf { id -> currentWeightKg(data, id) }
     }
+
+    /** Highest recorded squat + bench press + deadlift total, with the first day it was reached. */
+    fun big3Best(data: AppData): Big3Best? = big3Points(data)
+        .maxByOrNull { it.weightKg }
+        ?.let { point -> Big3Best(totalKg = point.weightKg, time = startOfDay(point.time)) }
 
     fun summary(data: AppData, now: Long): WorkoutSummaryStats {
         val todayStart = startOfDay(now)

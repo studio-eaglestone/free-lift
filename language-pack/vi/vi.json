@@ -324,6 +324,7 @@
       "range_all": "Tất cả",
       "chart_grouped": "Khoảng thời gian dài được gộp thành {count} nhóm.",
       "big3_title": "Tổng 3 bài chính",
+      "big3_best_label": "Tổng 3 bài tốt nhất",
       "chart_no_data": "Không có dữ liệu trong khoảng thời gian này.",
       "chart_single_hint": "Mới có một kết quả. Buổi tập tiếp theo sẽ cho thấy sự thay đổi.",
       "chart_summary": "{start} → {now} ({delta})",

@@ -308,6 +308,49 @@ class HistoryStatsTest {
         assertEquals(ExerciseType.TIME, HistoryStats.exerciseType(data, "custom-plank", null))
     }
 
+    @Test
+    fun `big3 best returns highest total with the day it was first reached`() {
+        fun big3Session(time: Long, squat: Double, bench: Double, deadlift: Double): WorkoutSession =
+            WorkoutSession(
+                id = time,
+                dayIndex = 0,
+                dayTitle = "Big 3",
+                startedAt = time - 30 * 60_000L,
+                finishedAt = time,
+                entries = listOf(
+                    big3Entry("squat", squat),
+                    big3Entry("bench", bench),
+                    big3Entry("deadlift", deadlift),
+                ),
+            )
+        val bestDay = at(2026, Calendar.DECEMBER, 10, 10)
+        val data = AppData(
+            history = listOf(
+                big3Session(at(2026, Calendar.DECEMBER, 3, 10), 80.0, 60.0, 100.0),
+                big3Session(bestDay, 90.0, 65.0, 110.0),
+                big3Session(at(2026, Calendar.DECEMBER, 12, 10), 90.0, 65.0, 110.0),
+                big3Session(at(2026, Calendar.DECEMBER, 15, 10), 85.0, 65.0, 105.0),
+            ),
+        )
+
+        val best = HistoryStats.big3Best(data)!!
+
+        assertEquals(265.0, best.totalKg, 0.001)
+        assertEquals(at(2026, Calendar.DECEMBER, 10, 0), best.time)
+        assertNull(HistoryStats.big3Best(AppData()))
+    }
+
+    private fun big3Entry(id: String, weightKg: Double): SessionEntry = SessionEntry(
+        exerciseId = id,
+        weightKg = weightKg,
+        completedSets = 5,
+        targetSets = 5,
+        targetReps = 5,
+        failed = false,
+        nextWeightKg = weightKg,
+        exerciseNameKey = "exercise.$id",
+    )
+
     private fun session(
         finishedAt: Long,
         weightKg: Double,

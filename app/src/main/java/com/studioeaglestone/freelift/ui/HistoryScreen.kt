@@ -187,6 +187,7 @@ fun HistoryScreen(
             .filter { id -> HistoryStats.exerciseType(data, id, program) == ExerciseType.WEIGHT_REPS }
     }
     val big3TotalKg = remember(data) { HistoryStats.big3TotalKg(data) }
+    val big3Best = remember(data) { HistoryStats.big3Best(data) }
     val sessionsOnSelected = remember(data, selectedDate) {
         selectedDate?.let { HistoryStats.sessionsOnDay(data, it) }.orEmpty()
     }
@@ -285,6 +286,7 @@ fun HistoryScreen(
             item(key = "big3") {
                 Big3Card(
                     totalKg = totalKg,
+                    best = big3Best,
                     data = data,
                     program = program,
                     strings = strings,
@@ -514,6 +516,7 @@ fun HistoryScreen(
 @Composable
 private fun Big3Card(
     totalKg: Double,
+    best: com.studioeaglestone.freelift.core.Big3Best?,
     data: com.studioeaglestone.freelift.core.AppData,
     program: WorkoutProgram?,
     strings: AppStrings,
@@ -563,6 +566,33 @@ private fun Big3Card(
                             text = WeightMath.format(HistoryStats.currentWeightKg(data, id), unit),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            if (best != null) {
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = strings["history.big3_best_label"],
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = WeightMath.format(best.totalKg, unit),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = formatDateWithYear(best.time, strings.current.locale, true),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
