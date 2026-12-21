@@ -115,6 +115,8 @@ fun WorkoutScreen(
     var showEarlyDeloadConfirm by rememberSaveable { mutableStateOf(false) }
     var repsDialogExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var repsDialogSetIndex by rememberSaveable { mutableStateOf(-1) }
+    var pendingRepsKey by rememberSaveable { mutableStateOf("") }
+    var pendingRepsValue by rememberSaveable { mutableStateOf(0) }
 
     val allSetsDone = active != null && !WorkoutInsights.hasRemainingSets(exercises, active)
     val progress = active?.let { WorkoutInsights.setProgress(exercises, it) }
@@ -122,6 +124,16 @@ fun WorkoutScreen(
         exercises.firstOrNull { exercise ->
             (workout.completedSets[exercise.id] ?: 0) < workout.totalSets(exercise)
         }
+    }
+    val currentSetKey = currentExercise?.let { exercise ->
+        val workout = active ?: return@let null
+        "${exercise.id}#${workout.startedAt}#${workout.completedSets[exercise.id] ?: 0}"
+    }
+    val currentTargetValue = currentExercise?.let { data.targetFor(it) } ?: 0
+    val currentPendingValue = if (currentSetKey != null && pendingRepsKey == currentSetKey && pendingRepsValue > 0) {
+        pendingRepsValue.coerceIn(1, WorkoutEngine.MAX_SET_VALUE)
+    } else {
+        currentTargetValue
     }
     val restTarget = active?.let { workout ->
         WorkoutInsights.nextRestTarget(
@@ -327,7 +339,21 @@ fun WorkoutScreen(
                         strings = strings,
                         lastResultText = if (isCurrent) lastResultLines[exercise.id] else null,
                         goalText = goalText,
-                        onCompleteSet = { viewModel.completeSet(exercise.id) },
+                        pendingValue = if (isCurrent) currentPendingValue else data.targetFor(exercise),
+                        increasesOnFailure = failureIncreases,
+                        onAdjustPendingReps = { direction ->
+                            val key = "${exercise.id}#${active.startedAt}#${active.completedSets[exercise.id] ?: 0}"
+                            val target = data.targetFor(exercise)
+                            val base = if (pendingRepsKey == key && pendingRepsValue > 0) {
+                                pendingRepsValue
+                            } else {
+                                target
+                            }
+                            val step = if (exercise.type == ExerciseType.TIME) 5 else 1
+                            pendingRepsKey = key
+                            pendingRepsValue = (base + direction * step).coerceIn(1, WorkoutEngine.MAX_SET_VALUE)
+                        },
+                        onCompleteSet = { viewModel.completeSet(exercise.id, currentPendingValue) },
                         onEditSetReps = { index ->
                             repsDialogExerciseId = exercise.id
                             repsDialogSetIndex = index
@@ -414,48 +440,35 @@ fun WorkoutScreen(
                                 }
                             }
                             currentExercise != null -> {
-                                Row(
+                                Text(
+                                    text = actionContext(
+                                        exercise = currentExercise,
+                                        activeWorkout = active,
+                                        weightKg = viewModel.workingWeightKg(currentExercise),
+                                        targetValue = currentPendingValue,
+                                        unit = unit,
+                                        strings = strings,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = actionContext(
-                                            exercise = currentExercise,
-                                            activeWorkout = active,
-                                            weightKg = viewModel.workingWeightKg(currentExercise),
-                                            targetValue = data.targetFor(currentExercise),
-                                            unit = unit,
-                                            strings = strings,
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(
-                                        onClick = {
-                                            repsDialogExerciseId = currentExercise.id
-                                            repsDialogSetIndex = -1
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp),
-                                    ) {
-                                        Text(
-                                            strings[
-                                                if (currentExercise.type == ExerciseType.TIME) {
-                                                    "workout.time_input"
-                                                } else {
-                                                    "workout.reps_input"
-                                                }
-                                            ],
-                                        )
-                                    }
-                                }
+                                )
                                 Button(
-                                    onClick = { viewModel.completeSet(currentExercise.id) },
+                                    onClick = { viewModel.completeSet(currentExercise.id, currentPendingValue) },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 56.dp),
                                 ) {
-                                    Text(strings["workout.complete_set"])
+                                    Text(
+                                        strings.format(
+                                            if (currentExercise.type == ExerciseType.TIME) {
+                                                "workout.complete_set_with_seconds"
+                                            } else {
+                                                "workout.complete_set_with_reps"
+                                            },
+                                            "value" to currentPendingValue.toString(),
+                                        ),
+                                    )
                                 }
                             }
                         }
@@ -817,6 +830,9 @@ private fun ExerciseCard(
     strings: AppStrings,
     lastResultText: String?,
     goalText: String?,
+    pendingValue: Int,
+    increasesOnFailure: Boolean,
+    onAdjustPendingReps: (Int) -> Unit,
     onCompleteSet: () -> Unit,
     onEditSetReps: (Int) -> Unit,
     onAddExtraSet: () -> Unit,
@@ -935,7 +951,7 @@ private fun ExerciseCard(
                         done = done,
                         current = current,
                         reps = if (done) completedReps.getOrNull(index) else null,
-                        targetValue = targetValue,
+                        targetValue = if (current && !done) pendingValue else targetValue,
                         isTime = exercise.type == ExerciseType.TIME,
                         strings = strings,
                         onClick = {
@@ -943,6 +959,44 @@ private fun ExerciseCard(
                         },
                     )
                 }
+            }
+
+            if (isCurrent && completedSets < totalSets) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SquareButton(
+                        label = "−",
+                        enabled = pendingValue > 1,
+                        a11yLabel = strings["workout.value_decrease_a11y"],
+                        onClick = { onAdjustPendingReps(-1) },
+                    )
+                    Text(
+                        text = if (exercise.type == ExerciseType.TIME) {
+                            strings.format("workout.seconds_value", "seconds" to pendingValue.toString())
+                        } else {
+                            strings.format("workout.reps_value", "reps" to pendingValue.toString())
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SquareButton(
+                        label = "+",
+                        enabled = pendingValue < WorkoutEngine.MAX_SET_VALUE,
+                        a11yLabel = strings["workout.value_increase_a11y"],
+                        onClick = { onAdjustPendingReps(1) },
+                    )
+                }
+                ValueDiffHint(
+                    value = pendingValue,
+                    target = targetValue,
+                    isTime = exercise.type == ExerciseType.TIME,
+                    increasesOnFailure = increasesOnFailure,
+                    strings = strings,
+                )
             }
 
             val hasUncompletedExtraSet = totalSets > exercise.sets && completedSets < totalSets
@@ -1153,11 +1207,7 @@ private fun SetCircle(
         done -> accent
         else -> MaterialTheme.colorScheme.surface
     }
-    val circleText = when {
-        !done -> "$setNumber"
-        reps != null && reps != targetValue -> "$reps"
-        else -> "✓"
-    }
+    val circleText = (if (done) reps ?: targetValue else targetValue).toString()
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -1193,8 +1243,13 @@ private fun SetCircle(
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = circleText,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = if (circleText.length > 2) {
+                        MaterialTheme.typography.labelMedium
+                    } else {
+                        MaterialTheme.typography.labelLarge
+                    },
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
             }
         }
@@ -1269,32 +1324,13 @@ private fun RepsInputDialog(
                         Text("+", style = MaterialTheme.typography.headlineSmall)
                     }
                 }
-                val diff = value - target
-                when {
-                    diff < 0 -> Text(
-                        text = strings.format(
-                            when {
-                                isTime && increasesOnFailure -> "workout.time_below_target_increase"
-                                isTime -> "workout.time_below_target"
-                                increasesOnFailure -> "workout.reps_below_target_increase"
-                                else -> "workout.reps_below_target"
-                            },
-                            "count" to (-diff).toString(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                    )
-                    diff > 0 -> Text(
-                        text = strings.format(
-                            if (isTime) "workout.time_above_target" else "workout.reps_above_target",
-                            "count" to diff.toString(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                ValueDiffHint(
+                    value = value,
+                    target = target,
+                    isTime = isTime,
+                    increasesOnFailure = increasesOnFailure,
+                    strings = strings,
+                )
             }
         },
         confirmButton = {
@@ -1320,16 +1356,63 @@ private fun RepsInputDialog(
 }
 
 @Composable
+private fun ValueDiffHint(
+    value: Int,
+    target: Int,
+    isTime: Boolean,
+    increasesOnFailure: Boolean,
+    strings: AppStrings,
+) {
+    val diff = value - target
+    when {
+        diff < 0 -> Text(
+            text = strings.format(
+                when {
+                    isTime && increasesOnFailure -> "workout.time_below_target_increase"
+                    isTime -> "workout.time_below_target"
+                    increasesOnFailure -> "workout.reps_below_target_increase"
+                    else -> "workout.reps_below_target"
+                },
+                "count" to (-diff).toString(),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        diff > 0 -> Text(
+            text = strings.format(
+                if (isTime) "workout.time_above_target" else "workout.reps_above_target",
+                "count" to diff.toString(),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
 private fun SquareButton(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    a11yLabel: String? = null,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         contentPadding = PaddingValues(0.dp),
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .then(
+                if (a11yLabel != null) {
+                    Modifier.semantics { contentDescription = a11yLabel }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Text(label, style = MaterialTheme.typography.titleLarge)
     }

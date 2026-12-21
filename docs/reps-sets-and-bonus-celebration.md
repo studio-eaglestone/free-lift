@@ -20,8 +20,8 @@ This document records the research and design, and the decisions adopted for the
 
 | Question | Answer today | Proposed change |
 | --- | --- | --- |
-| Fewer reps in a set | Tap **Reps** before completing the set, set the actual count, and complete. Tap a done set circle to correct it later. The circle shows the number when it differs from the target. | Keep the same flow. Change the below-target hint from "Marked as failed" to "Missed reps · Weight repeats next time" when the failure rule is repeat-and-deload. |
-| More reps in a set | Same **Reps** flow with a value above target. The dialog shows "N above target". | Keep. Count the extra reps as bonus volume and show them in the summary. |
+| Fewer reps in a set | Tap **Reps** before completing the set, set the actual count, and complete. Tap a done set circle to correct it later. The circle shows the number when it differs from the target. | Show the count inside every set circle (target before, actual after) and add an inline − / + stepper for the next set. Change the below-target hint from "Marked as failed" to "Missed reps · Weight repeats next time" when the failure rule is repeat-and-deload. |
+| More reps in a set | Same **Reps** flow with a value above target. The dialog shows "N above target". | Use the same inline stepper with a value above target. Count the extra reps as bonus volume and show them in the summary. |
 | Fewer sets than planned | Do not complete the remaining set circles and finish early. The app records the missing sets as failed and does not increase the weight. | Keep the progression result. Show the result as **Incomplete** instead of **Failed**, and explain that the weight repeats. |
 | More sets than planned | **+ Add set** appears on the exercise card after all planned sets are done. Extra sets are optional, stored with the session, and never change progression. | Keep. Show planned and extra sets separately in the summary and count extra-set reps as bonus volume. |
 | `5, 5, 5, 5, 3` | Recorded as failed because the fifth planned set is below 5 reps. The weight repeats next time; three failures in a row lower it by 10% with the default rule. The summary gets no confetti. | Same progression rule (standard 5×5). Label it **Missed reps** instead of **Failed**. No celebration. |
@@ -328,6 +328,14 @@ Add pure functions in core for the derived values so UI and tests share one sour
 4. **Remove an uncompleted extra set.** When an added set is not completed, the exercise
    card shows **Remove extra set**. Planned sets and completed extra sets cannot be removed.
    No confirmation dialog is needed because **+ Add set** restores it in one tap.
+5. **Per-set counts are visible and adjustable in place.** Weakness in the earlier flow:
+   set circles showed set numbers (`1 2 3 4 5`), completed circles showed only a check mark,
+   and the only way to change reps was the **Reps** button beside the docked action. Now each
+   circle shows its count: the target for pending sets and the actual value for completed sets.
+   The current exercise card has an inline − / + stepper (same layout as the weight stepper)
+   for the next set, the docked button shows the count it saves, and a below/above-target
+   hint appears under the stepper. Tapping a completed circle keeps the dialog for correcting
+   a saved set. The internal dialog path for an uncompleted set stays available.
 
 ## Implementation notes
 
@@ -341,6 +349,13 @@ Add pure functions in core for the derived values so UI and tests share one sour
 - `CelebrationOverlay` takes a `CelebrationTier`. Every tier keeps the celebration-switch,
   failure, and system-animator gates. The bonus card stays visible when motion is off.
 - New strings are in English, Korean, and Vietnamese with matching placeholders.
+- `ExerciseCard` shows the target count in pending set circles and the actual count in
+  completed circles. An inline `− / +` stepper (`value_decrease_a11y` / `value_increase_a11y`)
+  edits the next set's value; the value is keyed to the exercise, workout start time, and set
+  index so it resets after each completion or a new workout. The docked button uses
+  `complete_set_with_reps` / `complete_set_with_seconds` with the current value.
+- `ValueDiffHint` is shared by the inline stepper and the edit dialog (`reps_below_target*`,
+  `time_below_target*`, `reps_above_target`, `time_above_target`).
 
 ## Sources
 
