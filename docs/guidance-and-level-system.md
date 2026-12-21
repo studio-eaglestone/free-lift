@@ -394,3 +394,23 @@ Roadmap stage labels change to "1단계 · 입문", "2단계 · 매주", "3단�
 - Programs tab: the long training style section was removed from the active program page; the roadmap card shows one level line.
 - Built-in programs: removed Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day and Push Pull Legs. Only Base 5×5, Madcow 5×5 and Advanced 5×5 Cycle remain; user programs stay editable.
 - Onboarding result shows the starting level estimate; the workout summary shows a level-up line.
+
+## How the level is calculated (disclosed in app)
+
+The level detail dialog shows these points, in all three languages:
+
+- Thresholds are rounded public strength tables (ExRx, male ages 18-39), multiplied by sex (male 1.0, female 0.6, unspecified 0.8) and age (18-39 1.0, 40s 0.9, 50s 0.8, 60s 0.7, 70+ 0.6).
+- Each lift uses the best successful set: estimated 1RM = weight x (1 + reps / 30), reps capped at 10. Divide by bodyweight and compare with the adjusted threshold. The level is the average over lifts with records.
+- The percent is progress toward the next threshold. It is not a population percentile.
+- Limits: 3-8% or more error from high reps or poor form; public tables differ by 10-25%; missing lifts are omitted; a lifetime best is used, so a break does not lower the level; bodyweight changes alter the comparison.
+
+## Research notes on 1RM testing
+
+Direct 1RM testing is not an everyday test. It is a short maximal test, normally done at the end of a training block when rested.
+
+- **Estimation from reps:** Reynolds et al. (2006, JSCR) found 5RM data gave the best 1RM prediction and recommended no more than 10 reps for linear equations. Submaximal estimates get less accurate as reps rise; sets of 1-6 reps are the usual range.
+- **Test procedure (ACSM/NSCA):** warm up with 5-10 light reps, then 3-5 reps at a higher load; rest 2-4 minutes; make 3-5 single attempts, adding about 2.5-5 kg (upper body) or 5-10 kg (lower body) after a success and removing the same after a miss. ACI NSW (2022) gives the same structure and ends the test after two misses at the same weight.
+- **Reliability:** Grgic et al. (2020, Sports Medicine - Open) reviewed 32 studies. Tested 1RM repeats well in trained lifters (median variation about 4.2%), but needs practice. Novices can improve fast from technique and testing experience, so a single test may not show their true max.
+- **When to test:** trained lifters commonly test every 8-16 weeks at the end of a block, after a lighter week, one or two lifts per session (practitioner consensus; not a fixed rule in ACSM/NSCA). Competitive lifters test more often around meets.
+- **Novices and safety:** ACSM/NSCA guidance uses a multiple-rep test or estimate for people new to training instead of a direct 1RM. Skip maximal testing with uncontrolled blood pressure, heart conditions, osteoporosis, current injury, or without a spotter/safety arms. This app never asks for a true 1RM; it estimates from normal successful sets.
+
