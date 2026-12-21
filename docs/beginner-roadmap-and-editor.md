@@ -11,6 +11,11 @@ revision separates **stages** (how weight goes up) from **training styles** (the
 rule bundles), separates **planned deload** (a recovery tool) from stages, cites
 sources, and restarts the implementation plan from a shippable Phase 1.
 
+Revision 3: the Advanced stage uses **5/3/1-style cycle only**. A popularity check
+(S18–S22) shows that 5/3/1 is the most widely used cycle-based program for
+post-novice lifters. Texas Method stays in the research notes as background and is
+not built as a second Advanced program.
+
 This note plans two related pieces of work:
 
 1. A beginner-to-advanced **5×5 Strength roadmap**. A complete beginner follows the
@@ -29,17 +34,17 @@ No app code is changed by this document.
 
 | Area | Decision |
 | --- | --- |
-| Product identity | **5×5 Strength from first bar to advanced cycle.** The route has three stages based on how often weight goes up: **Beginner 5×5** (every workout), **Intermediate 5×5** (Madcow-style weekly progression), **Advanced 5×5 cycle** (5/3/1-style cycle, or the later periodized phase of Texas Method). |
+| Product identity | **5×5 Strength from first bar to advanced cycle.** The route has three stages based on how often weight goes up: **Beginner 5×5** (every workout), **Intermediate 5×5** (Madcow-style weekly progression), **Advanced 5×5 cycle** (5/3/1-style cycle). |
 | Stage definition | A stage is set by **progression frequency** and the program that supports it, not by strength numbers and not by deload settings. Beginner = add weight every workout. Intermediate = add weight once a week. Advanced = add weight once per cycle or month with percentage-based periodization. |
 | Beginner program | StrongLifts-style linear 5×5: three A/B workouts a week, add weight after a successful workout, repeat the weight after a miss, and reduce that lift about 10% after three failed workouts at the same weight. |
 | Intermediate program | Madcow 5×5 (Bill Starr 5×5 linear version for intermediate lifters): three days a week, heavy Monday, light Wednesday, medium Friday, ramping sets to a top set, top set up about 2.5% per week. |
-| Advanced program | Start with a 5/3/1-style four-week cycle: training max at 90% of 1RM, weeks of 3×5, 3×3, 5/3/1 with AMRAP last set, a deload week, and a small increase to the training max after each cycle. Texas Method is the alternate path: weekly volume/recovery/intensity, moving to triples, doubles, and singles with a three-week wave when weekly progression ends. |
+| Advanced program | **5/3/1-style four-week cycle only** (the most widely used cycle-based program; S10, S18–S22): training max at 90% of 1RM, weeks of 3×5, 3×3, 5/3/1 with AMRAP last set, a deload week, and a small increase to the training max after each cycle. Texas Method is **not** a second Advanced program in this plan. |
 | Planned deload | A **recovery tool**, not a stage definition and not a rest week. It can be used in any stage. Programs also have their own deload or reset rules (StrongLifts reduces 10% after three failed sessions; 5/3/1 has a planned deload week in each cycle; Madcow resets when the lifter stalls). |
 | Current three styles | The existing chips are **training styles**, not stages. Labels become **Linear 5×5**, **5×5 + planned deload**, and **5×5 + wave cycle** (English source copy; localized in packs). Remove `Beginner` from the current first chip name. Do not map a stage from `UserSettings.trainingPreset()`. |
 | Stage state | Store the user's stage in `AppData.roadmapStage` (default `BEGINNER`) and `AppData.highestStage` for earned stage badges. Changing a training style does not change the stage. Stage changes only happen through a confirmed stage transition that activates the stage's program and rules. |
 | Phase 1 scope | Shippable without a new workout engine: glossary terms, clickable term links, the three-stage roadmap text (with Intermediate and Advanced marked as planned until their programs ship), onboarding beginner route, workout roadmap card showing Beginner and its next goal, programs roadmap summary, and relabeled training-style chips and help text. |
 | Phase 2 scope | Implement Madcow 5×5 (weekly top-set progression, ramping sets, heavy/light/medium days), add stall detection based on history, and allow a confirmed Beginner → Intermediate transition with data preserved and Undo. |
-| Phase 3 scope | Implement a 5/3/1-style advanced cycle (training max, percentage waves, AMRAP set, deload week, per-cycle increase) and allow Intermediate → Advanced. Texas Method is an alternate weekly program that can share the weekly engine; the document records its rules and sources. |
+| Phase 3 scope | Implement the 5/3/1-style advanced cycle (training max, percentage waves, AMRAP set, deload week, per-cycle increase) and allow Intermediate → Advanced. No second advanced program. |
 | Phase 4 scope | Editor clipboard: copy text, copy portable text, paste, add from text, size limits, confirmations, rules preview and rules block syntax, applied to the existing style settings on save. |
 | Share scope | Clipboard copy and paste only. No share links, QR codes, accounts, cloud sync, or analytics. |
 | New persistence | `AppData.roadmapStage` and `AppData.highestStage` only. Both are optional fields in the existing app-data JSON and backup codec with defaults, so old data and backups load unchanged. No database migration. |
@@ -80,6 +85,11 @@ excerpt was available; use it only as supporting context.
 | S15 | Cleveland Clinic, [Why You Should Have a Deload Week](https://health.clevelandclinic.org/deload-week), 2024 | Clinical patient education | A deload week is not a rest week; training continues with reduced intensity or volume. |
 | S16 | PeerJ, [Gaining more from doing less? The effects of a one-week deload period during supervised resistance training](https://peerj.com/articles/16777), 2024 | Peer-reviewed trial | A one-week deload produced no appreciable differences in lower-body muscle size, local endurance, and power; the traditional continuing group showed greater isometric and dynamic lower-body strength. Evidence for deload benefit is mixed. |
 | S17 | Lift5x5, [When to stop 5x5 and switch programs](https://lift5x5.app/blog/when-to-stop-5x5) | Program blog (secondary) | Intermediate means you can no longer add weight every session; the right time is after deloads stop working; switch one step at a time. |
+| S18 | EliteFTS (Dave Tate), [20 Most Popular Training Methods of 2015](https://elitefts.com/blogs/training/20-most-popular-training-methods-of-2015) | Site poll, 2015 | 5/3/1 ranked **#1** most used training method. The author notes that EliteFTS readers and Jim Wendler's history with the site may bias the poll. Texas Method is not in the top 10 shown. |
+| S19 | Lift Vault, [Lift Vault 2019 Awards: Most Popular Lifting Programs](https://liftvault.com/programs/popular-programs-2019) | Download counts, 2019 | **Classic Wendler 5/3/1 was the #1 most downloaded program** on the site, and the nSuns 5/3/1 variant was #2. The page says 5/3/1 inspired nSuns and GZCL. Texas Method is not in the list. |
+| S20 | Outlift, [The Most Popular Forms of Exercise (According to Google)](https://outlift.com/most-popular-exercise-routines/) | Google Trends analysis, 2020 | Starting Strength, StrongLifts 5×5, and 5/3/1 are the three most popular strength programs by search interest. 5/3/1 has stayed "immensely popular" and is especially popular among more advanced lifters. |
+| S21 | BarBend, [Jim Wendler's 5/3/1 Vs. StrongLifts 5 x 5 Vs. Starting Strength](https://barbend.com/5-3-1-vs-stronglifts-vs-starting-strength) | Program comparison, 2018 | StrongLifts and Starting Strength are often the first programs for beginners; 5/3/1 often comes next when the lifter becomes intermediate. |
+| S22 | Lift5x5, [Texas Method vs 5/3/1: which intermediate program?](https://lift5x5.app/blog/texas-method-vs-531) | Program comparison, 2026 | States a common order: 5×5 until every-session increases stop, a weekly program such as Texas Method or Madcow 5×5, then a monthly program such as 5/3/1. |
 
 ### Supporting sources from search results (context only)
 
@@ -88,8 +98,30 @@ excerpt was available; use it only as supporting context.
 | [5×5 program variants overview](https://ironcoaching.app/blog/5x5-workout-program) | Describes StrongLifts 5×5 and Bill Starr/Madcow 5×5 heavy/light/medium wave loading. |
 | [Bill Starr and the 5×5 training template](http://optimumsportsperformance.com/blog/bill-starr-and-the-5x5-training-template) | Original Bill Starr 5×5: three days, heavy/light/medium intensity schemes, ramping sets. |
 | [After 5×5: Texas Method vs Madcow vs 5/3/1](https://easyreps.app/blog-posts/after-5x5-intermediate-programs-texas-method-madcow) | Compares intermediate choices; run a program 8–12 weeks before switching. |
+| [Jim Wendler, 5/3/1 Named Most Popular Strength Training Program](https://www.jimwendler.com/blogs/jimwendler-com/101084934-5-3-1-tops-the-list-most-popular-programs), 2015 | The author's own post about the EliteFTS #1 result (S18). Promotional; use only as context. |
+| [Reddit r/effectivefitness, Most popular workout programs people are running in 2026](https://www.reddit.com/r/effectivefitness/comments/1tilam5/most_popular_workout_programs_people_are_running) | User post that names nSuns 5/3/1 and 5/3/1 variants as widely run in 2026. Not measured data. |
 | [StrongLifts Madcow FAQ](https://stronglifts.com/madcow-5x5/faq) | Heavy/light/medium and double progression description for Madcow. |
 | ACSM, [Progression Models in Resistance Training for Healthy Adults](https://journals.lww.com/acsm-msse/Fulltext/2009/03000/Progression_Models_in_Resistance_Training_for.26.aspx), 2009 | Position stand excerpt: intermediate roughly 6 months of consistent training, advanced years; periodized loading for trained lifters. Used only as general background, not for a specific app rule. |
+
+### Why 5/3/1 is the Advanced program
+
+The user asked to follow whichever advanced program is most widely used. The
+popularity evidence points to 5/3/1:
+
+- It was **#1 in the EliteFTS 2015 poll** of most used training methods (S18).
+- **Classic Wendler 5/3/1 was the #1 most downloaded program** on Lift Vault in 2019,
+  and the nSuns 5/3/1 variant was #2 (S19).
+- It is one of the **three most popular strength programs by search interest**, next
+  to Starting Strength and StrongLifts 5×5 (S20).
+- Guides commonly describe **5/3/1 as the next step** after beginner programs when
+  weekly increases stop (S21, S22).
+- Texas Method appears as a popular intermediate choice too (S8, S9), but the sources
+  above place 5/3/1 higher in use and describe it as the long-term, cycle-based
+  program. The plan therefore ships **one** Advanced program: 5/3/1-style.
+
+Limits of this evidence: polls, downloads, and search interest measure attention,
+not a census of gyms. The EliteFTS poll has a stated site bias (S18). Popularity does
+not prove that 5/3/1 is better than Texas Method or any other program.
 
 ### Evidence limits
 
@@ -97,6 +129,9 @@ excerpt was available; use it only as supporting context.
   Texas Method, 5/3/1). There is no controlled trial proving that Madcow is the best
   intermediate 5×5 or 5/3/1 is the best advanced cycle. The app ships the documented
   rules faithfully and does not claim superiority.
+- Popularity evidence (S18–S22) is based on polls, downloads, and search interest,
+  not measured program usage. It supports choosing 5/3/1 as the single most widely
+  known cycle program, not a claim that it is the best.
 - Deload research is mostly expert consensus and survey data, with one trial showing
   mixed strength outcomes. The app presents deload as a fatigue-management tool and
   says so in plain language. It does not claim a deload always increases strength.
@@ -111,7 +146,7 @@ excerpt was available; use it only as supporting context.
 | --- | --- | --- | --- | --- | --- |
 | Beginner | Beginner 5×5 / 초보 5×5 | Can add weight every workout | StrongLifts-style linear 5×5 (S1–S4), already close to the app's default | After each successful workout by the set increment; repeat on a miss; −10% after three failed workouts in a row on that lift | Same lift stalls repeatedly even after the reactive deload and sleep, food, and technique are handled (S3, S17) |
 | Intermediate | Intermediate 5×5 / 중급 5×5 | Weekly progression | Madcow 5×5 (S5–S7) | Top set up about 2.5% each week; Friday triple becomes Monday top set; hold on a miss; reset when stalled | Weekly progression stalls across resets; move to a cycle-based program (S8, S10) |
-| Advanced | Advanced 5×5 Cycle / 상급 5×5 주기 | Cycle or monthly progression with percentages | 5/3/1-style four-week cycle (S10); alternate: Texas Method later periodized phase (S8, S9) | Training max up a small fixed amount after each cycle; weeks change reps and percentage; deload week included in the cycle | No automatic next stage. Keep running full cycles and review recovery and technique |
+| Advanced | Advanced 5×5 Cycle / 상급 5×5 주기 | Cycle or monthly progression with percentages | 5/3/1-style four-week cycle (S10; chosen as the most widely used cycle program, S18–S22) | Training max up a small fixed amount after each cycle; weeks change reps and percentage; deload week included in the cycle | No automatic next stage. Keep running full cycles and review recovery and technique |
 
 Stage copy rule: the app says once, in the roadmap intro, that stages are not strength
 grades. They describe how often weight goes up.
@@ -825,10 +860,6 @@ No new workout engine and no new built-in program.
 - Engine: percentage-of-training-max working weights, AMRAP recording and e1RM, cycle
   counter, deload week, and training-max updates after the cycle. Store training max
   in app data with backup codec support.
-- Alternate program: if Texas Method is added, use the weekly engine for volume,
-  recovery, and intensity days (S8) and the later triples/doubles/singles and
-  three-week wave (S9). It can be an alternate Intermediate-to-Advanced bridge, not a
-  different stage definition.
 - Stage logic: Intermediate → Advanced transition, `stage_advanced` badge, Advanced
   stall advice instead of a next stage.
 - Tests: cycle percentages, AMRAP handling, deload week, training-max increase, codec
@@ -866,10 +897,6 @@ No new workout engine and no new built-in program.
 
 ## 8. Open items to confirm before Phase 3 coding
 
-- Confirm the advanced stage program choice: 5/3/1-style cycle as the default
-  Advanced program (recommended; S10 is explicit and cycle-based), with Texas Method
-  as an alternate weekly-bridge program. The user asked for "Texas Method or 5/3/1",
-  so the roadmap copy and the built-in list must agree.
 - Confirm the exact rules-block keywords and error wording with the language packs.
 - Confirm whether the `increase: weekly +2.5%` syntax should be rejected with a clear
   "planned for later" message until Phase 2. The plan recommends a clear error now,
