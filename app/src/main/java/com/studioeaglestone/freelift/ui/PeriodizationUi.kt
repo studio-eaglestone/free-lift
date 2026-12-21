@@ -156,6 +156,31 @@ fun PeriodizationProgramSection(
                     )
                 }
             }
+            presetCopy(preset)?.let { copy ->
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        StyleDetailLine(
+                            label = strings["periodization.style_who_label"],
+                            text = strings[copy.whoKey],
+                        )
+                        StyleDetailLine(
+                            label = strings["periodization.style_pro_label"],
+                            text = strings[copy.proKey],
+                        )
+                        StyleDetailLine(
+                            label = strings["periodization.style_con_label"],
+                            text = strings[copy.conKey],
+                        )
+                    }
+                }
+            }
             TextButton(
                 onClick = { styleHelpVisible = true },
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
@@ -579,13 +604,63 @@ fun PeriodizationProgramSection(
     }
 }
 
+private data class PresetCopy(
+    val nameKey: String,
+    val bodyKey: String,
+    val whoKey: String,
+    val proKey: String,
+    val conKey: String,
+)
+
+private fun presetCopy(preset: TrainingPreset): PresetCopy? = when (preset) {
+    TrainingPreset.BEGINNER_5X5 -> PresetCopy(
+        nameKey = "periodization.preset_beginner",
+        bodyKey = "periodization.style_help_beginner",
+        whoKey = "periodization.style_who_beginner",
+        proKey = "periodization.style_pro_beginner",
+        conKey = "periodization.style_con_beginner",
+    )
+    TrainingPreset.DELOAD_8_1 -> PresetCopy(
+        nameKey = "periodization.preset_deload",
+        bodyKey = "periodization.style_help_deload",
+        whoKey = "periodization.style_who_deload",
+        proKey = "periodization.style_pro_deload",
+        conKey = "periodization.style_con_deload",
+    )
+    TrainingPreset.WAVE_5X5 -> PresetCopy(
+        nameKey = "periodization.preset_wave",
+        bodyKey = "periodization.style_help_wave",
+        whoKey = "periodization.style_who_wave",
+        proKey = "periodization.style_pro_wave",
+        conKey = "periodization.style_con_wave",
+    )
+    TrainingPreset.CUSTOM -> null
+}
+
+@Composable
+private fun StyleDetailLine(label: String, text: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) {
     val presets = listOf(
-        "periodization.preset_beginner" to "periodization.style_help_beginner",
-        "periodization.preset_deload" to "periodization.style_help_deload",
-        "periodization.preset_wave" to "periodization.style_help_wave",
-    )
+        TrainingPreset.BEGINNER_5X5,
+        TrainingPreset.DELOAD_8_1,
+        TrainingPreset.WAVE_5X5,
+    ).mapNotNull(::presetCopy)
     var termId by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -601,18 +676,30 @@ private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) 
                     onTermClick = { termId = it },
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                presets.forEach { (titleKey, bodyKey) ->
+                presets.forEach { copy ->
                     Text(
-                        text = strings[titleKey],
+                        text = strings[copy.nameKey],
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     GlossaryText(
-                        text = strings[bodyKey],
+                        text = strings[copy.bodyKey],
                         strings = strings,
                         onTermClick = { termId = it },
                         style = MaterialTheme.typography.bodyMedium,
+                    )
+                    StyleDetailLine(
+                        label = strings["periodization.style_who_label"],
+                        text = strings[copy.whoKey],
+                    )
+                    StyleDetailLine(
+                        label = strings["periodization.style_pro_label"],
+                        text = strings[copy.proKey],
+                    )
+                    StyleDetailLine(
+                        label = strings["periodization.style_con_label"],
+                        text = strings[copy.conKey],
                     )
                 }
                 Text(
