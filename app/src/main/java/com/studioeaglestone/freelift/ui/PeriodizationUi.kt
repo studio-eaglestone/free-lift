@@ -171,31 +171,6 @@ fun PeriodizationProgramSection(
                     )
                 }
             }
-            presetCopy(preset)?.let { copy ->
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        StyleDetailLine(
-                            label = strings["periodization.style_who_label"],
-                            text = strings[copy.whoKey],
-                        )
-                        StyleDetailLine(
-                            label = strings["periodization.style_pro_label"],
-                            text = strings[copy.proKey],
-                        )
-                        StyleDetailLine(
-                            label = strings["periodization.style_con_label"],
-                            text = strings[copy.conKey],
-                        )
-                    }
-                }
-            }
             TextButton(
                 onClick = { styleHelpVisible = true },
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
@@ -528,11 +503,13 @@ fun PeriodizationProgramSection(
                         )
                     }
                 }
-                Text(
-                    text = strings["periodization.cycle_start_hint"],
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (settings.cycleWeightMode == CycleWeightMode.CYCLE_START) {
+                    Text(
+                        text = strings["periodization.cycle_start_hint"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (settings.cycleWeightMode == CycleWeightMode.HIGHER) {
                     val defaultKg = ProgramCycleDefaults.defaultIncreaseKg(equipment, unit)
                     val effectiveKg = settings.effectiveCycleIncreaseKg(equipment)
@@ -759,11 +736,6 @@ private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) 
                         text = strings[copy.conKey],
                     )
                 }
-                Text(
-                    text = strings["periodization.style_not_stage"],
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 Text(
                     text = strings["periodization.glossary_title"],
                     style = MaterialTheme.typography.titleSmall,

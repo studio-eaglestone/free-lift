@@ -187,7 +187,7 @@ The app gives one clear direction instead of many options:
 3. **Custom programs keep guidance**: if the active program is user-made, the guide card still shows level from the four lifts and says "직접 만든 프로그램이에요. 레벨은 4대 종목 기록으로 올라가요." Edit and copy-edit remain unchanged.
 4. **Deload and rest count as progress**: a planned deload week, a reactive deload, or returning after a missed week earns a positive guide line. Never show "레벨이 내려갔어요".
 5. **Level-up**: when the computed rank rises, reuse the existing celebration and summary dialog with one new line ("레벨 업: 초급자 → 중급자"). Store `highestRank` only for this (so a profile change that lowers the comparison does not trigger a second level-up later without a real gain). Show `highestRank` as "최고 레벨" in the detail if it differs from the current rank.
-6. **Badges stay** but move into the level detail as "배지 5/12". They are not a second progression system on the History screen.
+6. **Badges stay** as a "배지 5/12 ›" link on the level card that opens a vertical badge dialog. They are not a second progression system on the History screen, and the level details dialog no longer lists them.
 7. No annual XP reset, no streaks that break on rest, no leaderboard, no social sharing, no notification that pushes a workout for level progress.
 
 ## 5. Screen design for the four tabs
@@ -254,7 +254,7 @@ Opened from the guide card or the History Level card:
 - evidence source: "기록 기준" or "예상(시작 무게 기준)"; if fewer than two lifts have data: "기록이 더 필요해요" with a two-item checklist;
 - four lift rows: estimated 1RM, best set, intensity %, kg to next rank;
 - "최고 레벨: 중급자" when it differs from the current rank;
-- badges summary row;
+- badge count link;
 - standard disclosure and limits: "성인 남성 18–39세·몸무게 배수 기준 × 성별 × 나이 조정. 공개 근력 기준표를 참고한 이 앱의 비교 기준이에요. 추정 1RM 기준이라 실제 최대 무게와 다를 수 있어요."
 - minor note when age is under 18; safety note: "통증이나 어지럼증이 있으면 운동을 멈추고 의료진과 상담하세요."
 - **내 정보 수정** button.
@@ -281,7 +281,7 @@ Add one section near the top, after units:
 | Periodization card on Workout | Move status line to Guide card; controls stay in Programs | Removes repeated controls and long text from the start screen. |
 | Hero stats card on History | Merge into Level card footer | Session count, weekly target and volume remain visible once. |
 | Big 3 card on History | Remove; keep Big 3 in the chart selector | Removes duplicate strength numbers next to the level. |
-| Badges card on History | Move to Level detail (count row) | One progression system, less pressure and fewer cards. |
+| Badges card on History | Move to a link on the Level card (count → vertical badge dialog) | One progression system, less pressure and fewer cards. |
 | Preset list on Programs | Collapse to one "진행 규칙" row with active rule only | Long rule text contradicted non-linear programs. |
 | Profile editing in onboarding only | Add "내 정보" in Settings | Body data must be correctable for a bodyweight-based level. |
 
@@ -389,7 +389,7 @@ Roadmap stage labels change to "1단계 · 입문", "2단계 · 매주", "3단�
 - `HistoryStats.liftEvidence`: best successful set per main lift, reps capped at 10 for the Epley estimate.
 - Settings: new "My info" section edits age, sex and bodyweight.
 - Workout tab: the compact roadmap card, starter cycle card and periodization card were replaced by one guide card.
-- History tab: the hero, Big 3 and badges cards were replaced by one level card; the Big 3 chart choice stays in the graph.
+- History tab: the hero, Big 3 and badges cards were replaced by one level card with a badge count link that opens a vertical badge dialog; the Big 3 chart choice stays in the graph.
 - Programs tab: the long training style section was removed from the active program page; the roadmap card shows one level line.
 - Built-in programs: removed Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day and Push Pull Legs. Only Base 5×5, Madcow 5×5 and Advanced 5×5 Cycle remain; user programs stay editable.
 - Onboarding result shows the starting level estimate; the workout summary shows a level-up line.

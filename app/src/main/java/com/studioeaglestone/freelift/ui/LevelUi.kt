@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -142,6 +143,7 @@ fun LevelCard(
     unit: WeightUnit,
     strings: AppStrings,
     onOpenDetail: () -> Unit,
+    onOpenBadges: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unlockedBadges = achievements.count { it.unlocked }
@@ -230,11 +232,24 @@ fun LevelCard(
                     "${summary.thisWeekSessions}/${summary.thisWeekTarget}",
                     Modifier.weight(1f),
                 )
-                SummaryChip(
-                    strings["level.badges_label"],
-                    "$unlockedBadges/${achievements.size}",
-                    Modifier.weight(1f),
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onOpenBadges),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = strings["level.badges_label"],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "$unlockedBadges/${achievements.size} ›",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }
@@ -260,7 +275,6 @@ private fun SummaryChip(label: String, value: String, modifier: Modifier = Modif
 fun LevelDetailDialog(
     level: StrengthLevel?,
     profile: UserProfile?,
-    achievements: List<Achievement>,
     unit: WeightUnit,
     strings: AppStrings,
     onDismiss: () -> Unit,
@@ -366,28 +380,6 @@ fun LevelDetailDialog(
                         )
                     }
                     HorizontalDivider()
-                    val unlockedBadges = achievements.count { it.unlocked }
-                    Text(
-                        text = strings.format(
-                            "level.badges_summary",
-                            "unlocked" to unlockedBadges.toString(),
-                            "total" to achievements.size.toString(),
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    achievements.forEach { achievement ->
-                        Text(
-                            text = (if (achievement.unlocked) "✓ " else "· ") + strings[achievement.titleKey],
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (achievement.unlocked) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                    HorizontalDivider()
                     val uriHandler = LocalUriHandler.current
                     TextButton(
                         onClick = { uriHandler.openUri(LEVEL_REFERENCE_URL) },
@@ -421,6 +413,112 @@ fun LevelDetailDialog(
                     ) {
                         Text(strings["level.close"])
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Vertical badge list opened from the History tab. */
+@Composable
+fun BadgesDialog(
+    achievements: List<Achievement>,
+    strings: AppStrings,
+    onDismiss: () -> Unit,
+) {
+    val unlocked = achievements.count { it.unlocked }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings["history.badges_title"],
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "$unlocked/${achievements.size}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    achievements.forEach { achievement ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = if (achievement.unlocked) "✓" else "·",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (achievement.unlocked) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(
+                                    text = strings[achievement.titleKey],
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (achievement.unlocked) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                                Text(
+                                    text = strings[achievement.descriptionKey],
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                val status = when {
+                                    achievement.unlocked -> strings["history.badge_unlocked"]
+                                    achievement.target > 1 -> strings.format(
+                                        "history.badge_progress",
+                                        "progress" to achievement.progress.toString(),
+                                        "target" to achievement.target.toString(),
+                                    )
+                                    else -> strings["history.badge_locked"]
+                                }
+                                Text(
+                                    text = status,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (achievement.unlocked) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings["level.close"])
                 }
             }
         }

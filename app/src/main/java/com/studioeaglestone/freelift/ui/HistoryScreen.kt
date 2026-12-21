@@ -138,6 +138,7 @@ fun HistoryScreen(
 
     var goalsDialog by rememberSaveable { mutableStateOf(false) }
     var showLevelDetail by rememberSaveable { mutableStateOf(false) }
+    var showBadges by rememberSaveable { mutableStateOf(false) }
     var showGraph by rememberSaveable { mutableStateOf(false) }
     var visibleSessionCount by rememberSaveable { mutableIntStateOf(HISTORY_PAGE_SIZE) }
     var selectedSession by remember { mutableStateOf<WorkoutSession?>(null) }
@@ -290,6 +291,7 @@ fun HistoryScreen(
                 onOpenDetail = {
                     if (data.profile == null) onOpenSettings() else showLevelDetail = true
                 },
+                onOpenBadges = { showBadges = true },
             )
         }
 
@@ -421,7 +423,6 @@ fun HistoryScreen(
         LevelDetailDialog(
             level = viewModel.strengthLevel(),
             profile = data.profile,
-            achievements = achievements,
             unit = unit,
             strings = strings,
             onDismiss = { showLevelDetail = false },
@@ -429,6 +430,14 @@ fun HistoryScreen(
                 showLevelDetail = false
                 onOpenSettings()
             },
+        )
+    }
+
+    if (showBadges) {
+        BadgesDialog(
+            achievements = achievements,
+            strings = strings,
+            onDismiss = { showBadges = false },
         )
     }
 
@@ -1675,76 +1684,6 @@ private fun ChartSummaryLine(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun BadgesCard(
-    achievements: List<Achievement>,
-    strings: AppStrings,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = strings["history.badges_title"],
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            achievements.forEach { achievement ->
-                Card(
-                    modifier = Modifier.width(150.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (achievement.unlocked) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = strings[achievement.titleKey],
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = strings[achievement.descriptionKey],
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (achievement.unlocked) {
-                            Text(
-                                text = strings["history.badge_unlocked"],
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        } else {
-                            val progressText = if (achievement.target > 1) {
-                                strings.format(
-                                    "history.badge_progress",
-                                    "progress" to achievement.progress.toString(),
-                                    "target" to achievement.target.toString(),
-                                )
-                            } else {
-                                strings["history.badge_locked"]
-                            }
-                            Text(
-                                text = progressText,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

@@ -585,7 +585,6 @@ fun WorkoutScreen(
         LevelDetailDialog(
             level = viewModel.strengthLevel(),
             profile = viewModel.data.profile,
-            achievements = HistoryStats.achievements(data, now),
             unit = unit,
             strings = strings,
             onDismiss = { showLevelDetail = false },
