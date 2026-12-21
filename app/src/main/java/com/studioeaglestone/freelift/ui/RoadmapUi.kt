@@ -393,14 +393,30 @@ private fun RoadmapStageCard(
                 }
             }
             if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings, unit = settings.unit) }
-            StageSection(text = strings["roadmap.${prefix}_who"], strings = strings, onTermClick = onTermClick)
             StageSection(
+                label = strings["roadmap.section_who"],
+                text = strings["roadmap.${prefix}_who"],
+                strings = strings,
+                onTermClick = onTermClick,
+            )
+            StageSection(
+                label = strings["roadmap.section_how"],
                 text = stageHowText(stage, strings, settings, settings.unit),
                 strings = strings,
                 onTermClick = onTermClick,
             )
-            StageSection(text = strings["roadmap.${prefix}_goal"], strings = strings, onTermClick = onTermClick)
-            StageSection(text = strings["roadmap.${prefix}_next"], strings = strings, onTermClick = onTermClick)
+            StageSection(
+                label = strings["roadmap.section_goal"],
+                text = strings["roadmap.${prefix}_goal"],
+                strings = strings,
+                onTermClick = onTermClick,
+            )
+            StageSection(
+                label = strings["roadmap.section_next"],
+                text = strings["roadmap.${prefix}_next"],
+                strings = strings,
+                onTermClick = onTermClick,
+            )
             if (!current && available) {
                 if (!canMoveStage) {
                     Text(
@@ -522,15 +538,24 @@ private fun StageChangeDialog(
 
 @Composable
 private fun StageSection(
+    label: String,
     text: String,
     strings: AppStrings,
     onTermClick: (String) -> Unit,
 ) {
-    GlossaryText(
-        text = text,
-        strings = strings,
-        onTermClick = onTermClick,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        GlossaryText(
+            text = text,
+            strings = strings,
+            onTermClick = onTermClick,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

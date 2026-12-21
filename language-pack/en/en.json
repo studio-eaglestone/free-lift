@@ -41,7 +41,11 @@
     },
     "roadmap": {
       "title": "5×5 Strength roadmap",
-      "intro": "{term_stage} are not strength grades. They describe how often weight goes up: every workout, every week, or every cycle.",
+      "intro": "{term_stage} are not strength grades. They show how often you add weight: every workout for Beginner, every week for Intermediate, and every four weeks for Advanced.",
+      "section_who": "Who it is for",
+      "section_how": "How you train",
+      "section_goal": "Goal for this stage",
+      "section_next": "When to move to the next stage",
       "you_are_here": "You are here",
       "card_title": "5×5 roadmap",
       "open": "Roadmap ›",
@@ -60,8 +64,8 @@
       "intermediate_goal": "Complete 8–12 weeks of weekly top-set progress, with resets only when needed.",
       "intermediate_next": "When weekly progress runs out across resets, a cycle-based program is next.",
       "advanced_who": "For someone whose weekly progress has stalled and who wants a longer cycle.",
-      "advanced_how": "5/3/1-style four-week cycle from a {term_training_max} of about 90% of 1RM: 3×5, 3×3, then 5/3/1 with an {term_amrap} last set, then a {term_deload} week. Add a small amount to the training max after each cycle.",
-      "advanced_goal": "Complete full cycles with clean AMRAP sets and a small training-max increase each cycle.",
+      "advanced_how": "Use a {term_training_max} of about 90% of your 1RM. Over four weeks you do 3×5 in week 1, 3×3 in week 2, 3×1 in week 3, and a light {term_deload} week at 60% in week 4. Add a small amount to the training max after each cycle.",
+      "advanced_goal": "Finish full four-week cycles and add a small amount to the training max each cycle.",
       "advanced_next": "No automatic next stage. Keep running full cycles and review recovery and technique.",
       "start_stage": "Start this stage",
       "locked_active_workout": "You cannot change stages during a workout. Finish the workout first.",
@@ -305,6 +309,7 @@
       "plate_calculator_summary": "{bar} · {sizes} plate sizes"
     },
     "workout": {
+      "method_label": "Training method",
       "start": "Start workout",
       "finish": "Finish workout",
       "next": "Next workout",

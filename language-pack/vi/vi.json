@@ -40,7 +40,11 @@
     },
     "roadmap": {
       "title": "Lộ trình sức mạnh 5×5",
-      "intro": "{term_stage} không phải xếp hạng sức mạnh. Chúng cho biết tạ tăng thường xuyên đến đâu: mỗi buổi, mỗi tuần hoặc mỗi chu kỳ.",
+      "intro": "{term_stage} không phải xếp hạng sức mạnh. Chúng cho biết bạn tăng tạ thường xuyên đến đâu: Nhập môn tăng mỗi buổi, Trung cấp tăng mỗi tuần, Nâng cao tăng mỗi bốn tuần.",
+      "section_who": "Dành cho ai",
+      "section_how": "Cách tập",
+      "section_goal": "Mục tiêu của giai đoạn này",
+      "section_next": "Khi nào chuyển sang giai đoạn tiếp theo",
       "you_are_here": "Bạn đang ở",
       "card_title": "Lộ trình 5×5",
       "open": "Lộ trình ›",
@@ -59,8 +63,8 @@
       "intermediate_goal": "Hoàn thành 8–12 tuần tiến bộ hiệp nặng nhất theo tuần, chỉ reset khi cần.",
       "intermediate_next": "Khi tiến bộ theo tuần cạn dù đã reset, chương trình theo chu kỳ là bước tiếp theo.",
       "advanced_who": "Dành cho người đã chững tiến bộ theo tuần và muốn chu kỳ dài hơn.",
-      "advanced_how": "Chu kỳ 4 tuần kiểu 5/3/1 với {term_training_max} khoảng 90% mức tối đa 1 lần: 3×5, 3×3, rồi 5/3/1 với hiệp cuối {term_amrap}, sau đó một tuần {term_deload}. Cộng thêm một chút vào training max sau mỗi chu kỳ.",
-      "advanced_goal": "Hoàn thành đủ chu kỳ với hiệp AMRAP sạch và tăng nhẹ training max mỗi chu kỳ.",
+      "advanced_how": "Dùng {term_training_max} khoảng 90% mức tối đa 1 lần. Trong bốn tuần: tuần 1 tập 3×5, tuần 2 tập 3×3, tuần 3 tập 3×1, tuần 4 là tuần {term_deload} nhẹ với 60% tạ. Sau mỗi chu kỳ, cộng thêm một chút vào training max.",
+      "advanced_goal": "Hoàn thành trọn chu kỳ bốn tuần và tăng nhẹ training max sau mỗi chu kỳ.",
       "advanced_next": "Không tự động chuyển giai đoạn. Hãy tiếp tục chạy đủ chu kỳ và xem lại hồi phục, tư thế.",
       "start_stage": "Bắt đầu giai đoạn này",
       "locked_active_workout": "Không thể đổi giai đoạn trong lúc tập. Hãy hoàn thành buổi tập trước.",
@@ -304,6 +308,7 @@
       "plate_calculator_summary": "{bar} · {sizes} cỡ đĩa"
     },
     "workout": {
+      "method_label": "Cách tập",
       "start": "Bắt đầu tập",
       "finish": "Kết thúc tập",
       "next": "Buổi tập tiếp theo",
