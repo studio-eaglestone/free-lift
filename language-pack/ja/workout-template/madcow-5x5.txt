@@ -1,0 +1,22 @@
+// Madcow 5×5
+// 形式: 種目名 / セット数x回数 / 開始重量 / 増量（任意） / 休憩（任意） / 負荷率（任意）
+// 内蔵種目は固定 ID（squat, bench, row, ohp, deadlift）か、この言語の種目名で書けます。
+name: Madcow 5×5
+description: 毎週重量を増やします。月曜は重く、水曜は軽く、金曜は中くらいの負荷です。
+schedule: mon,wed,fri
+
+# Week
+## 月曜日 · 重い日
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
+
+## 水曜日 · 軽い日
+squat / 4x5 / 20kg / +2.5kg / 180s / 72.5%
+ohp / 5x5 / 20kg
+deadlift / 1x5 / 40kg
+
+## 金曜日 · 中くらいの日
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
