@@ -232,7 +232,7 @@ class RoadmapTest {
     }
 
     @Test
-    fun `progress counts sessions at the current weight toward the next stage`() {
+    fun `progress shows starter cycle sessions and current weights`() {
         val program = TestTemplates.load()
         fun session(id: Long, weight: Double) = WorkoutSession(
             id = id,
@@ -253,16 +253,25 @@ class RoadmapTest {
             ),
         )
         val data = AppData(
+            cycle = CycleMath.newCycle(startedAt = 0L, startDay = ProgramDay.A, startWeightsKg = emptyMap()),
             history = listOf(session(2, 60.0), session(1, 60.0)),
             progress = mapOf("squat" to ExerciseProgress(60.0)),
         )
-        val progress = RoadmapAdvisor.progress(data, program, RoadmapStage.BEGINNER)!!
-        assertEquals("squat", progress.exercise?.id)
-        assertEquals(2, progress.done)
-        assertEquals(3, progress.target)
-        assertEquals(1, progress.remaining)
-        assertFalse(progress.ready)
-        assertNull(RoadmapAdvisor.progress(data, program, RoadmapStage.ADVANCED))
+        val beginner = RoadmapAdvisor.progress(data, program, RoadmapStage.BEGINNER, now = 10L)
+        assertEquals(2, beginner.done)
+        assertEquals(36, beginner.target)
+        assertEquals(34, beginner.remaining)
+        assertEquals(RoadmapStage.INTERMEDIATE, beginner.nextStage)
+        assertEquals(60.0, beginner.weights.first { it.first.id == "squat" }.second, 0.001)
+
+        val intermediate = RoadmapAdvisor.progress(data, TestTemplates.load("madcow-5x5"), RoadmapStage.INTERMEDIATE, now = 10L)
+        assertEquals(0, intermediate.done)
+        assertEquals(24, intermediate.target)
+        assertEquals(RoadmapStage.ADVANCED, intermediate.nextStage)
+
+        val advanced = RoadmapAdvisor.progress(data, TestTemplates.load("advanced-531"), RoadmapStage.ADVANCED, now = 10L)
+        assertEquals(16, advanced.target)
+        assertNull(advanced.nextStage)
     }
 
     @Test

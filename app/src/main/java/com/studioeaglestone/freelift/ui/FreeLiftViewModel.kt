@@ -354,9 +354,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun stalledExercise(locale: String): Exercise? =
         RoadmapAdvisor.stalledExercise(data, activeProgram(locale))
 
-    /** Progress toward the next roadmap stage, for the progress bar. */
-    fun roadmapProgress(locale: String): RoadmapProgress? =
-        RoadmapAdvisor.progress(data, activeProgram(locale), data.roadmapStage)
+    /** Current stage block progress and weights, for the roadmap progress bar. */
+    fun roadmapProgress(locale: String, nowMillis: Long = System.currentTimeMillis()): RoadmapProgress =
+        RoadmapAdvisor.progress(data, activeProgram(locale), data.roadmapStage, nowMillis)
 
     /**
      * Moves to an implemented stage after confirmation: activates its built-in program and

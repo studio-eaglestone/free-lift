@@ -141,7 +141,7 @@ fun RoadmapCard(
                     Text(strings["roadmap.open"])
                 }
             }
-            progress?.let { RoadmapProgressBlock(progress = it, strings = strings) }
+            progress?.let { RoadmapProgressBlock(progress = it, strings = strings, unit = settings.unit) }
             if (stallExerciseName != null && suggestedStage != null) {
                 TextButton(
                     onClick = { onOpenRoadmap(suggestedStage) },
@@ -377,7 +377,7 @@ private fun RoadmapStageCard(
                     )
                 }
             }
-            if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings, showHint = true) }
+            if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings, unit = settings.unit) }
             StageSection(text = strings["roadmap.${prefix}_who"], strings = strings, onTermClick = onTermClick)
             StageSection(
                 text = stageHowText(stage, strings, settings, settings.unit),
@@ -410,15 +410,28 @@ private fun RoadmapStageCard(
 private fun RoadmapProgressBlock(
     progress: RoadmapProgress,
     strings: AppStrings,
+    unit: WeightUnit,
     modifier: Modifier = Modifier,
-    showHint: Boolean = false,
 ) {
+    val prefix = stagePrefix(progress.stage)
+    val weights = progress.weights.joinToString(" · ") { (exercise, kg) ->
+        "${exercise.displayName(strings)} ${WeightMath.format(kg, unit)}"
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        Text(
+            text = strings.format(
+                "roadmap.progress_${prefix}_title",
+                "done" to progress.done.toString(),
+                "total" to progress.target.toString(),
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
         // Drawn from the left edge with a plain fill, without the Material stop dot.
         Box(
             modifier = Modifier
@@ -434,33 +447,18 @@ private fun RoadmapProgressBlock(
                     .background(MaterialTheme.colorScheme.primary),
             )
         }
-        Text(
-            text = strings.format(
-                "roadmap.progress_detail",
-                "exercise" to progress.exercise?.displayName(strings).orEmpty(),
-                "done" to progress.done.toString(),
-                "total" to progress.target.toString(),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = if (progress.ready) {
-                strings["roadmap.progress_ready"]
-            } else {
-                strings.format("roadmap.progress_next", "remaining" to progress.remaining.toString())
-            },
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (showHint) {
+        if (weights.isNotEmpty()) {
             Text(
-                text = strings["roadmap.progress_hint"],
+                text = strings.format("roadmap.progress_weights", "weights" to weights),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Text(
+            text = strings["roadmap.progress_${prefix}_requirement"],
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

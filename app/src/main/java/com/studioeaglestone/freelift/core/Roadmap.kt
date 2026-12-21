@@ -57,11 +57,17 @@ fun isAdvancedProgram(
     customProgramOrigins: Map<String, String> = emptyMap(),
 ): Boolean = programId == ADVANCED_PROGRAM_ID || customProgramOrigins[programId] == ADVANCED_PROGRAM_ID
 
-/** How close the current stage is to the next one: sessions at the same top-set weight. */
-data class RoadmapProgress(val exercise: Exercise?, val done: Int, val target: Int) {
+/** Current stage progress: sessions completed in the stage's block, plus current main-lift weights. */
+data class RoadmapProgress(
+    val stage: RoadmapStage,
+    val done: Int,
+    val target: Int,
+    val weights: List<Pair<Exercise, Double>>,
+) {
     val remaining: Int get() = (target - done).coerceAtLeast(0)
     val fraction: Float get() = if (target <= 0) 1f else (done.toFloat() / target).coerceIn(0f, 1f)
-    val ready: Boolean get() = done >= target
+    val complete: Boolean get() = done >= target
+    val nextStage: RoadmapStage? get() = RoadmapAdvisor.suggestedNextStage(stage)
 }
 
 /** History-based advice for moving to the next roadmap stage. It only suggests; it never switches. */
@@ -78,24 +84,37 @@ object RoadmapAdvisor {
         return null
     }
 
+    const val INTERMEDIATE_BLOCK_SESSIONS = 24
+
     /**
-     * Progress toward the next stage: the exercise closest to the stall rule, as a
-     * count of recent sessions at its current top-set weight. Null on the last stage.
+     * Progress through the current stage block: Beginner uses the 12-week starter
+     * cycle, Intermediate uses the 8-week weekly block, and Advanced uses the
+     * 16-workout cycle. Also carries the current top-set weights of the program.
      */
-    fun progress(data: AppData, program: WorkoutProgram, stage: RoadmapStage): RoadmapProgress? {
-        if (suggestedNextStage(stage) == null) return null
-        val exercises = program.allExercises().filter { it.type == ExerciseType.WEIGHT_REPS }
-        var bestExercise: Exercise? = null
-        var bestCount = -1
-        for (exercise in exercises) {
-            val (count, _) = recentSessionsAtCurrentWeight(data, program, exercise)
-            if (count > bestCount) {
-                bestCount = count
-                bestExercise = exercise
+    fun progress(
+        data: AppData,
+        program: WorkoutProgram,
+        stage: RoadmapStage,
+        now: Long,
+    ): RoadmapProgress {
+        val weights = program.allExercises()
+            .filter { it.type == ExerciseType.WEIGHT_REPS }
+            .map { exercise -> exercise to data.weightFor(exercise) }
+        return when (stage) {
+            RoadmapStage.BEGINNER -> {
+                val cycle = CycleMath.progress(data, now)
+                RoadmapProgress(stage, cycle.completedSessions, cycle.targetSessions, weights)
+            }
+            RoadmapStage.INTERMEDIATE -> {
+                val titles = program.days.map { it.title }.toSet()
+                val done = data.history.count { !it.recoveryWeek && it.dayTitle in titles }
+                RoadmapProgress(stage, done, INTERMEDIATE_BLOCK_SESSIONS, weights)
+            }
+            RoadmapStage.ADVANCED -> {
+                val done = program.normalizedDayIndex(data.nextDayIndex)
+                RoadmapProgress(stage, done, program.days.size.coerceAtLeast(1), weights)
             }
         }
-        val exercise = bestExercise ?: return null
-        return RoadmapProgress(exercise, bestCount.coerceIn(0, STALL_SESSIONS), STALL_SESSIONS)
     }
 
     /** Consecutive non-deload sessions at the current weight, plus whether one failed. */
