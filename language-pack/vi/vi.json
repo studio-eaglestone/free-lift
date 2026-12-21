@@ -185,7 +185,7 @@
     },
     "program": {
       "base_5x5": "5×5 cơ bản",
-      "description": "3 buổi mỗi tuần, xen kẽ buổi A và B.",
+      "description": "Xen kẽ buổi A và B.",
       "day_a": "Buổi A",
       "day_b": "Buổi B"
     },
@@ -308,10 +308,10 @@
       "plate_calculator_summary": "{bar} · {sizes} cỡ đĩa"
     },
     "workout": {
-      "method_label": "Cách tập",
       "start": "Bắt đầu tập",
       "finish": "Kết thúc tập",
       "next": "Buổi tập tiếp theo",
+      "today_title": "Buổi tập hôm nay",
       "in_progress": "Đang tập",
       "next_date": "{date} · {day}",
       "today_label": "Hôm nay",
@@ -661,8 +661,8 @@
       "this_week_format": "Tuần này {done}/{target}",
       "remaining_format": "Còn {sessions} buổi · khoảng {days} ngày",
       "start_date_format": "Bắt đầu {date}",
-      "goal_toggle": "Xem mục tiêu nếu mọi hiệp đều thành công",
-      "goal_hint": "Mục tiêu tối đa khi mọi buổi tập đều thành công.",
+      "goal_toggle": "Xem mức tạ khi kết thúc",
+      "goal_hint": "Nếu hoàn thành mọi hiệp theo kế hoạch trong 12 tuần, bạn sẽ đạt mức tạ này.",
       "goal_format": "Bắt đầu {start} → Mục tiêu {goal}",
       "active_summary": "{done}/{total} buổi · {remaining}",
       "complete": "Bạn đã hoàn thành chu kỳ 12 tuần.",

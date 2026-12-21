@@ -1,6 +1,6 @@
 // 기본 5×5 Plus
 name: 기본 5×5 Plus
-description: 주 3회, 운동 A·B·C를 돌아가며 진행합니다.
+description: 운동 A·B·C를 돌아가며 진행합니다.
 schedule: mon,wed,fri
 
 # Week 1

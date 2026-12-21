@@ -1,6 +1,6 @@
 // 5×5 cơ bản Plus
 name: 5×5 cơ bản Plus
-description: 3 buổi mỗi tuần, xoay vòng buổi A, B và C.
+description: Xoay vòng buổi A, B và C.
 schedule: mon,wed,fri
 
 # Week 1

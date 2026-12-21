@@ -1,6 +1,6 @@
 // Base 5×5 Plus
 name: Base 5×5 Plus
-description: Three workouts a week, rotating workout A, B and C.
+description: Rotating workout A, B and C.
 schedule: mon,wed,fri
 
 # Week 1

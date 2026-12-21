@@ -2,7 +2,7 @@
 // Định dạng: tên bài tập / số hiệp x số lần / mức tạ bắt đầu / mức tăng (tùy chọn) / thời gian nghỉ (tùy chọn)
 // Bài tập có sẵn có thể dùng ID cố định (squat, bench, row, ohp, deadlift) hoặc tên bài tập trong ngôn ngữ này.
 name: 5×5 cơ bản
-description: 3 buổi mỗi tuần, xen kẽ buổi A và B.
+description: Xen kẽ buổi A và B.
 schedule: mon,wed,fri
 
 # Week 1

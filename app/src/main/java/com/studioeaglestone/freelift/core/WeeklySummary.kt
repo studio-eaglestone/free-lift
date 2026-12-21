@@ -40,6 +40,17 @@ object WeeklySummary {
         val nextDay = CycleMath.startOfDayMillis(nextDate)
         val today = CycleMath.startOfDayMillis(now)
         val schedule = data.schedule
+        val weekEnd = calendarDays.last().dateMillis
+        val intervalDays = schedule.normalizedIntervalDays
+        val intervalPlanned = buildSet {
+            if (schedule.mode == ScheduleMode.INTERVAL) {
+                var cursor = nextDay
+                while (cursor <= weekEnd) {
+                    add(cursor)
+                    cursor = addDays(cursor, intervalDays)
+                }
+            }
+        }
 
         val days = calendarDays.mapIndexed { index, day ->
             val date = CycleMath.startOfDayMillis(day.dateMillis)
@@ -52,7 +63,7 @@ object WeeklySummary {
             }
             val planned = when (schedule.mode) {
                 ScheduleMode.WEEKDAYS -> (index + 1) in schedule.normalizedWeekdays
-                ScheduleMode.INTERVAL -> date == nextDay
+                ScheduleMode.INTERVAL -> date in intervalPlanned
             }
             val status = sessionStatus ?: when {
                 date == activeDay -> WeekDayStatus.IN_PROGRESS
@@ -78,9 +89,15 @@ object WeeklySummary {
         }
         val target = days.count {
             it.status != WeekDayStatus.REST
-        }.coerceAtLeast(schedule.weeklyTarget())
+        }
         return WeekSummary(days = days, done = done, target = target)
     }
+
+    private fun addDays(day: Long, days: Int): Long =
+        java.util.Calendar.getInstance().apply {
+            timeInMillis = day
+            add(java.util.Calendar.DAY_OF_MONTH, days)
+        }.timeInMillis
 
     private fun isFailed(session: WorkoutSession): Boolean =
         session.entries.any { it.failed || it.completedSets < it.targetSets }

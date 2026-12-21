@@ -1,6 +1,6 @@
 // Push Pull Legs 3 ngày
 name: Push Pull Legs 3 ngày
-description: 3 buổi mỗi tuần: đẩy, kéo và chân. Tạ tăng khi hoàn thành mọi hiệp.
+description: Đẩy, kéo và chân. Tạ tăng khi hoàn thành mọi hiệp.
 schedule: mon,wed,fri
 
 ## Đẩy

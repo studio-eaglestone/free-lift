@@ -1,6 +1,6 @@
 // Beginner Linear 5×5
 name: Beginner Linear 5×5
-description: Three workouts a week, alternating A and B with at least one rest day.
+description: Alternating A and B with at least one rest day.
 schedule: mon,wed,fri
 
 # Week 1

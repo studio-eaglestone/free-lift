@@ -22,7 +22,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,7 +88,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val configuration = LocalConfiguration.current
     val systemLocale = remember(configuration, languageState.packs) { languageRepository.systemLocale() }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
-    var pendingEditProgram by rememberSaveable { mutableStateOf(false) }
     var showRoadmap by rememberSaveable { mutableStateOf(false) }
     var roadmapTargetCode by rememberSaveable { mutableStateOf<String?>(null) }
     val openRoadmap: (RoadmapStage?) -> Unit = { target ->
@@ -157,19 +155,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                         Text(strings["app_name"])
                     }
                 },
-                actions = {
-                    // The Programs tab already has its own Edit / Copy and edit actions.
-                    if (tab != AppTab.Programs) {
-                        TextButton(
-                            onClick = {
-                                pendingEditProgram = true
-                                tab = AppTab.Programs
-                            },
-                        ) {
-                            Text(strings["programs.edit"])
-                        }
-                    }
-                },
             )
         },
         bottomBar = {
@@ -200,8 +185,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 viewModel = viewModel,
                 strings = strings,
                 modifier = contentModifier,
-                openEditorRequest = pendingEditProgram,
-                onEditorRequestHandled = { pendingEditProgram = false },
                 onOpenRoadmap = openRoadmap,
             )
             AppTab.History -> HistoryScreen(viewModel, strings, contentModifier)

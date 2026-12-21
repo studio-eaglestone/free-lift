@@ -1,6 +1,6 @@
 // PPL 3분할
 name: PPL 3분할
-description: 주 3회 밀기·당기기·하체로 나누어 진행합니다. 성공하면 무게가 자동으로 올라요.
+description: 밀기·당기기·하체로 나누어 진행합니다. 성공하면 무게가 자동으로 올라요.
 schedule: mon,wed,fri
 
 ## 밀기

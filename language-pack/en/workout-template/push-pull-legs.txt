@@ -1,6 +1,6 @@
 // Push Pull Legs 3-Day
 name: Push Pull Legs 3-Day
-description: Three workouts a week: push, pull and legs. Weight goes up when every set is complete.
+description: Push, pull and legs. Weight goes up when every set is complete.
 schedule: mon,wed,fri
 
 ## Push

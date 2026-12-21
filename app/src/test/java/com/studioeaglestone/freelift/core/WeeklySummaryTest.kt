@@ -70,4 +70,32 @@ class WeeklySummaryTest {
         assertEquals("운동 A", summary.days[0].dayTitle)
         assertNull(summary.days[1].dayTitle)
     }
+
+    @Test
+    fun `interval schedule plans the next interval days in the week`() {
+        val program = WorkoutProgram(
+            id = "base-5x5",
+            name = "Test",
+            description = "",
+            days = listOf(WorkoutDay("운동 A", emptyList()), WorkoutDay("운동 B", emptyList())),
+        )
+        val monday = time(2026, 12, 21)
+        val data = AppData(
+            schedule = WorkoutScheduleSettings(
+                mode = ScheduleMode.INTERVAL,
+                intervalDays = 2,
+            ),
+        )
+        val summary = WeeklySummary.build(data, program, nextDate = monday, now = monday)
+
+        assertEquals(WeekDayStatus.PLANNED, summary.days[0].status)
+        assertEquals(WeekDayStatus.REST, summary.days[1].status)
+        assertEquals(WeekDayStatus.PLANNED, summary.days[2].status)
+        assertEquals(WeekDayStatus.REST, summary.days[3].status)
+        assertEquals(WeekDayStatus.PLANNED, summary.days[4].status)
+        assertEquals(WeekDayStatus.REST, summary.days[5].status)
+        assertEquals(WeekDayStatus.PLANNED, summary.days[6].status)
+        assertEquals(0, summary.done)
+        assertEquals(4, summary.target)
+    }
 }

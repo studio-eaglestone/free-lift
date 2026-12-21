@@ -2,7 +2,7 @@
 // Format: exercise name / sets x reps / starting weight / increment (optional) / rest (optional)
 // Built-in exercises can use their fixed ID (squat, bench, row, ohp, deadlift) or their name in this language.
 name: Base 5×5
-description: Three workouts a week, alternating workout A and B.
+description: Alternating workout A and B.
 schedule: mon,wed,fri
 
 # Week 1

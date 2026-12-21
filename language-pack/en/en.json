@@ -186,7 +186,7 @@
     },
     "program": {
       "base_5x5": "Base 5×5",
-      "description": "Three workouts a week, alternating workout A and B.",
+      "description": "Alternating workout A and B.",
       "day_a": "Workout A",
       "day_b": "Workout B"
     },
@@ -309,10 +309,10 @@
       "plate_calculator_summary": "{bar} · {sizes} plate sizes"
     },
     "workout": {
-      "method_label": "Training method",
       "start": "Start workout",
       "finish": "Finish workout",
       "next": "Next workout",
+      "today_title": "Today's workout",
       "in_progress": "Workout in progress",
       "next_date": "{date} · {day}",
       "today_label": "Today",
@@ -662,8 +662,8 @@
       "this_week_format": "This week {done}/{target}",
       "remaining_format": "{sessions} left · about {days} days",
       "start_date_format": "Started {date}",
-      "goal_toggle": "Show goal if all sets succeed",
-      "goal_hint": "Maximum goal if every workout succeeds.",
+      "goal_toggle": "Show weights at the end",
+      "goal_hint": "If you complete every planned set for 12 weeks, these are the weights you reach.",
       "goal_format": "Start {start} → Goal {goal}",
       "active_summary": "{done}/{total} workouts · {remaining}",
       "complete": "You finished the 12-week cycle.",

@@ -185,7 +185,7 @@
     },
     "program": {
       "base_5x5": "기본 5×5",
-      "description": "일주일에 세 번, 운동 A와 B를 번갈아 해요.",
+      "description": "운동 A와 B를 번갈아 해요.",
       "day_a": "운동 A",
       "day_b": "운동 B"
     },
@@ -308,10 +308,10 @@
       "plate_calculator_summary": "{bar} · 플레이트 {sizes}종"
     },
     "workout": {
-      "method_label": "운동 방식",
       "start": "운동 시작",
       "finish": "운동 종료",
       "next": "다음 운동",
+      "today_title": "오늘 운동",
       "in_progress": "운동 진행 중",
       "next_date": "{date} · {day}",
       "today_label": "오늘",
@@ -661,8 +661,8 @@
       "this_week_format": "이번 주 {done}/{target}회",
       "remaining_format": "남은 {sessions}회 · 약 {days}일",
       "start_date_format": "시작 {date}",
-      "goal_toggle": "모두 성공 시 목표 보기",
-      "goal_hint": "모든 운동을 성공하면 도달하는 최대 목표예요.",
+      "goal_toggle": "끝나면 드는 무게 보기",
+      "goal_hint": "12주 동안 계획한 세트를 모두 해내면 이 무게까지 들어요.",
       "goal_format": "시작 {start} → 목표 {goal}",
       "active_summary": "{done}/{total}회 · {remaining}",
       "complete": "12주 주기를 마쳤습니다.",

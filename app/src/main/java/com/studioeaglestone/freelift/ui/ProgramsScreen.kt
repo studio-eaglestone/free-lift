@@ -23,7 +23,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,8 +71,6 @@ fun ProgramsScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
     modifier: Modifier = Modifier,
-    openEditorRequest: Boolean = false,
-    onEditorRequestHandled: () -> Unit = {},
     onOpenRoadmap: (RoadmapStage?) -> Unit = {},
 ) {
     val locale = strings.current.locale
@@ -136,24 +133,6 @@ fun ProgramsScreen(
         editorName = existingId?.let { viewModel.program(it, locale)?.name }.orEmpty()
         editorErrors = emptyList()
         mode = MODE_EDITOR
-    }
-
-    // Top-bar "Edit program" opens the active program here from any main tab.
-    // While the editor is already open, keep the user's unsaved text.
-    LaunchedEffect(openEditorRequest) {
-        if (openEditorRequest) {
-            if (mode != MODE_EDITOR) {
-                val activeId = viewModel.data.activeProgramId
-                val custom = activeId in viewModel.data.customPrograms
-                openEditor(
-                    if (custom) activeId else null,
-                    viewModel.templateText(activeId, locale).orEmpty(),
-                    if (custom) null else activeId,
-                )
-                editorReturnMode = MODE_ACTIVE
-            }
-            onEditorRequestHandled()
-        }
     }
 
     when (mode) {

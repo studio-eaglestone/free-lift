@@ -1,6 +1,6 @@
 // 5×5 tuyến tính cho người mới
 name: 5×5 tuyến tính cho người mới
-description: 3 buổi mỗi tuần, xen kẽ A và B với ít nhất một ngày nghỉ.
+description: Xen kẽ A và B với ít nhất một ngày nghỉ.
 schedule: mon,wed,fri
 
 # Week 1

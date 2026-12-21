@@ -1,6 +1,6 @@
 // 입문 선형 5×5
 name: 입문 선형 5×5
-description: 일주일에 세 번, 운동 A와 B를 번갈아 해요. 운동 사이에 하루 이상 쉬어요.
+description: 운동 A와 B를 번갈아 해요. 운동 사이에 하루 이상 쉬어요.
 schedule: mon,wed,fri
 
 # Week 1
