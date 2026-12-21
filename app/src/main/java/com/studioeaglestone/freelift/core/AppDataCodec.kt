@@ -10,6 +10,8 @@ object AppDataCodec {
         put("nextDayIndex", data.nextDayIndex)
         put("activeProgramId", data.activeProgramId)
         put("onboardingDone", data.onboardingDone)
+        put("roadmapStage", data.roadmapStage.name)
+        put("highestStage", data.highestStage.name)
 
         put("customPrograms", JSONObject().apply {
             for ((id, text) in data.customPrograms) put(id, text)
@@ -282,6 +284,8 @@ object AppDataCodec {
                 .parseDoubleMap()
                 .filterValues { it >= 0.0 },
             deloadBlock = deloadBlock,
+            roadmapStage = RoadmapStage.fromCode(root.optString("roadmapStage")),
+            highestStage = RoadmapStage.fromCode(root.optString("highestStage")),
         )
         return LegacyBrandCleanup.cleanData(decoded)
     }

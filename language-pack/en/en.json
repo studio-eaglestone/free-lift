@@ -39,6 +39,115 @@
       "programs": "Programs",
       "settings": "Settings"
     },
+    "roadmap": {
+      "title": "5×5 Strength roadmap",
+      "intro": "{term_stage} are not strength grades. They describe how often weight goes up: every workout, every week, or every cycle.",
+      "current_stage": "You are here: {stage}",
+      "you_are_here": "You are here",
+      "card_title": "5×5 roadmap",
+      "card_next_step": "Next step: {stage} (planned).",
+      "open": "Roadmap ›",
+      "planned": "Planned",
+      "planned_note": "This program is planned for a later update. The current training styles change failures, deloads, and cycles; they are not this stage.",
+      "stage_beginner": "Beginner 5×5",
+      "stage_intermediate": "Intermediate 5×5",
+      "stage_advanced": "Advanced 5×5 Cycle",
+      "beginner_who": "For someone new to barbell training, or coming back after a long break.",
+      "beginner_how": "Train {term_5x5} three times a week. Add {increase} after each successful workout. If a set fails, repeat the same weight. After {count} failed workouts in a row at that weight, that exercise drops {percent}%.",
+      "beginner_goal": "Complete the 12-week starter cycle without long breaks and keep adding weight.",
+      "beginner_next": "When the same lift keeps stalling even after the {term_reactive_deload} and sleep, food, and technique are handled, weekly progression is the next step.",
+      "intermediate_who": "For someone who can no longer add weight every workout.",
+      "intermediate_how": "Madcow 5×5: heavy Monday, light Wednesday, medium Friday. {term_ramp} go up to one {term_top_set}. The top set rises about {percent}% each week, and Friday's triple becomes next Monday's top set.",
+      "intermediate_goal": "Complete 8–12 weeks of weekly top-set progress, with resets only when needed.",
+      "intermediate_next": "When weekly progress runs out across resets, a cycle-based program is next.",
+      "advanced_who": "For someone whose weekly progress has stalled and who wants a longer cycle.",
+      "advanced_how": "5/3/1-style four-week cycle from a {term_training_max} of about 90% of 1RM: 3×5, 3×3, then 5/3/1 with an {term_amrap} last set, then a {term_deload} week. Add a small amount to the training max after each cycle.",
+      "advanced_goal": "Complete full cycles with clean AMRAP sets and a small training-max increase each cycle.",
+      "advanced_next": "No automatic next stage. Keep running full cycles and review recovery and technique."
+    },
+    "glossary": {
+      "5x5": {
+        "term": "5×5",
+        "short": "5 sets of 5 reps for the same exercise.",
+        "body": "In 5×5 you do 5 sets of 5 reps on the main lifts. When you complete all sets, you add weight next time. 5×5 is a simple plan for building strength, not a rule that every plan must follow forever."
+      },
+      "set": {
+        "term": "Set",
+        "short": "One group of reps.",
+        "body": "One set is one group of reps done without a long rest. 5 sets means you do the exercise in 5 groups, with rest between them."
+      },
+      "rep": {
+        "term": "Rep",
+        "short": "One time you do the movement.",
+        "body": "One rep is one complete movement: down and up for a squat or bench press, for example. 5 reps means you do the movement 5 times in a set."
+      },
+      "increase": {
+        "term": "Increase",
+        "short": "The weight you add after a successful workout.",
+        "body": "Your increase is the weight added to the next workout after you finish the planned sets. The default is 2.5 kg or 5 lb. You can change it in Training style."
+      },
+      "deload": {
+        "term": "Deload",
+        "short": "A lighter training period, not a rest week.",
+        "body": "A deload lowers weight, sets, or both for a short time to manage fatigue. Training continues. A deload can be planned ahead or used when progress stalls."
+      },
+      "planned_deload": {
+        "term": "Planned deload",
+        "short": "A lighter week set in advance.",
+        "body": "A planned deload is a lighter training week placed in the schedule, for example 1 week after 8 training weeks. The app uses 90% weight and fewer sets. Typical advice is about 1 week every 4–8 weeks, but the best timing is not proven."
+      },
+      "reactive_deload": {
+        "term": "Reactive deload",
+        "short": "A weight drop after repeated failures.",
+        "body": "In this app, when the same exercise fails 3 workouts in a row at the same weight, that exercise drops by 10%. This is the StrongLifts-style failure rule. It is separate from a planned deload week."
+      },
+      "cycle": {
+        "term": "Cycle",
+        "short": "A block of training that ends and starts again.",
+        "body": "A cycle is a group of workouts with a start and an end. A planned deload week can end a cycle. The next cycle can continue from your current weight or start from the cycle start weight."
+      },
+      "cycle_start": {
+        "term": "Cycle start weight",
+        "short": "The weight you used at the start of this cycle.",
+        "body": "The cycle start weight is a saved copy of your working weights from the start of the current cycle. The wave style uses it to set the first weight of the next cycle."
+      },
+      "wave": {
+        "term": "Wave",
+        "short": "Weights that go up, then back down, then up again.",
+        "body": "A wave cycle starts the next cycle from the cycle start weight plus a small increase instead of your highest weight. Your weights rise during the cycle, drop at the new cycle start, then rise again."
+      },
+      "training_max": {
+        "term": "Training max",
+        "short": "A reference weight below your true one-rep max.",
+        "body": "A training max is a weight you can lift for a clean rep on any day. 5/3/1 uses about 90% of your one-rep max. Working weights are percentages of the training max, and the training max rises a little after each cycle."
+      },
+      "amrap": {
+        "term": "AMRAP",
+        "short": "As many reps as possible on the last set.",
+        "body": "AMRAP means as many reps as possible. In the advanced cycle, the last set of each main lift is an AMRAP set with a minimum target, such as 5+, 3+, or 1+. Extra reps show that the training max can go up."
+      },
+      "ramp": {
+        "term": "Ramp sets",
+        "short": "Sets with weight going up toward a top set.",
+        "body": "Ramp sets are warm-up-like working sets with the weight going up each set. Madcow 5×5 uses them to reach one heavy top set safely."
+      },
+      "top_set": {
+        "term": "Top set",
+        "short": "The heaviest set of an exercise for the day.",
+        "body": "The top set is the heaviest working set. In Madcow 5×5, the top set is the target for the day. When you complete it, the top set goes up next week."
+      },
+      "stall": {
+        "term": "Stall",
+        "short": "When the same weight stops moving up.",
+        "body": "A stall means you keep missing the same weight or cannot add weight for several workouts. First check sleep, food, rest, and technique. Then use your program's reset rule or a deload."
+      },
+      "stage": {
+        "term": "Stage",
+        "short": "A step on the 5×5 roadmap.",
+        "body": "A stage describes how often weight goes up: every workout for Beginner, every week for Intermediate, or every cycle for Advanced. Stages are not strength grades. You move up when your current program stops working, not by how much you lift."
+      },
+      "close": "Got it"
+    },
     "exercise": {
       "squat": "Squat",
       "bench": "Bench Press",
@@ -549,6 +658,10 @@
       "result_tip": "If the first workout feels too easy, add weight next time.",
       "safety_note": "Talk to a doctor before you start if you have pain or a health condition.",
       "confirm": "Start with these weights",
+      "stage_route": "Your route: {stage}",
+      "stage_learn_more": "What is {stage}?",
+      "stage_roadmap": "See full roadmap",
+      "stage_regular_hint": "Already training regularly? The roadmap shows when a weekly program fits.",
       "cycle_title": "How it works",
       "cycle_rest": "3 times a week · at least one rest day between workouts",
       "cycle_two_week": "Week 1  Mon A · Wed B · Fri A\nWeek 2  Mon B · Wed A · Fri B",
@@ -625,17 +738,18 @@
       "cycle_increase_amount": "Cycle increase",
       "next_cycle_increase_hint": "When the deload week ends and the next cycle starts, add this much to the base weight for every weighted exercise.",
       "style_title": "Training style",
-      "style_description": "Start from the standard 5×5 and change the failure rule, deload weeks, and new cycle start weight to fit you.",
-      "preset_beginner": "Beginner 5×5",
-      "preset_deload": "5×5 + deload week",
-      "preset_wave": "Wave 5×5",
+      "style_description": "Start from standard 5×5 and change the failure rule, deload weeks, and new cycle start weight to fit you. Training styles are not the roadmap stages.",
+      "preset_beginner": "Linear 5×5",
+      "preset_deload": "5×5 + planned deload",
+      "preset_wave": "5×5 + wave cycle",
       "preset_custom": "Custom",
       "style_help_link": "Explain training styles",
       "style_help_title": "What do the training styles mean?",
-      "style_help_intro": "All three styles use standard 5×5. In 5×5 you do 5 sets of 5 reps for each exercise. When you succeed, you add a little weight to the next workout. The styles differ in the deload week and the weight you start a new cycle with.",
-      "style_help_beginner": "Train 5×5 every workout with no deload week. If you fail a set, repeat the same weight. After 3 failures in a row, that exercise drops by 10%.",
-      "style_help_deload": "Train for 8 weeks, then take 1 deload week. In the deload week you use 90% of your normal weight and 3 sets instead of 5. It is a lighter training week, not a rest week. Normal weights return after it.",
-      "style_help_wave": "This is 5×5 + deload week with a new-cycle start weight rule. After the deload, the new cycle starts at the weight you began this cycle with, plus 2.5 kg. It does not start at your highest weight. Your weights go up, then back down, like a wave.",
+      "style_not_stage": "Training styles change how your current program handles failures, deloads, and cycles. They are not the roadmap stages.",
+      "style_help_intro": "All three styles use standard {term_5x5}. In 5×5 you do 5 {term_set} of 5 {term_rep} for each exercise. When you succeed, you add a little weight ({term_increase}) to the next workout. Styles differ in the {term_planned_deload} week and the weight you start a new {term_cycle} with. Styles are not stages of the roadmap.",
+      "style_help_beginner": "Train 5×5 every workout with no {term_planned_deload}. If you fail a set, repeat the same weight. After 3 failures in a row, that exercise drops by 10%. This is the {term_reactive_deload}.",
+      "style_help_deload": "Train for 8 weeks, then take 1 {term_planned_deload} week. In that week you use 90% of your normal weight and 3 sets instead of 5. It is a lighter training week, not a rest week. Normal weights return after it.",
+      "style_help_wave": "This is 5×5 + planned deload with a new-cycle start weight rule. After the deload, the new {term_cycle} starts at the {term_cycle_start} plus 2.5 kg, not at your highest weight. Your weights go up, then back down, like a {term_wave}.",
       "glossary_title": "Terms",
       "glossary_5x5_term": "5×5",
       "glossary_5x5_desc": "5 sets of 5 reps for the same exercise.",

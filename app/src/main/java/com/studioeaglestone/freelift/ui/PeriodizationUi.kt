@@ -586,14 +586,7 @@ private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) 
         "periodization.preset_deload" to "periodization.style_help_deload",
         "periodization.preset_wave" to "periodization.style_help_wave",
     )
-    val glossary = listOf(
-        "glossary_5x5",
-        "glossary_set",
-        "glossary_rep",
-        "glossary_increase",
-        "glossary_deload",
-        "glossary_cycle",
-    )
+    var termId by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings["periodization.style_help_title"]) },
@@ -602,8 +595,10 @@ private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) 
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
+                GlossaryText(
                     text = strings["periodization.style_help_intro"],
+                    strings = strings,
+                    onTermClick = { termId = it },
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 presets.forEach { (titleKey, bodyKey) ->
@@ -613,27 +608,36 @@ private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) 
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    Text(
+                    GlossaryText(
                         text = strings[bodyKey],
+                        strings = strings,
+                        onTermClick = { termId = it },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                Text(
+                    text = strings["periodization.style_not_stage"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     text = strings["periodization.glossary_title"],
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                glossary.forEach { key ->
-                    Text(
-                        text = strings["periodization.${key}_term"],
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = strings["periodization.${key}_desc"],
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    STYLE_GLOSSARY_IDS.forEach { id ->
+                        TextButton(
+                            onClick = { termId = id },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(strings["glossary.$id.term"] + " ›")
+                        }
+                    }
                 }
             }
         },
@@ -643,6 +647,9 @@ private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) 
             }
         },
     )
+    termId?.let { id ->
+        GlossaryDialog(termId = id, strings = strings, onDismiss = { termId = null })
+    }
 }
 
 internal fun presetLabel(preset: TrainingPreset, strings: AppStrings): String = strings[

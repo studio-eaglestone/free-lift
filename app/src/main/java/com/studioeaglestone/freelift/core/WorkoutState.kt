@@ -80,6 +80,10 @@ data class AppData(
     val incrementOverridesKg: Map<String, Double> = emptyMap(),
     /** Repeating training block and planned recovery week state, when enabled. */
     val deloadBlock: DeloadBlock? = null,
+    /** The user's current place on the 5×5 roadmap. Independent of training style. */
+    val roadmapStage: RoadmapStage = RoadmapStage.BEGINNER,
+    /** Highest roadmap stage the user has reached. Never decreases. */
+    val highestStage: RoadmapStage = RoadmapStage.BEGINNER,
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =

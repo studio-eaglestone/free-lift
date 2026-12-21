@@ -21,6 +21,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +86,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val configuration = LocalConfiguration.current
     val systemLocale = remember(configuration, languageState.packs) { languageRepository.systemLocale() }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
+    var pendingEditProgram by rememberSaveable { mutableStateOf(false) }
     val strings = remember(locale, languageState.packs) { languageRepository.stringsFor(locale) }
 
     LaunchedEffect(followSystem, configuration, languageState.packs) {
@@ -145,6 +147,16 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                         Text(strings["app_name"])
                     }
                 },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            pendingEditProgram = true
+                            tab = AppTab.Programs
+                        },
+                    ) {
+                        Text(strings["programs.edit"])
+                    }
+                },
             )
         },
         bottomBar = {
@@ -166,7 +178,13 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
 
         when (tab) {
             AppTab.Workout -> WorkoutScreen(viewModel, strings, contentModifier)
-            AppTab.Programs -> ProgramsScreen(viewModel, strings, contentModifier)
+            AppTab.Programs -> ProgramsScreen(
+                viewModel = viewModel,
+                strings = strings,
+                modifier = contentModifier,
+                openEditorRequest = pendingEditProgram,
+                onEditorRequestHandled = { pendingEditProgram = false },
+            )
             AppTab.History -> HistoryScreen(viewModel, strings, contentModifier)
             AppTab.Settings -> SettingsScreen(
                 languageRepository = languageRepository,

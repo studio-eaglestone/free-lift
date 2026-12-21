@@ -38,6 +38,115 @@
       "programs": "Chương trình",
       "settings": "Cài đặt"
     },
+    "roadmap": {
+      "title": "Lộ trình sức mạnh 5×5",
+      "intro": "{term_stage} không phải xếp hạng sức mạnh. Chúng cho biết tạ tăng thường xuyên đến đâu: mỗi buổi, mỗi tuần hoặc mỗi chu kỳ.",
+      "current_stage": "Bạn đang ở: {stage}",
+      "you_are_here": "Bạn đang ở",
+      "card_title": "Lộ trình 5×5",
+      "card_next_step": "Bước tiếp theo: {stage} (sắp có).",
+      "open": "Lộ trình ›",
+      "planned": "Sắp có",
+      "planned_note": "Chương trình này dự kiến có trong bản cập nhật sau. Các kiểu luyện tập hiện tại chỉ đổi quy tắc thất bại, deload và chu kỳ; chúng không phải giai đoạn này.",
+      "stage_beginner": "Người mới 5×5",
+      "stage_intermediate": "Trung cấp 5×5",
+      "stage_advanced": "Chu kỳ 5×5 nâng cao",
+      "beginner_who": "Dành cho người mới tập tạ đòn, hoặc quay lại sau thời gian dài nghỉ.",
+      "beginner_how": "Tập {term_5x5} ba buổi mỗi tuần. Cộng {increase} sau mỗi buổi thành công. Nếu thất bại một hiệp, lặp lại cùng mức tạ. Sau {count} buổi thất bại liên tiếp ở mức tạ đó, bài tập đó giảm {percent}%.",
+      "beginner_goal": "Hoàn thành chu kỳ khởi đầu 12 tuần không nghỉ dài và tiếp tục tăng tạ.",
+      "beginner_next": "Khi cùng một bài cứ chững dù đã {term_reactive_deload} và chăm sóc giấc ngủ, ăn uống, tư thế, tăng tạ theo tuần là bước tiếp theo.",
+      "intermediate_who": "Dành cho người không còn tăng tạ được mỗi buổi.",
+      "intermediate_how": "Madcow 5×5: thứ Hai nặng, thứ Tư nhẹ, thứ Sáu vừa. {term_ramp} tăng dần tới một {term_top_set}. Hiệp nặng nhất tăng khoảng {percent}% mỗi tuần, và 3 lần của thứ Sáu thành hiệp nặng nhất thứ Hai tuần sau.",
+      "intermediate_goal": "Hoàn thành 8–12 tuần tiến bộ hiệp nặng nhất theo tuần, chỉ reset khi cần.",
+      "intermediate_next": "Khi tiến bộ theo tuần cạn dù đã reset, chương trình theo chu kỳ là bước tiếp theo.",
+      "advanced_who": "Dành cho người đã chững tiến bộ theo tuần và muốn chu kỳ dài hơn.",
+      "advanced_how": "Chu kỳ 4 tuần kiểu 5/3/1 với {term_training_max} khoảng 90% mức tối đa 1 lần: 3×5, 3×3, rồi 5/3/1 với hiệp cuối {term_amrap}, sau đó một tuần {term_deload}. Cộng thêm một chút vào training max sau mỗi chu kỳ.",
+      "advanced_goal": "Hoàn thành đủ chu kỳ với hiệp AMRAP sạch và tăng nhẹ training max mỗi chu kỳ.",
+      "advanced_next": "Không tự động chuyển giai đoạn. Hãy tiếp tục chạy đủ chu kỳ và xem lại hồi phục, tư thế."
+    },
+    "glossary": {
+      "5x5": {
+        "term": "5×5",
+        "short": "5 hiệp, mỗi hiệp 5 lần cho cùng một bài tập.",
+        "body": "Trong 5×5, bạn làm 5 hiệp, mỗi hiệp 5 lần cho các bài chính. Khi hoàn thành đủ hiệp, lần sau bạn tăng tạ. 5×5 là kế hoạch đơn giản để tăng sức mạnh, không phải quy tắc bắt buộc mãi mãi."
+      },
+      "set": {
+        "term": "Hiệp",
+        "short": "Một nhóm lần lặp.",
+        "body": "Một hiệp là một nhóm lần lặp làm liền nhau, không nghỉ lâu. 5 hiệp nghĩa là bạn làm bài tập thành 5 nhóm, nghỉ giữa các nhóm."
+      },
+      "rep": {
+        "term": "Lần",
+        "short": "Một lần thực hiện động tác.",
+        "body": "Một lần là một động tác hoàn chỉnh, ví dụ hạ xuống và đứng lên khi squat. 5 lần nghĩa là bạn làm động tác 5 lần trong một hiệp."
+      },
+      "increase": {
+        "term": "Tăng tạ",
+        "short": "Mức tạ bạn cộng thêm sau buổi tập thành công.",
+        "body": "Mức tăng là tạ cộng thêm vào buổi sau khi bạn hoàn thành đủ hiệp. Mặc định là 2,5 kg hoặc 5 lb. Bạn có thể đổi trong Kiểu luyện tập."
+      },
+      "deload": {
+        "term": "Deload",
+        "short": "Giai đoạn luyện nhẹ hơn, không phải tuần nghỉ.",
+        "body": "Deload giảm tạ, số hiệp, hoặc cả hai trong thời gian ngắn để giảm mệt mỏi. Bạn vẫn tiếp tục tập. Có thể lên kế hoạch trước hoặc dùng khi tiến độ bị chững."
+      },
+      "planned_deload": {
+        "term": "Deload theo kế hoạch",
+        "short": "Tuần nhẹ được đặt trước.",
+        "body": "Deload theo kế hoạch là một tuần luyện nhẹ được đưa vào lịch, ví dụ 1 tuần sau 8 tuần luyện. Ứng dụng dùng 90% tạ và ít hiệp hơn. Lời khuyên thường là khoảng 1 tuần mỗi 4–8 tuần, nhưng thời điểm tốt nhất chưa được chứng minh."
+      },
+      "reactive_deload": {
+        "term": "Deload phản ứng",
+        "short": "Giảm tạ sau khi thất bại lặp lại.",
+        "body": "Trong ứng dụng này, khi cùng một bài tập thất bại 3 buổi liên tiếp ở cùng mức tạ, bài đó giảm 10%. Đây là quy tắc thất bại kiểu StrongLifts. Nó khác với tuần deload theo kế hoạch."
+      },
+      "cycle": {
+        "term": "Chu kỳ",
+        "short": "Một khối luyện tập kết thúc rồi bắt đầu lại.",
+        "body": "Chu kỳ là một nhóm buổi tập có điểm bắt đầu và kết thúc. Tuần deload theo kế hoạch có thể là cuối chu kỳ. Chu kỳ mới có thể tiếp tục từ mức tạ hiện tại hoặc bắt đầu từ mức tạ đầu chu kỳ."
+      },
+      "cycle_start": {
+        "term": "Mức tạ đầu chu kỳ",
+        "short": "Mức tạ bạn dùng khi bắt đầu chu kỳ này.",
+        "body": "Mức tạ đầu chu kỳ là bản lưu mức tạ làm việc lúc bắt đầu chu kỳ hiện tại. Kiểu dạng sóng dùng nó để đặt mức tạ đầu tiên của chu kỳ tiếp theo."
+      },
+      "wave": {
+        "term": "Dạng sóng",
+        "short": "Tạ lên rồi xuống rồi lại lên.",
+        "body": "Chu kỳ dạng sóng bắt đầu chu kỳ mới từ mức tạ đầu chu kỳ cộng một chút, không phải mức tạ cao nhất. Tạ tăng trong chu kỳ, giảm ở đầu chu kỳ mới, rồi tăng lại."
+      },
+      "training_max": {
+        "term": "Training max",
+        "short": "Mức tạ tham chiếu thấp hơn mức tối đa thật của bạn.",
+        "body": "Training max là mức tạ bạn có thể nâng sạch 1 lần vào bất kỳ ngày nào. 5/3/1 dùng khoảng 90% mức tối đa 1 lần. Tạ làm việc là phần trăm của training max, và training max tăng một chút sau mỗi chu kỳ."
+      },
+      "amrap": {
+        "term": "AMRAP",
+        "short": "Cố gắng làm nhiều lần nhất ở hiệp cuối.",
+        "body": "AMRAP nghĩa là cố gắng làm nhiều lần nhất có thể. Trong chu kỳ nâng cao, hiệp cuối của mỗi bài chính là hiệp AMRAP có mục tiêu tối thiểu như 5+, 3+ hoặc 1+. Làm thêm lần cho thấy có thể tăng training max."
+      },
+      "ramp": {
+        "term": "Hiệp tăng dần",
+        "short": "Các hiệp tăng tạ dần tới hiệp nặng nhất.",
+        "body": "Hiệp tăng dần là các hiệp làm việc tăng tạ qua từng hiệp, giống khởi động có tạ. Madcow 5×5 dùng chúng để lên một hiệp nặng nhất an toàn."
+      },
+      "top_set": {
+        "term": "Hiệp nặng nhất",
+        "short": "Hiệp nặng nhất của bài tập trong ngày.",
+        "body": "Hiệp nặng nhất là hiệp làm việc nặng nhất. Trong Madcow 5×5, đó là mục tiêu của ngày. Khi bạn hoàn thành, tuần sau hiệp này tăng tạ."
+      },
+      "stall": {
+        "term": "Chững",
+        "short": "Khi cùng mức tạ không tăng nữa.",
+        "body": "Chững nghĩa là bạn cứ thất bại ở cùng mức tạ hoặc không tăng được tạ trong nhiều buổi. Trước tiên hãy xem giấc ngủ, ăn uống, nghỉ ngơi và tư thế. Sau đó dùng quy tắc reset của chương trình hoặc deload."
+      },
+      "stage": {
+        "term": "Giai đoạn",
+        "short": "Một bước trên lộ trình 5×5.",
+        "body": "Giai đoạn cho biết tạ tăng thường xuyên đến đâu: mỗi buổi cho Người mới, mỗi tuần cho Trung cấp, hoặc mỗi chu kỳ cho Nâng cao. Giai đoạn không phải xếp hạng sức mạnh. Bạn chuyển lên khi chương trình hiện tại hết hiệu quả, không phải theo mức tạ đang nâng."
+      },
+      "close": "Đã hiểu"
+    },
     "exercise": {
       "squat": "Squat",
       "bench": "Đẩy ngực",
@@ -548,6 +657,10 @@
       "result_tip": "Nếu buổi tập đầu quá dễ, lần sau hãy tăng tạ.",
       "safety_note": "Nếu bạn bị đau hoặc có bệnh, hãy tham khảo ý kiến bác sĩ trước khi tập.",
       "confirm": "Bắt đầu với mức tạ này",
+      "stage_route": "Lộ trình của bạn: {stage}",
+      "stage_learn_more": "{stage} là gì?",
+      "stage_roadmap": "Xem toàn bộ lộ trình",
+      "stage_regular_hint": "Bạn đã tập đều đặn? Lộ trình cho biết khi nào chương trình theo tuần phù hợp.",
       "cycle_title": "Cách hoạt động",
       "cycle_rest": "3 buổi mỗi tuần · nghỉ ít nhất một ngày giữa các buổi",
       "cycle_two_week": "Tuần 1  T2 A · T4 B · T6 A\nTuần 2  T2 B · T4 A · T6 B",
@@ -624,17 +737,18 @@
       "cycle_increase_amount": "Mức tăng chu kỳ",
       "next_cycle_increase_hint": "Khi tuần deload kết thúc và chu kỳ mới bắt đầu, cộng mức này vào mức tạ gốc cho mọi bài có tạ.",
       "style_title": "Kiểu luyện tập",
-      "style_description": "Bắt đầu từ 5×5 chuẩn và đổi quy tắc thất bại, tuần deload và mức tạ đầu chu kỳ mới cho phù hợp.",
-      "preset_beginner": "5×5 cho người mới",
-      "preset_deload": "5×5 + tuần deload",
-      "preset_wave": "5×5 dạng sóng",
+      "style_description": "Bắt đầu từ 5×5 chuẩn và đổi quy tắc thất bại, tuần deload và mức tạ đầu chu kỳ mới cho phù hợp. Kiểu luyện tập không phải giai đoạn lộ trình.",
+      "preset_beginner": "5×5 tuyến tính",
+      "preset_deload": "5×5 + deload theo kế hoạch",
+      "preset_wave": "5×5 + chu kỳ dạng sóng",
       "preset_custom": "Tùy chỉnh",
       "style_help_link": "Giải thích kiểu luyện tập",
       "style_help_title": "Các kiểu luyện tập nghĩa là gì?",
-      "style_help_intro": "Cả ba kiểu đều dùng 5×5 chuẩn. Trong 5×5, bạn làm 5 hiệp, mỗi hiệp 5 lần cho cùng một bài tập. Khi thành công, bạn tăng một chút tạ ở buổi sau. Các kiểu khác nhau ở tuần deload và mức tạ bắt đầu chu kỳ mới.",
-      "style_help_beginner": "Tập 5×5 mỗi buổi, không có tuần deload. Nếu thất bại một hiệp, bạn lặp lại cùng mức tạ. Thất bại 3 lần liên tiếp thì bài đó giảm 10%.",
-      "style_help_deload": "Luyện 8 tuần, sau đó 1 tuần deload. Trong tuần deload, bạn dùng 90% mức tạ thường và 3 hiệp thay vì 5. Đây là tuần luyện nhẹ, không phải tuần nghỉ. Hết tuần deload, bạn quay lại mức tạ thường.",
-      "style_help_wave": "Đây là 5×5 + tuần deload, thêm quy tắc mức tạ đầu chu kỳ mới. Sau deload, chu kỳ mới bắt đầu ở mức tạ bạn bắt đầu chu kỳ này, cộng 2,5 kg. Không phải mức tạ cao nhất bạn đạt được. Mức tạ tăng rồi hạ, giống dạng sóng.",
+      "style_not_stage": "Kiểu luyện tập thay đổi cách chương trình hiện tại xử lý thất bại, deload và chu kỳ. Chúng không phải các giai đoạn của lộ trình.",
+      "style_help_intro": "Cả ba kiểu đều dùng {term_5x5} chuẩn. Trong 5×5, bạn làm 5 {term_set}, mỗi hiệp 5 {term_rep} cho mỗi bài. Khi thành công, bạn thêm một chút tạ ({term_increase}) ở buổi sau. Các kiểu khác nhau ở tuần {term_planned_deload} và mức tạ bắt đầu {term_cycle} mới. Kiểu luyện tập không phải giai đoạn lộ trình.",
+      "style_help_beginner": "Tập 5×5 mỗi buổi, không có {term_planned_deload}. Nếu thất bại một hiệp, lặp lại cùng mức tạ. Thất bại 3 lần liên tiếp thì bài đó giảm 10%. Đây là {term_reactive_deload}.",
+      "style_help_deload": "Luyện 8 tuần, sau đó 1 tuần {term_planned_deload}. Trong tuần đó bạn dùng 90% tạ thường và 3 hiệp thay vì 5. Đây là tuần luyện nhẹ, không phải tuần nghỉ. Hết tuần, tạ thường trở lại.",
+      "style_help_wave": "Đây là 5×5 + deload theo kế hoạch với quy tắc mức tạ đầu chu kỳ mới. Sau deload, {term_cycle} mới bắt đầu ở {term_cycle_start} cộng 2,5 kg, không phải mức tạ cao nhất. Tạ tăng rồi giảm, giống {term_wave}.",
       "glossary_title": "Giải thích thuật ngữ",
       "glossary_5x5_term": "5×5",
       "glossary_5x5_desc": "5 hiệp, mỗi hiệp 5 lần cho cùng một bài tập.",

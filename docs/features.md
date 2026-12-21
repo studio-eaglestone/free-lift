@@ -7,6 +7,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - 5 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
+- Edit the active program from any main tab with the top-bar **Edit** action. It opens the editor for the current program; a built-in program opens as a new copy.
 - The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), built-in exercises by stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or by name in any app language, custom exercises, and language-tagged names in `[ko] ... | [en] ... | [vi] ...` form.
 - You can copy and edit a built-in program. Switching programs keeps the next workout day instead of resetting to day A. Switching programs is blocked while a workout has recorded sets.
 - Change each weighted exercise's progression increment directly from the current program page. The override is saved in workout data, included in backups, and reset by Reset app data.
@@ -20,13 +21,21 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Tap a completed set circle to correct its recorded reps later with the stepper dialog. Lowering any set below target marks the exercise as failed.
 - After all planned sets of an exercise are done, **+ Add set** appears on that exercise card. An extra set is optional, does not change progression, and is stored with the other recorded sets. While an added set is not completed, **Remove extra set** removes it before you finish. A completed extra set can be deleted with **Delete** in its edit dialog. Planned sets cannot be removed.
 - Mark a set as failed. Choose the failure rule in the Programs tab's **Training style** card: repeat the weight and deload 10% after three consecutive failures (default), repeat with no automatic deload, or increase the next weight by the **Increase each workout** amount (1–10 steps of 2.5 kg or 5 lb). Planned deload weeks are a separate switch.
-- The **Training style** card also has one-tap presets (beginner 5×5, 5×5 + deload week, wave 5×5), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase.
+- The **Training style** card also has one-tap presets (Linear 5×5, 5×5 + planned deload, 5×5 + wave cycle), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase. Training styles are not roadmap stages.
 - When a workout succeeds, the weight for the next session goes up automatically.
 - Bodyweight exercises track reps and timed exercises track seconds. Each success adds reps or seconds to the target as the program defines.
 - Cancel a workout started by mistake. Unfinished planned sets count as incomplete (failure for progression) when you finish early, and the finish confirmation states whether the weight repeats or still increases under the selected failure rule.
 - The workout summary shows duration and total volume (or the set count when volume is 0), per-exercise outcomes (Met plan, Above plan, Missed target, Incomplete, Marked failed), planned vs actual reps or sets, deloads, the next workout, and any new badges. Extra reps or sets add an **Above plan** card with the exact bonus reps or seconds and bonus volume. A short paper-confetti celebration and a CC0 cheer sound play when it opens only if every planned set succeeded and the celebration switch is on (confetti also needs system animations enabled). Above-plan sessions get a longer, larger burst with sparkles and side bursts, with the same single cheer sound.
 - The 12-week starter block tracks 36 workouts, the current week, remaining workouts, and an optional goal if every session succeeds. It is hidden on the Workout tab while planned deload weeks are on, because the deload strip then tracks the current cycle.
 - Optional planned deload weeks: set them up in the Programs tab. After 4–8 training weeks (default 8), take 1–2 deload weeks (default 1) at 90% weight with fewer sets (3 instead of 5). The training and deload periods also accept custom values (1–24 and 1–8 weeks). Progress is frozen during deload and normal weights return afterward. Deload weeks are training weeks, not rest weeks, and can be started early with confirmation. The Programs tab card shows the time until the deload week, cycle progress, the last workout's target weights, and the cycle start date (changeable with a date picker dialog that recounts training sessions from that day). It also has an **Increase weight next cycle** switch with a **Cycle increase** amount that adds weight to all weighted exercises when the next cycle starts. On the Workout tab, the compact deload strip has countdown and progress with expandable details; the underlined Deload word is a link that opens a short plain-language explanation dialog. During a deload workout a short banner shows the completed count, reduced load, and reduced set count without blocking the workout.
+
+## Roadmap and glossary
+
+- The **5×5 roadmap** has three stages based on how often weight goes up: Beginner 5×5 (every workout), Intermediate 5×5 (Madcow, planned), and Advanced 5×5 Cycle (5/3/1-style, planned). Stages are not derived from the training style.
+- The active stage is stored in app data and backups (`roadmapStage`, `highestStage`). New users start on Beginner 5×5. Changing training style does not change the stage.
+- A roadmap card appears on the Workout tab (before a workout) and on the Programs tab when the active program is Base 5×5. It shows the current stage, its goal, and the planned next step.
+- **Roadmap ›** opens a full-screen, scrollable roadmap with all three stages. Intermediate and Advanced show a **Planned** label and no start button until their programs ship.
+- Keywords in roadmap and style help text are clickable terms. Tapping one opens a plain-language definition dialog.
 
 ## Rest timer
 
@@ -70,12 +79,13 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - Welcome screen with a language choice.
 - Starting weight suggestions based on body weight, age, sex, experience, and optional recent 10-rep weights.
+- The result screen shows the Beginner 5×5 route with plain-language rules, clickable terms, **What is Beginner 5×5?**, and **See full roadmap**. Regular lifters also see a roadmap link on the experience step.
 - You can skip onboarding and start with default weights.
 - Your profile and starting weights stay on the device.
 
 ## Backup and import
 
-- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback switches, planned deload settings, equipment profiles, failure rule, per-workout increase, next-cycle increase, cycle start weight mode, per-exercise increments, and workout reminder settings.
+- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, roadmap stage, language choice, weight unit, default rest time, warm-up display, workout feedback switches, planned deload settings, equipment profiles, failure rule, per-workout increase, next-cycle increase, cycle start weight mode, per-exercise increments, and workout reminder settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
 - Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.

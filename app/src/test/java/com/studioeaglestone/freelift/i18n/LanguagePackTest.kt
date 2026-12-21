@@ -149,6 +149,57 @@ class LanguagePackTest {
     }
 
     @Test
+    fun `every term marker has glossary entries in its pack`() {
+        val marker = Regex("\\{term_([a-z0-9_]+)\\}")
+        val packs = loadPacks()
+        for ((locale, pack) in packs) {
+            for ((key, value) in pack.strings) {
+                for (match in marker.findAll(value)) {
+                    val id = match.groupValues[1]
+                    for (field in listOf("term", "short", "body")) {
+                        val glossaryKey = "glossary.$id.$field"
+                        assertTrue(
+                            "$locale/$key references missing $glossaryKey",
+                            !pack.strings[glossaryKey].isNullOrBlank(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `term markers match across language packs`() {
+        val marker = Regex("\\{term_([a-z0-9_]+)\\}")
+        val packs = loadPacks()
+        val english = packs.getValue(LocaleTags.FALLBACK)
+        fun markersByKey(pack: LanguagePack): Map<String, List<String>> = pack.strings.mapValues { (_, value) ->
+            marker.findAll(value).map { it.groupValues[1] }.toList()
+        }.filterValues { it.isNotEmpty() }
+        val expected = markersByKey(english)
+        for ((locale, pack) in packs) {
+            assertEquals("$locale term markers differ", expected, markersByKey(pack))
+        }
+    }
+
+    @Test
+    fun `every glossary term has short and body text`() {
+        val packs = loadPacks()
+        for ((locale, pack) in packs) {
+            val ids = pack.strings.keys
+                .filter { it.startsWith("glossary.") && it.endsWith(".term") }
+                .map { it.removePrefix("glossary.").removeSuffix(".term") }
+            assertTrue("$locale has no glossary terms", ids.isNotEmpty())
+            for (id in ids) {
+                for (field in listOf("short", "body")) {
+                    val key = "glossary.$id.$field"
+                    assertTrue("$locale missing $key", !pack.strings[key].isNullOrBlank())
+                }
+            }
+        }
+    }
+
+    @Test
     fun `pack parser rejects malformed packs and normalizes locale tags`() {
         val ok = parseLanguagePack("""{"locale":"pt_br","name":"Português","strings":{"a":"Olá"}}""")
         assertEquals("pt-BR", ok.locale)

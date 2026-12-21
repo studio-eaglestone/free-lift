@@ -50,11 +50,13 @@ import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.Experience
 import com.studioeaglestone.freelift.core.Sex
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.StartingWeightCalculator
 import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import com.studioeaglestone.freelift.i18n.buildLanguageOptions
@@ -95,6 +97,9 @@ fun OnboardingScreen(
     var profileForResult by remember { mutableStateOf<UserProfile?>(null) }
     var suggestions by remember { mutableStateOf<Map<String, StartingWeightCalculator.Suggestion>>(emptyMap()) }
     var editedTexts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var showRoadmap by rememberSaveable { mutableStateOf(false) }
+    var showStageInfo by rememberSaveable { mutableStateOf(false) }
+    var onboardingTermId by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = step > STEP_WELCOME) {
         step -= 1
@@ -234,6 +239,17 @@ fun OnboardingScreen(
 
                     if (experienceChosen && experience == Experience.REGULAR) {
                         Text(
+                            text = strings["onboarding.stage_regular_hint"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = { showRoadmap = true },
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) {
+                            Text(strings["onboarding.stage_roadmap"])
+                        }
+                        Text(
                             text = strings["onboarding.recent_10rm_title"],
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(top = 8.dp),
@@ -357,6 +373,13 @@ fun OnboardingScreen(
                         description = strings["onboarding.result_description"],
                     )
                     if (profile != null) {
+                        OnboardingStageCard(
+                            settings = viewModel.settings,
+                            strings = strings,
+                            onLearnMore = { showStageInfo = true },
+                            onRoadmap = { showRoadmap = true },
+                            onTermClick = { onboardingTermId = it },
+                        )
                         Exercises.all.forEach { exercise ->
                             val suggestion = suggestions[exercise.id]
                             if (suggestion != null) {
@@ -431,6 +454,26 @@ fun OnboardingScreen(
                 )
             }
         }
+    }
+
+    if (showRoadmap) {
+        RoadmapDialog(
+            currentStage = RoadmapStage.BEGINNER,
+            settings = viewModel.settings,
+            strings = strings,
+            onDismiss = { showRoadmap = false },
+        )
+    }
+    if (showStageInfo) {
+        StageDetailDialog(
+            stage = RoadmapStage.BEGINNER,
+            settings = viewModel.settings,
+            strings = strings,
+            onDismiss = { showStageInfo = false },
+        )
+    }
+    onboardingTermId?.let { id ->
+        GlossaryDialog(termId = id, strings = strings, onDismiss = { onboardingTermId = null })
     }
 }
 
@@ -815,6 +858,54 @@ private fun resultReason(
         "factor" to String.format(Locale.US, "%.2f", suggestion.factor),
         "weight" to WeightMath.format(suggestion.weightKg, unit),
     )
+}
+
+@Composable
+private fun OnboardingStageCard(
+    settings: UserSettings,
+    strings: AppStrings,
+    onLearnMore: () -> Unit,
+    onRoadmap: () -> Unit,
+    onTermClick: (String) -> Unit,
+) {
+    val stageLabel = strings["roadmap.stage_beginner"]
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = strings.format("onboarding.stage_route", "stage" to stageLabel),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            GlossaryText(
+                text = stageHowText(RoadmapStage.BEGINNER, strings, settings, settings.unit),
+                strings = strings,
+                onTermClick = onTermClick,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(
+                    onClick = onLearnMore,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) {
+                    Text(strings.format("onboarding.stage_learn_more", "stage" to stageLabel))
+                }
+                TextButton(
+                    onClick = onRoadmap,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) {
+                    Text(strings["onboarding.stage_roadmap"])
+                }
+            }
+        }
+    }
 }
 
 private fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()

@@ -16,6 +16,10 @@ Revision 3: the Advanced stage uses **5/3/1-style cycle only**. A popularity che
 post-novice lifters. Texas Method stays in the research notes as background and is
 not built as a second Advanced program.
 
+Revision 4: **the program can be edited from anywhere.** Every main tab has an
+**Edit program** action in the top bar. It opens the editor for the active program
+from any tab (section 3.9). This is part of Phase 1.
+
 This note plans two related pieces of work:
 
 1. A beginner-to-advanced **5×5 Strength roadmap**. A complete beginner follows the
@@ -42,7 +46,7 @@ No app code is changed by this document.
 | Planned deload | A **recovery tool**, not a stage definition and not a rest week. It can be used in any stage. Programs also have their own deload or reset rules (StrongLifts reduces 10% after three failed sessions; 5/3/1 has a planned deload week in each cycle; Madcow resets when the lifter stalls). |
 | Current three styles | The existing chips are **training styles**, not stages. Labels become **Linear 5×5**, **5×5 + planned deload**, and **5×5 + wave cycle** (English source copy; localized in packs). Remove `Beginner` from the current first chip name. Do not map a stage from `UserSettings.trainingPreset()`. |
 | Stage state | Store the user's stage in `AppData.roadmapStage` (default `BEGINNER`) and `AppData.highestStage` for earned stage badges. Changing a training style does not change the stage. Stage changes only happen through a confirmed stage transition that activates the stage's program and rules. |
-| Phase 1 scope | Shippable without a new workout engine: glossary terms, clickable term links, the three-stage roadmap text (with Intermediate and Advanced marked as planned until their programs ship), onboarding beginner route, workout roadmap card showing Beginner and its next goal, programs roadmap summary, and relabeled training-style chips and help text. |
+| Phase 1 scope | Shippable without a new workout engine: glossary terms, clickable term links, the three-stage roadmap text (with Intermediate and Advanced marked as planned until their programs ship), onboarding beginner route, workout roadmap card showing Beginner and its next goal, programs roadmap summary, relabeled training-style chips and help text, and a top-bar **Edit program** action on every main tab. |
 | Phase 2 scope | Implement Madcow 5×5 (weekly top-set progression, ramping sets, heavy/light/medium days), add stall detection based on history, and allow a confirmed Beginner → Intermediate transition with data preserved and Undo. |
 | Phase 3 scope | Implement the 5/3/1-style advanced cycle (training max, percentage waves, AMRAP set, deload week, per-cycle increase) and allow Intermediate → Advanced. No second advanced program. |
 | Phase 4 scope | Editor clipboard: copy text, copy portable text, paste, add from text, size limits, confirmations, rules preview and rules block syntax, applied to the existing style settings on save. |
@@ -464,6 +468,24 @@ Behavior:
 | Programs tab top | `RoadmapCard` (wide variant) above **Current program** | Current stage, three stage names with the current one highlighted, **Roadmap ›**. |
 | Programs › Training style | Existing `PeriodizationProgramSection` | Style chips use style names (not stages); help dialog explains styles and links terms. |
 
+### 3.9 Edit program from any tab (Phase 1)
+
+The user asked that the program can be changed from anywhere. Add an **Edit program**
+text action (`programs.edit`) to the top app bar on every main tab: Workout, Programs,
+History, and Settings.
+
+- Tapping it switches to the Programs tab and opens `ProgramEditor` for the current
+  active program.
+- For a custom active program, the editor opens that program (same as Programs ›
+  Edit). For a built-in active program, the editor opens its localized text as a new
+  copy (same as Programs › Copy and edit), so the built-in program is not overwritten.
+- After **Save** or **Save and start**, the existing editor flow continues in the
+  Programs tab.
+- If the editor is already open, the top-bar action keeps the unsaved editor text and
+  does not replace it.
+- This action is an entry point only. Phase 4 adds clipboard copy and paste to the same
+  editor.
+
 ### 3.6 Stall detection and stage transition (Phase 2 and Phase 3)
 
 Add pure logic and tests in `core/Roadmap.kt` (or `RoadmapAdvisor.kt`).
@@ -832,6 +854,8 @@ No new workout engine and no new built-in program.
   defaults and codec support; onboarding sets Beginner; no transition action yet.
 - Roadmap text: Beginner is complete and actionable; Intermediate and Advanced
   describe the source-based programs and show **Planned** with no start button.
+- Edit from anywhere: top-bar **Edit program** action on every main tab opens the
+  active program in the editor (section 3.9).
 - Tests: glossary markers, key parity, codec defaults; update `docs/features.md` and
   `docs/periodization.md`.
 

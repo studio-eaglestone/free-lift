@@ -210,6 +210,12 @@ fun WorkoutScreen(
         ) {
             if (active == null) {
                 WeekStrip(data = data, strings = strings, now = now)
+                RoadmapCard(
+                    programId = data.activeProgramId,
+                    currentStage = data.roadmapStage,
+                    settings = viewModel.settings,
+                    strings = strings,
+                )
                 if (showStarterCycle) {
                     CycleCard(
                         data = data,

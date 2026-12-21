@@ -57,6 +57,32 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps roadmap stage and highest stage`() {
+        val data = AppData(
+            roadmapStage = RoadmapStage.INTERMEDIATE,
+            highestStage = RoadmapStage.ADVANCED,
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(RoadmapStage.INTERMEDIATE, decoded.roadmapStage)
+        assertEquals(RoadmapStage.ADVANCED, decoded.highestStage)
+    }
+
+    @Test
+    fun `missing or unknown roadmap stages default to beginner`() {
+        val legacy = AppDataCodec.decode("""{"onboardingDone": true}""")
+        assertEquals(RoadmapStage.BEGINNER, legacy.roadmapStage)
+        assertEquals(RoadmapStage.BEGINNER, legacy.highestStage)
+
+        val invalid = AppDataCodec.decode(
+            """{"roadmapStage":"NOT_A_STAGE","highestStage":"???"}""",
+        )
+        assertEquals(RoadmapStage.BEGINNER, invalid.roadmapStage)
+        assertEquals(RoadmapStage.BEGINNER, invalid.highestStage)
+    }
+
+    @Test
     fun `decoding legacy entries defaults to weight reps type`() {
         val legacy = """
             {

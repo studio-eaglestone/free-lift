@@ -28,6 +28,7 @@ import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.UserProfile
@@ -144,15 +145,35 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 progress = progress,
                 nextDayIndex = 0,
                 activeProgramId = DEFAULT_PROGRAM_ID,
+                roadmapStage = RoadmapStage.BEGINNER,
+                highestStage = RoadmapStage.highest(data.highestStage, RoadmapStage.BEGINNER),
                 cycle = CycleMath.newCycle(now(), startDay = ProgramDay.A, startWeightsKg = startWeights),
             ),
         )
+        applyOnboardingStyle()
         syncReminder()
     }
 
     fun skipOnboarding() {
-        update(CycleMath.ensureCycle(data.copy(onboardingDone = true), now()))
+        update(
+            CycleMath.ensureCycle(
+                data.copy(
+                    onboardingDone = true,
+                    roadmapStage = RoadmapStage.BEGINNER,
+                    highestStage = RoadmapStage.highest(data.highestStage, RoadmapStage.BEGINNER),
+                ),
+                now(),
+            ),
+        )
+        applyOnboardingStyle()
         syncReminder()
+    }
+
+    /** Every new user starts on the Beginner route with the default linear 5×5 rules. */
+    private fun applyOnboardingStyle() {
+        val updated = settings.withPreset(TrainingPreset.BEGINNER_5X5)
+        settingsStore.save(updated)
+        settings = updated
     }
 
     fun saveCustomProgram(
