@@ -123,6 +123,30 @@ object HistoryStats {
         .maxByOrNull { it.weightKg }
         ?.let { point -> Big3Best(totalKg = point.weightKg, time = startOfDay(point.time)) }
 
+    /**
+     * Best successful working set for each strength-level lift, taken from all history.
+     * Failed sets are ignored and the best set is the one with the highest estimated 1RM.
+     */
+    fun liftEvidence(data: AppData): Map<String, LiftEvidence> {
+        val best = mutableMapOf<String, Pair<LiftEvidence, Double>>()
+        for (session in data.history) {
+            for (entry in session.entries) {
+                if (entry.exerciseId !in LevelCalculator.LIFTS) continue
+                if (entry.exerciseType != ExerciseType.WEIGHT_REPS) continue
+                if (!isSuccess(entry) || entry.weightKg <= 0.0) continue
+                val reps = entry.repsPerSet.maxOrNull() ?: entry.targetReps
+                if (reps <= 0) continue
+                val evidence = LiftEvidence(entry.weightKg, reps)
+                val e1rm = estimateOneRepMax(entry.weightKg, min(reps, LevelCalculator.MAX_REPS_FOR_ESTIMATE))
+                val existing = best[entry.exerciseId]
+                if (existing == null || e1rm > existing.second) {
+                    best[entry.exerciseId] = evidence to e1rm
+                }
+            }
+        }
+        return best.mapValues { it.value.first }
+    }
+
     fun summary(data: AppData, now: Long): WorkoutSummaryStats {
         val todayStart = startOfDay(now)
         val target = data.schedule.weeklyTarget()

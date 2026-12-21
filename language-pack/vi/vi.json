@@ -344,7 +344,15 @@
       "failure_weight_description": "Bài tập thất bại sẽ tăng theo mức tăng mỗi buổi ở lần sau. Tắt để giữ nguyên mức tạ và giảm 10% sau ba lần thất bại liên tiếp.",
       "failure_increase": "Vẫn tăng tạ sau khi thất bại",
       "plate_calculator": "Máy tính đĩa tạ",
-      "plate_calculator_summary": "{bar} · {sizes} cỡ đĩa"
+      "plate_calculator_summary": "{bar} · {sizes} cỡ đĩa",
+      "profile": "Thông tin của tôi",
+      "profile_description": "Dùng cho cấp và mức tạ bắt đầu. Chỉ lưu trên thiết bị này.",
+      "profile_age": "Tuổi",
+      "profile_sex": "Giới tính",
+      "profile_weight": "Cân nặng",
+      "profile_save": "Lưu",
+      "profile_saved": "Đã lưu. Cấp của bạn được cập nhật ngay.",
+      "profile_invalid": "Nhập tuổi từ 14 đến 80 và cân nặng từ 30 đến 250 kg."
     },
     "workout": {
       "start": "Bắt đầu tập",
@@ -479,7 +487,8 @@
       "plate_chip_lower": "Gần nhất: {weight}",
       "plate_chip_upper": "Tiếp: {weight} ({delta})",
       "plate_decrease_target": "Giảm mức tạ mục tiêu",
-      "plate_increase_target": "Tăng mức tạ mục tiêu"
+      "plate_increase_target": "Tăng mức tạ mục tiêu",
+      "summary_level_up": "Lên cấp: {from} → {to}"
     },
     "programs": {
       "builtin": "Chương trình có sẵn",
@@ -763,7 +772,8 @@
       "cycle_title": "Cách hoạt động",
       "cycle_rest": "3 buổi mỗi tuần · nghỉ ít nhất một ngày giữa các buổi",
       "cycle_two_week": "Tuần 1  T2 A · T4 B · T6 A\nTuần 2  T2 B · T4 A · T6 B",
-      "cycle_goal": "Xen kẽ A và B. Hướng tới 12 tuần (36 buổi). Tạ sẽ tăng khi bạn thành công."
+      "cycle_goal": "Xen kẽ A và B. Hướng tới 12 tuần (36 buổi). Tạ sẽ tăng khi bạn thành công.",
+      "start_level": "Cấp bắt đầu (ước tính): {rank}"
     },
     "editor": {
       "name_label": "Tên chương trình",
@@ -951,6 +961,35 @@
       "add": "Thêm",
       "decrease_pairs": "Giảm cặp {weight}",
       "increase_pairs": "Tăng cặp {weight}"
+    },
+    "level": {
+      "title": "Cấp sức mạnh",
+      "rank_beginner": "Người mới",
+      "rank_intermediate": "Trung cấp",
+      "rank_advanced": "Nâng cao",
+      "next_progress": "{percent}% đến {rank}",
+      "top_rank": "Đã đạt cấp cao nhất",
+      "next_kg": "Còn {weight} đến {next}",
+      "based_on_records": "Dựa trên kết quả đã ghi",
+      "based_on_start": "Ước tính từ mức tạ bắt đầu",
+      "need_info": "Nhập thông tin để xem cấp của bạn.",
+      "open": "Chi tiết ›",
+      "custom_program_note": "Chương trình tự tạo. Cấp của bạn vẫn tăng từ bốn bài chính.",
+      "highest": "Cấp cao nhất: {rank}",
+      "best_set": "Hiệp tốt nhất {weight} × {reps}",
+      "intensity": "{percent}% mức tối đa",
+      "age_minor_note": "Trong giai đoạn phát triển, hãy học tư thế với tạ nhẹ trước.",
+      "safety_note": "Hãy dừng lại nếu đau nhói hoặc chóng mặt và hỏi bác sĩ.",
+      "standard_title": "Tiêu chuẩn và giới hạn",
+      "standard_body": "Đây là so sánh 1RM ước tính với cân nặng, điều chỉnh theo giới tính và tuổi dựa trên bảng sức mạnh công khai. Đây là ước tính, không phải mức tối đa thật.",
+      "badges_label": "Huy hiệu",
+      "badges_summary": "Huy hiệu {unlocked}/{total}",
+      "edit_profile": "Sửa thông tin",
+      "close": "Đóng",
+      "stage_line": "Cấp của bạn: {rank} · hiện ở giai đoạn {stage}",
+      "guide_progress_beginner": "Chu kỳ 12 tuần {done}/{total} buổi",
+      "guide_progress_intermediate": "Tiến bộ hàng tuần {done}/{total} buổi",
+      "guide_progress_advanced": "Chu kỳ này {done}/{total} buổi"
     }
   }
 }

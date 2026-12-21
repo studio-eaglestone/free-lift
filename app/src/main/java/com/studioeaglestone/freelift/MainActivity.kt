@@ -54,6 +54,7 @@ import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
 import com.studioeaglestone.freelift.ui.WorkoutSummaryDialog
 import com.studioeaglestone.freelift.ui.cycleSummaryLine
+import com.studioeaglestone.freelift.ui.levelRankName
 import com.studioeaglestone.freelift.ui.periodizationSummaryLine
 import com.studioeaglestone.freelift.ui.wasRecoverySession
 import com.studioeaglestone.freelift.ui.theme.FreeLiftTheme
@@ -180,6 +181,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 strings = strings,
                 modifier = contentModifier,
                 onOpenPrograms = { tab = AppTab.Programs },
+                onOpenSettings = { tab = AppTab.Settings },
             )
             AppTab.Programs -> ProgramsScreen(
                 viewModel = viewModel,
@@ -187,7 +189,12 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 modifier = contentModifier,
                 onOpenRoadmap = openRoadmap,
             )
-            AppTab.History -> HistoryScreen(viewModel, strings, contentModifier)
+            AppTab.History -> HistoryScreen(
+                viewModel = viewModel,
+                strings = strings,
+                modifier = contentModifier,
+                onOpenSettings = { tab = AppTab.Settings },
+            )
             AppTab.Settings -> SettingsScreen(
                 languageRepository = languageRepository,
                 strings = strings,
@@ -258,6 +265,14 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             },
             periodizationLine = periodizationSummaryLine(viewModel.data, viewModel.settings, strings),
             recoveryWeek = wasRecoverySession(viewModel.data, viewModel.settings),
+            levelUpLine = viewModel.justReachedLevel?.let { rank ->
+                val nextRank = rank.next() ?: return@let null
+                strings.format(
+                    "workout.summary_level_up",
+                    "from" to levelRankName(nextRank, strings),
+                    "to" to levelRankName(rank, strings),
+                )
+            },
             celebrationEnabled = viewModel.settings.celebrationAnimationEnabled &&
                 !WorkoutInsights.hasFailure(session),
             newAchievements = viewModel.newlyUnlockedAchievements,

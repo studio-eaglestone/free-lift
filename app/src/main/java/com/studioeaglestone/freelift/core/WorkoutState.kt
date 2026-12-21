@@ -84,6 +84,8 @@ data class AppData(
     val roadmapStage: RoadmapStage = RoadmapStage.BEGINNER,
     /** Highest roadmap stage the user has reached. Never decreases. */
     val highestStage: RoadmapStage = RoadmapStage.BEGINNER,
+    /** Highest strength level the user has reached. Never decreases. */
+    val highestLevel: LevelRank? = null,
     /** Built-in program id that each custom program was copied from. Optional for old data. */
     val customProgramOrigins: Map<String, String> = emptyMap(),
 ) {

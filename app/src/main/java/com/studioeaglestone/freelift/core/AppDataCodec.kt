@@ -12,6 +12,7 @@ object AppDataCodec {
         put("onboardingDone", data.onboardingDone)
         put("roadmapStage", data.roadmapStage.name)
         put("highestStage", data.highestStage.name)
+        data.highestLevel?.let { put("highestLevel", it.name) }
 
         put("customPrograms", JSONObject().apply {
             for ((id, text) in data.customPrograms) put(id, text)
@@ -289,6 +290,7 @@ object AppDataCodec {
             deloadBlock = deloadBlock,
             roadmapStage = RoadmapStage.fromCode(root.optString("roadmapStage")),
             highestStage = RoadmapStage.fromCode(root.optString("highestStage")),
+            highestLevel = LevelRank.fromCode(root.optString("highestLevel")),
             customProgramOrigins = root.optJSONObject("customProgramOrigins").parseStringMap(),
         )
         return LegacyExerciseIdMigration.migrate(LegacyBrandCleanup.cleanData(decoded))

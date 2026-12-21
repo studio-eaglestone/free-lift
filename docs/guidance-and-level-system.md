@@ -1,6 +1,6 @@
 # Guidance and level system design
 
-Status: design proposal (not implemented).
+Status: implemented (P0 and the program cleanup; see section 11).
 
 This document designs an RPG-like guidance layer for FreeLift:
 
@@ -382,3 +382,15 @@ Roadmap stage labels change to "1단계 · 입문", "2단계 · 매주", "3단�
 - Competition gamification experiment (2024): https://www.emerald.com/insight/content/doi/10.1108/k-03-2024-0792/full/html
 - Gamification feature overload (2025): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1671543/full
 - Training layer review in this repo: `docs/training-layers-review.md`
+
+
+## 11. What shipped
+
+- `core/StrengthLevel.kt`: bodyweight-relative level with sex and age modifiers, per-lift progress, kilograms to the next level, estimate vs recorded evidence, and a highest level that never decreases.
+- `HistoryStats.liftEvidence`: best successful set per main lift, reps capped at 10 for the Epley estimate.
+- Settings: new "My info" section edits age, sex and bodyweight.
+- Workout tab: the compact roadmap card, starter cycle card and periodization card were replaced by one guide card.
+- History tab: the hero, Big 3 and badges cards were replaced by one level card; the Big 3 chart choice stays in the graph.
+- Programs tab: the long training style section was removed from the active program page; the roadmap card shows one level line.
+- Built-in programs: removed Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day and Push Pull Legs. Only Base 5×5, Madcow 5×5 and Advanced 5×5 Cycle remain; user programs stay editable.
+- Onboarding result shows the starting level estimate; the workout summary shows a level-up line.

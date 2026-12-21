@@ -4,11 +4,11 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Programs
 
-- 7 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Madcow 5×5, Advanced 5×5 Cycle 5/3/1, Upper Lower 4-Day, and Push Pull Legs 3-Day.
+- 3 built-in roadmap programs: Base 5×5, Madcow 5×5, and Advanced 5×5 Cycle 5/3/1. Split and duplicate starter programs were removed; users can still create their own program in the editor.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Madcow 5×5 is the Intermediate roadmap program: three days a week with heavy Monday, light Wednesday (squat at 72.5% in 4×5), and medium Friday. A successful week adds about 2.5% to each lift's top-set weight on its last training day of the week; a missed lift holds the same weight and drops 10% after 3 failures in a row.
 - Advanced 5×5 Cycle 5/3/1 is the Advanced roadmap program: a four-week, 16-workout cycle of 85%, 90%, 95%, and 60% deload weights for squat, bench press, deadlift, and overhead press (weeks of 3×5, 3×3, 3×1, and a 3×5 deload). Each lift's weight goes up after its last week of the cycle (5 kg lower lifts, 2.5 kg upper lifts).
-- The Programs tab shows the active program at a glance: name, day count and next day, and day cards with each exercise, sets × reps, and current weight. The browse/create actions and the Training style card stay below the program.
+- The Programs tab shows the active program at a glance: name, day count and next day, and day cards with each exercise, sets × reps, and current weight. The browse and create actions stay below the program.
 - Swap an exercise directly in the active program with **Swap** on its row. Search 28 built-in exercises (the five main lifts plus the accessory lifts used by the built-in programs). Each choice shows one line with its equipment and main muscle, for example `Barbell · Chest`. Enter a custom exercise name below the list when the exercise is not built in. In a built-in program the change is saved as a copy in My programs and becomes active; in a custom program it edits the program in place. History and the weights of other exercises stay. Swap is disabled while a workout is active.
 - A user copy keeps the built-in program it came from, so a copy of a roadmap program stays on the 5×5 roadmap and Base 5×5 copies keep the starter cycle card.
 - Program detail has **Copy text** and **Copy portable**; the editor has **Copy** and **Paste**, and the program list has **Add from clipboard**. Portable copy writes built-in exercise IDs so the text works in every language. Pasted text is normalized and limited to 32 KiB and 400 lines.
@@ -20,14 +20,22 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Workout logging
 
-- The Workout tab starts with a week strip whose header shows the weekly goal and days left, a compact planned-deload strip with expandable details, then the next workout with today's weights and a `Last:` line from the latest normal session.
+- The Workout tab starts with a week strip whose header shows the weekly goal and days left, one guide card with the strength level, next-level progress and roadmap stage, then the next workout with today's weights and a `Last:` line from the latest normal session.
 - Start workout, Complete set, and Finish workout share one docked action area at the bottom. A muted Finish early action stays at the end of the list while sets remain.
 - During a workout the header shows the day and completed working sets. Only the current exercise shows warm-up rows before its first working set, the `Last:` line, an optional goal line, and the plate calculator button. Set circles show the count inside (target before the set, actual after it), not the set number, and have 48 dp touch targets and TalkBack labels.
 - Mark a set done with a set circle or the docked button. The current exercise card has a − / + stepper for the next set's reps (5-second steps for timed exercises), with a below/above-target hint. The docked button shows the count it saves, such as **Complete set · 7 reps**.
 - Tap a completed set circle to correct its recorded reps later with the stepper dialog. Lowering any set below target marks the exercise as failed.
 - After all planned sets of an exercise are done, **+ Add set** appears on that exercise card. An extra set is optional, does not change progression, and is stored with the other recorded sets. While an added set is not completed, **Remove extra set** removes it before you finish. A completed extra set can be deleted with **Delete** in its edit dialog. Planned sets cannot be removed.
-- Mark a set as failed. Choose the failure rule in the Programs tab's **Training style** card: repeat the weight and deload 10% after three consecutive failures (default), repeat with no automatic deload, or increase the next weight by the **Increase each workout** amount (1–10 steps of 2.5 kg or 5 lb). Planned deload weeks are a separate switch.
-- The **Training style** card also has one-tap presets (Linear 5×5, 5×5 + Planned Deload, 5×5 + Wave Cycle), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase. Training styles are not roadmap stages.
+- Mark a set as failed. The default rule repeats the weight and lowers it by 10% after three consecutive failures. Advanced 5×5 Cycle 5/3/1 has its own four-week deload week. Training rules are not strength levels.
+
+## Guidance and strength level
+
+- A strength level (Beginner, Intermediate, Advanced) is estimated from the four main lifts (squat, bench press, deadlift, overhead press) relative to bodyweight, adjusted for age and sex. It is separate from the roadmap training stage.
+- Before the first recorded set, the level uses starting weights and is marked as an estimate. After that, each lift uses the best successful recorded set and the estimated 1RM.
+- The Workout tab's guide card shows the level, progress to the next level, per-lift kilograms remaining, and the current roadmap stage with its block progress. The History tab's level card shows the same breakdown with badges, sessions and this week's count; the full details dialog explains the standard, limits and safety note.
+- Progress never goes down. The highest achieved level is kept. Changing age, sex or bodyweight in Settings changes the comparison only.
+- The per-lift level detail shows intensity as a percent of the estimated 1RM and the best set.
+- Split and duplicate starter programs were removed from the built-in list; custom programs created in the editor still work and keep the level guidance.
 - When a workout succeeds, the weight for the next session goes up automatically.
 - Bodyweight exercises track reps and timed exercises track seconds. Each success adds reps or seconds to the target as the program defines.
 - Cancel a workout started by mistake. Unfinished planned sets count as incomplete (failure for progression) when you finish early, and the finish confirmation states whether the weight repeats or still increases under the selected failure rule.

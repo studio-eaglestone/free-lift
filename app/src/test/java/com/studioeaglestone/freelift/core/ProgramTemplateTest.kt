@@ -338,38 +338,23 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `popular split templates declare their default schedule`() {
-        val ppl = TestTemplates.load("push-pull-legs", "en")
-        assertEquals(3, ppl.days.size)
-        assertEquals(setOf(1, 3, 5), ppl.schedule?.normalizedWeekdays)
-        val plank = ppl.days.last().exercises.last()
-        assertEquals("plank", plank.id)
-        assertEquals(ExerciseType.TIME, plank.type)
-        assertEquals(30, plank.reps)
-
-        val upperLower = TestTemplates.load("upper-lower-4-day", "en")
-        assertEquals(4, upperLower.days.size)
-        assertEquals(setOf(1, 2, 4, 5), upperLower.schedule?.normalizedWeekdays)
+    fun `roadmap templates declare their default schedule`() {
+        assertEquals(setOf(1, 3, 5), TestTemplates.load("base-5x5", "en").schedule?.normalizedWeekdays)
+        assertEquals(setOf(1, 3, 5), TestTemplates.load("madcow-5x5", "en").schedule?.normalizedWeekdays)
+        assertEquals(16, TestTemplates.load("advanced-531", "en").days.size)
         assertEquals(3, TestTemplates.load().schedule?.normalizedWeekdays?.size)
     }
 
     @Test
     fun `built in templates keep exercise ids aligned to english`() {
-        val english = TestTemplates.load("base-5x5-plus", "en")
-        val vietnamese = TestTemplates.load("base-5x5-plus", "vi")
-        val korean = TestTemplates.load("base-5x5-plus", "ko")
-        val englishIds = english.days.map { day -> day.exercises.map { it.id } }
-        assertEquals(englishIds, vietnamese.days.map { day -> day.exercises.map { it.id } })
-        assertEquals(englishIds, korean.days.map { day -> day.exercises.map { it.id } })
-        val sitUp = vietnamese.days[0].exercises.last()
-        assertEquals("sit-up", sitUp.id)
-        assertEquals("exercise.sit-up", sitUp.nameKey)
-        val plank = vietnamese.days[1].exercises.last()
-        assertEquals("plank", plank.id)
-        assertEquals("exercise.plank", plank.nameKey)
-        val koreanSitUp = korean.days[0].exercises.last()
-        assertEquals("sit-up", koreanSitUp.id)
-        assertEquals("exercise.sit-up", koreanSitUp.nameKey)
+        for (id in BUILT_IN_TEMPLATE_IDS) {
+            val english = TestTemplates.load(id, "en")
+            val vietnamese = TestTemplates.load(id, "vi")
+            val korean = TestTemplates.load(id, "ko")
+            val englishIds = english.days.map { day -> day.exercises.map { it.id } }
+            assertEquals(englishIds, vietnamese.days.map { day -> day.exercises.map { it.id } })
+            assertEquals(englishIds, korean.days.map { day -> day.exercises.map { it.id } })
+        }
     }
 
     @Test

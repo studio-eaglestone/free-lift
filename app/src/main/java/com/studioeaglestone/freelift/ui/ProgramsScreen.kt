@@ -53,6 +53,7 @@ import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.dayWeightFor
+import com.studioeaglestone.freelift.core.isRoadmapProgram
 import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
@@ -278,6 +279,20 @@ fun ProgramsScreen(
             program = viewModel.baseProgram(data.activeProgramId, locale),
             unit = unit,
             strings = strings,
+            levelMatchText = if (isRoadmapProgram(data.activeProgramId, data.customProgramOrigins)) {
+                val level = viewModel.strengthLevel()
+                if (level.insufficient) {
+                    null
+                } else {
+                    strings.format(
+                        "level.stage_line",
+                        "rank" to levelRankName(level.rank, strings),
+                        "stage" to stageName(data.roadmapStage, strings),
+                    )
+                }
+            } else {
+                null
+            },
             modifier = modifier,
             onBrowse = { query = ""; mode = MODE_BROWSE },
             onCreate = { openEditor(null, strings["editor.sample"], null) },
@@ -592,6 +607,7 @@ private fun ProgramActive(
     onFailureMode: (FailureMode) -> Unit,
     onCycleWeightMode: (CycleWeightMode) -> Unit,
     onPreset: (TrainingPreset) -> Unit,
+    levelMatchText: String? = null,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
@@ -616,6 +632,7 @@ private fun ProgramActive(
             stallExerciseName = stallExerciseName,
             progress = roadmapProgress,
             canUndoStageChange = canUndoStageChange,
+            matchText = levelMatchText,
             onOpenRoadmap = onOpenRoadmap,
             onUndoStageChange = onUndoStageChange,
         )
@@ -762,25 +779,6 @@ private fun ProgramActive(
             }
         }
 
-        PeriodizationProgramSection(
-            data = data,
-            program = program,
-            settings = settings,
-            strings = strings,
-            now = now,
-            onToggle = onSetPeriodicDeloadEnabled,
-            onTrainingWeeks = onSetTrainingWeeks,
-            onDeloadWeeks = onSetDeloadWeeks,
-            onCustomTraining = onCustomTraining,
-            onCustomDeload = onCustomDeload,
-            onProgressionSteps = onSetProgressionSteps,
-            onStartDate = onStartDate,
-            onNextCycleIncrease = onNextCycleIncrease,
-            onCycleIncreaseSteps = onCycleIncreaseSteps,
-            onFailureMode = onFailureMode,
-            onCycleWeightMode = onCycleWeightMode,
-            onPreset = onPreset,
-        )
     }
 }
 

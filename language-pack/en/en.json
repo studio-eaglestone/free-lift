@@ -345,7 +345,15 @@
       "failure_weight_description": "A failed exercise starts the next workout higher by the workout increase. Off repeats the same weight and lowers it 10% after three failures in a row.",
       "failure_increase": "Increase weight after a failure",
       "plate_calculator": "Plate calculator",
-      "plate_calculator_summary": "{bar} · {sizes} plate sizes"
+      "plate_calculator_summary": "{bar} · {sizes} plate sizes",
+      "profile": "My info",
+      "profile_description": "Used for your level and starting weights. Saved on this device only.",
+      "profile_age": "Age",
+      "profile_sex": "Sex",
+      "profile_weight": "Bodyweight",
+      "profile_save": "Save",
+      "profile_saved": "Saved. Your level updates right away.",
+      "profile_invalid": "Enter an age from 14 to 80 and a bodyweight from 30 to 250 kg."
     },
     "workout": {
       "start": "Start workout",
@@ -480,7 +488,8 @@
       "plate_chip_lower": "Closest: {weight}",
       "plate_chip_upper": "Next: {weight} ({delta})",
       "plate_decrease_target": "Decrease target weight",
-      "plate_increase_target": "Increase target weight"
+      "plate_increase_target": "Increase target weight",
+      "summary_level_up": "Level up: {from} → {to}"
     },
     "programs": {
       "builtin": "Built-in programs",
@@ -764,7 +773,8 @@
       "cycle_title": "How it works",
       "cycle_rest": "3 times a week · at least one rest day between workouts",
       "cycle_two_week": "Week 1  Mon A · Wed B · Fri A\nWeek 2  Mon B · Wed A · Fri B",
-      "cycle_goal": "Alternate A and B. Aim for 12 weeks (36 workouts). Weight goes up when you succeed."
+      "cycle_goal": "Alternate A and B. Aim for 12 weeks (36 workouts). Weight goes up when you succeed.",
+      "start_level": "Starting level (estimate): {rank}"
     },
     "editor": {
       "name_label": "Program name",
@@ -952,6 +962,35 @@
       "add": "Add",
       "decrease_pairs": "Decrease {weight} pairs",
       "increase_pairs": "Increase {weight} pairs"
+    },
+    "level": {
+      "title": "Strength level",
+      "rank_beginner": "Beginner",
+      "rank_intermediate": "Intermediate",
+      "rank_advanced": "Advanced",
+      "next_progress": "{percent}% to {rank}",
+      "top_rank": "Top level reached",
+      "next_kg": "{weight} to {next}",
+      "based_on_records": "Based on your records",
+      "based_on_start": "Estimate from starting weights",
+      "need_info": "Add your info to see your level.",
+      "open": "Details ›",
+      "custom_program_note": "Custom program. Your level still grows from the four main lifts.",
+      "highest": "Best level: {rank}",
+      "best_set": "Best set {weight} × {reps}",
+      "intensity": "{percent}% of your max",
+      "age_minor_note": "While you are growing, learn the form with light weights first.",
+      "safety_note": "Stop if you feel sharp pain or dizziness and talk to a doctor.",
+      "standard_title": "Standard and limits",
+      "standard_body": "This compares your estimated 1RM with bodyweight, adjusted for sex and age using public strength tables. It is an estimate, not a true max.",
+      "badges_label": "Badges",
+      "badges_summary": "Badges {unlocked}/{total}",
+      "edit_profile": "Edit my info",
+      "close": "Close",
+      "stage_line": "My level: {rank} · now on {stage}",
+      "guide_progress_beginner": "12-week cycle {done}/{total} sessions",
+      "guide_progress_intermediate": "Weekly progress {done}/{total} sessions",
+      "guide_progress_advanced": "This cycle {done}/{total} workouts"
     }
   }
 }

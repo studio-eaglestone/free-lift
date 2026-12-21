@@ -378,6 +378,18 @@ fun OnboardingScreen(
                             onRoadmap = { showRoadmap = true },
                             onTermClick = { onboardingTermId = it },
                         )
+                        val startWeightsKg = Exercises.all.mapNotNull { exercise ->
+                            suggestions[exercise.id]?.let { suggestion -> exercise.id to suggestion.weightKg }
+                        }.toMap()
+                        Text(
+                            text = strings.format(
+                                "onboarding.start_level",
+                                "rank" to levelRankName(viewModel.startLevel(profile, startWeightsKg).rank, strings),
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                         Exercises.all.forEach { exercise ->
                             val suggestion = suggestions[exercise.id]
                             if (suggestion != null) {

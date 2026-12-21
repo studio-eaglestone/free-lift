@@ -30,6 +30,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -49,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -58,6 +61,7 @@ import com.studioeaglestone.freelift.R
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.ScheduleMode
+import com.studioeaglestone.freelift.core.Sex
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.weightFor
@@ -173,6 +177,10 @@ fun SettingsScreen(
                 onClick = { viewModel.setUnit(unit) },
             )
         }
+
+        HorizontalDivider()
+
+        ProfileSection(viewModel = viewModel, strings = strings, unit = viewModel.settings.unit)
 
         HorizontalDivider()
 
@@ -727,5 +735,108 @@ private fun SelectableRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(start = 12.dp),
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProfileSection(
+    viewModel: FreeLiftViewModel,
+    strings: AppStrings,
+    unit: WeightUnit,
+) {
+    val profile = viewModel.data.profile
+    var ageText by rememberSaveable { mutableStateOf(profile?.age?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var weightText by rememberSaveable {
+        mutableStateOf(
+            profile?.bodyWeightKg?.takeIf { it > 0.0 }?.let { WeightMath.formatValue(it, unit) }?.replace(',', '.').orEmpty(),
+        )
+    }
+    var sex by rememberSaveable { mutableStateOf(profile?.sex ?: Sex.UNSPECIFIED) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
+    val age = ageText.toIntOrNull()
+    val weight = weightText.replace(',', '.').toDoubleOrNull()
+    val valid = age != null && age in 14..80 && weight != null && weight in 30.0..250.0
+
+    SectionHeader(
+        title = strings["settings.profile"],
+        description = strings["settings.profile_description"],
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = ageText,
+            onValueChange = { input ->
+                if (input.length <= 3 && input.all { it.isDigit() }) ageText = input
+                message = null
+            },
+            label = { Text(strings["settings.profile_age"]) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = weightText,
+            onValueChange = { input ->
+                if (input.length <= 6 && input.all { it.isDigit() || it == '.' || it == ',' }) weightText = input
+                message = null
+            },
+            label = { Text(strings["settings.profile_weight"]) },
+            suffix = { Text(unit.code) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Text(
+        text = strings["settings.profile_sex"],
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Sex.entries.forEach { option ->
+            val labelKey = when (option) {
+                Sex.MALE -> "onboarding.sex_male"
+                Sex.FEMALE -> "onboarding.sex_female"
+                Sex.UNSPECIFIED -> "onboarding.sex_unspecified"
+            }
+            FilterChip(
+                selected = sex == option,
+                onClick = {
+                    sex = option
+                    message = null
+                },
+                label = { Text(strings[labelKey]) },
+            )
+        }
+    }
+    if (message != null) {
+        Text(
+            text = strings[message!!],
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    Button(
+        onClick = {
+            if (age != null && weight != null) {
+                val kg = WeightMath.toKg(weight, unit)
+                message = if (viewModel.updateProfile(age, sex, kg)) {
+                    "settings.profile_saved"
+                } else {
+                    "settings.profile_invalid"
+                }
+            }
+        },
+        enabled = valid,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(strings["settings.profile_save"])
     }
 }

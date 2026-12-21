@@ -344,7 +344,15 @@
       "failure_weight_description": "실패한 종목은 다음 운동에서 매 운동 증량만큼 올려서 시작합니다. 끄면 같은 무게로 다시 하고, 3회 연속 실패하면 10% 낮춥니다.",
       "failure_increase": "실패해도 다음에 증량",
       "plate_calculator": "플레이트 계산기",
-      "plate_calculator_summary": "{bar} · 플레이트 {sizes}종"
+      "plate_calculator_summary": "{bar} · 플레이트 {sizes}종",
+      "profile": "내 정보",
+      "profile_description": "레벨과 시작 무게에 쓰여요. 기기에만 저장됩니다.",
+      "profile_age": "나이",
+      "profile_sex": "성별",
+      "profile_weight": "몸무게",
+      "profile_save": "저장",
+      "profile_saved": "저장했어요. 바뀐 기준이 레벨에 바로 반영돼요.",
+      "profile_invalid": "나이는 14–80세, 몸무게는 30–250kg 사이로 입력하세요."
     },
     "workout": {
       "start": "운동 시작",
@@ -479,7 +487,8 @@
       "plate_chip_lower": "가까운 무게: {weight}",
       "plate_chip_upper": "다음 무게: {weight} ({delta})",
       "plate_decrease_target": "목표 무게 줄이기",
-      "plate_increase_target": "목표 무게 늘리기"
+      "plate_increase_target": "목표 무게 늘리기",
+      "summary_level_up": "레벨 업: {from} → {to}"
     },
     "programs": {
       "builtin": "기본 프로그램",
@@ -763,7 +772,8 @@
       "cycle_title": "이렇게 진행해요",
       "cycle_rest": "주 3회 · 운동 사이 하루 이상 휴식",
       "cycle_two_week": "주 1  월 A · 수 B · 금 A\n주 2  월 B · 수 A · 금 B",
-      "cycle_goal": "A와 B를 번갈아 해요. 12주(36회) 목표로 시작하고, 성공하면 무게가 자동으로 올라요."
+      "cycle_goal": "A와 B를 번갈아 해요. 12주(36회) 목표로 시작하고, 성공하면 무게가 자동으로 올라요.",
+      "start_level": "시작 레벨(예상): {rank}"
     },
     "editor": {
       "name_label": "프로그램 이름",
@@ -951,6 +961,35 @@
       "add": "추가",
       "decrease_pairs": "{weight} 쌍 줄이기",
       "increase_pairs": "{weight} 쌍 늘리기"
+    },
+    "level": {
+      "title": "근력 레벨",
+      "rank_beginner": "초급자",
+      "rank_intermediate": "중급자",
+      "rank_advanced": "상급자",
+      "next_progress": "{rank}까지 {percent}%",
+      "top_rank": "최고 단계예요",
+      "next_kg": "{next}까지 {weight}",
+      "based_on_records": "기록 기준",
+      "based_on_start": "예상 · 시작 무게 기준",
+      "need_info": "내 정보를 입력하면 레벨을 볼 수 있어요.",
+      "open": "자세히 ›",
+      "custom_program_note": "직접 만든 프로그램이에요. 레벨은 4대 종목 기록으로 올라가요.",
+      "highest": "최고 레벨: {rank}",
+      "best_set": "최고 세트 {weight} × {reps}회",
+      "intensity": "내 최대의 {percent}%",
+      "age_minor_note": "성장기에는 가벼운 무게로 자세부터 익혀요.",
+      "safety_note": "통증이나 어지럼증이 있으면 운동을 멈추고 의료진과 상담하세요.",
+      "standard_title": "기준과 한계",
+      "standard_body": "성인 남성 18–39세·몸무게 배수 기준을 성별과 나이로 조정한 비교 기준이에요. 성공한 세트로 추정한 1RM이라 실제 최대와 다를 수 있어요.",
+      "badges_label": "배지",
+      "badges_summary": "배지 {unlocked}/{total}",
+      "edit_profile": "내 정보 수정",
+      "close": "닫기",
+      "stage_line": "내 레벨: {rank} · 지금은 {stage} 단계예요",
+      "guide_progress_beginner": "12주 주기 {done}/{total}회",
+      "guide_progress_intermediate": "매주 진행 {done}/{total}회",
+      "guide_progress_advanced": "이번 주기 {done}/{total}개"
     }
   }
 }

@@ -105,6 +105,7 @@ fun RoadmapCard(
     progress: RoadmapProgress? = null,
     compact: Boolean = false,
     canUndoStageChange: Boolean = false,
+    matchText: String? = null,
     onOpenRoadmap: (RoadmapStage?) -> Unit = {},
     onUndoStageChange: () -> Unit = {},
 ) {
@@ -141,6 +142,14 @@ fun RoadmapCard(
                 TextButton(onClick = { onOpenRoadmap(null) }) {
                     Text(strings[if (compact) "roadmap.details" else "roadmap.open"])
                 }
+            }
+            if (matchText != null && !compact) {
+                Text(
+                    text = matchText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp),
+                )
             }
             if (compact) {
                 progress?.let { RoadmapProgressBar(progress = it) }

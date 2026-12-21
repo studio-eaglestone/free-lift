@@ -78,6 +78,8 @@ import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
+import com.studioeaglestone.freelift.core.isRoadmapProgram
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.CelebrationSound
@@ -93,6 +95,7 @@ fun WorkoutScreen(
     strings: AppStrings,
     modifier: Modifier = Modifier,
     onOpenPrograms: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val data = viewModel.data
     val unit = viewModel.settings.unit
@@ -104,8 +107,7 @@ fun WorkoutScreen(
     val dayTitle = program.dayTitle(dayIndex)
     val exercises = viewModel.displayExercises(program, dayIndex)
     val deloadActive = viewModel.isDeloadActive()
-    val showCycle = isBaseRoadmapProgram(data.activeProgramId, data.customProgramOrigins)
-    val showStarterCycle = showCycle && !viewModel.settings.periodicDeloadEnabled
+    val isRoadmap = isRoadmapProgram(data.activeProgramId, data.customProgramOrigins)
     val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
     val failureIncreases = viewModel.settings.failureMode() == FailureMode.INCREASE
 
@@ -116,6 +118,7 @@ fun WorkoutScreen(
     var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
     var showCancelConfirm by rememberSaveable { mutableStateOf(false) }
     var showEarlyDeloadConfirm by rememberSaveable { mutableStateOf(false) }
+    var showLevelDetail by rememberSaveable { mutableStateOf(false) }
     var repsDialogExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var repsDialogSetIndex by rememberSaveable { mutableStateOf(-1) }
     var pendingRepsKey by rememberSaveable { mutableStateOf("") }
@@ -212,32 +215,38 @@ fun WorkoutScreen(
         ) {
             if (active == null) {
                 WeekStrip(data = data, program = program, strings = strings, now = now)
-                RoadmapCard(
-                    programId = data.activeProgramId,
-                    currentStage = data.roadmapStage,
-                    settings = viewModel.settings,
-                    strings = strings,
-                    customProgramOrigins = data.customProgramOrigins,
-                    progress = viewModel.roadmapProgress(strings.current.locale),
-                    compact = true,
-                    onOpenRoadmap = { onOpenPrograms() },
-                )
-                if (showStarterCycle) {
-                    CycleCard(
-                        data = data,
-                        unit = unit,
-                        strings = strings,
-                        now = now,
-                    )
+                val level = viewModel.strengthLevel()
+                val roadmapProgress = viewModel.roadmapProgress(strings.current.locale, now)
+                val stageLabel = stageName(data.roadmapStage, strings)
+                val progressKey = when (data.roadmapStage) {
+                    RoadmapStage.BEGINNER -> "level.guide_progress_beginner"
+                    RoadmapStage.INTERMEDIATE -> "level.guide_progress_intermediate"
+                    RoadmapStage.ADVANCED -> "level.guide_progress_advanced"
                 }
-                PeriodizationCard(
-                    data = data,
-                    settings = viewModel.settings,
+                val progressText = strings.format(
+                    progressKey,
+                    "done" to roadmapProgress.done.toString(),
+                    "total" to roadmapProgress.target.toString(),
+                )
+                GuideCard(
+                    level = level,
+                    isRoadmapProgram = isRoadmap,
+                    stageText = if (isRoadmap) {
+                        if (level.insufficient) {
+                            stageLabel
+                        } else {
+                            strings.format("level.stage_line", "rank" to levelRankName(level.rank, strings), "stage" to stageLabel)
+                        }
+                    } else {
+                        null
+                    },
+                    progressText = progressText,
+                    isCustomProgram = !isRoadmap,
                     strings = strings,
-                    now = now,
-                    activeWorkout = false,
-                    deloadSets = periodizationDeloadSets,
-                    onStartEarly = { showEarlyDeloadConfirm = true },
+                    onOpenLevel = {
+                        if (viewModel.data.profile == null) onOpenSettings() else showLevelDetail = true
+                    },
+                    onOpenRoadmap = onOpenPrograms,
                 )
 
                 Text(
@@ -313,16 +322,6 @@ fun WorkoutScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                PeriodizationCard(
-                    data = data,
-                    settings = viewModel.settings,
-                    strings = strings,
-                    now = now,
-                    activeWorkout = true,
-                    deloadSets = periodizationDeloadSets,
-                    onStartEarly = { showEarlyDeloadConfirm = true },
-                )
-
                 exercises.forEach { exercise ->
                     val isCurrent = exercise.id == currentExercise?.id
                     val weightKg = viewModel.workingWeightKg(exercise)
@@ -572,6 +571,21 @@ fun WorkoutScreen(
                 onDismiss = { repsDialogExerciseId = null },
             )
         }
+    }
+
+    if (showLevelDetail) {
+        LevelDetailDialog(
+            level = viewModel.strengthLevel(),
+            profile = viewModel.data.profile,
+            achievements = HistoryStats.achievements(data, now),
+            unit = unit,
+            strings = strings,
+            onDismiss = { showLevelDetail = false },
+            onEditProfile = {
+                showLevelDetail = false
+                onOpenSettings()
+            },
+        )
     }
 
     if (showCancelConfirm) {
@@ -1558,6 +1572,7 @@ fun WorkoutSummaryDialog(
     periodizationLine: String? = null,
     recoveryWeek: Boolean = false,
     celebrationEnabled: Boolean = true,
+    levelUpLine: String? = null,
     newAchievements: List<Achievement> = emptyList(),
     failureCounts: Map<String, Int> = emptyMap(),
     onDismiss: () -> Unit,
@@ -1679,6 +1694,14 @@ fun WorkoutSummaryDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (levelUpLine != null) {
+                        Text(
+                            text = levelUpLine,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     if (cycleLine != null) {
                         Text(
                             text = cycleLine,

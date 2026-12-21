@@ -22,6 +22,9 @@ import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.LegacyBrandCleanup
+import com.studioeaglestone.freelift.core.LevelCalculator
+import com.studioeaglestone.freelift.core.LevelRank
+import com.studioeaglestone.freelift.core.StrengthLevel
 import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramScriptImport
@@ -107,6 +110,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         private set
     var lastStageChange: StageChangeSnapshot? by mutableStateOf(null)
         private set
+    /** Set when the last finished workout moved the user to a higher strength level. */
+    var justReachedLevel: LevelRank? by mutableStateOf(null)
+        private set
 
     private var restJob: Job? = null
     private var restEndAtMillis: Long? = null
@@ -153,6 +159,50 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun portableTemplateText(id: String, locale: String): String? =
         templateText(id, locale)?.let { TemplateClipboard.toPortable(it, locale, exerciseCatalog) }
 
+    /** Current strength level from recorded lifts (or starting weights before the first record). */
+    fun strengthLevel(): StrengthLevel = LevelCalculator.evaluate(
+        profile = data.profile,
+        currentWeightsKg = Exercises.all.associate { exercise -> exercise.id to data.weightFor(exercise) },
+        evidence = HistoryStats.liftEvidence(data),
+        highestRank = data.highestLevel,
+    )
+
+    /** Provisional level preview shown on the onboarding result step. */
+    fun startLevel(profile: UserProfile, weightsKg: Map<String, Double>): StrengthLevel =
+        LevelCalculator.evaluate(
+            profile = profile,
+            currentWeightsKg = weightsKg,
+            evidence = emptyMap(),
+            highestRank = null,
+        )
+
+    /** Updates age, sex and bodyweight used by the level comparison. History does not change. */
+    fun updateProfile(age: Int, sex: com.studioeaglestone.freelift.core.Sex, bodyWeightKg: Double): Boolean {
+        if (age !in 14..80 || bodyWeightKg < 30.0 || bodyWeightKg > 250.0) return false
+        val current = data.profile ?: UserProfile(
+            age = age,
+            sex = sex,
+            bodyWeightKg = bodyWeightKg,
+            experience = com.studioeaglestone.freelift.core.Experience.NEW,
+        )
+        val updated = current.copy(age = age, sex = sex, bodyWeightKg = bodyWeightKg)
+        update(applyLevelProgress(data.copy(profile = updated)))
+        return true
+    }
+
+    private fun applyLevelProgress(source: AppData): AppData {
+        val weights = Exercises.all.associate { exercise -> exercise.id to source.weightFor(exercise) }
+        val level = LevelCalculator.evaluate(
+            profile = source.profile,
+            currentWeightsKg = weights,
+            evidence = HistoryStats.liftEvidence(source),
+            highestRank = source.highestLevel,
+        )
+        if (level.insufficient) return source
+        val highest = LevelRank.highest(source.highestLevel, level.rank) ?: level.rank
+        return source.copy(highestLevel = highest)
+    }
+
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
             exercise.id to ExerciseProgress(weightsKg[exercise.id] ?: exercise.defaultWeightKg)
@@ -172,6 +222,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 cycle = CycleMath.newCycle(now(), startDay = ProgramDay.A, startWeightsKg = startWeights),
             ),
         )
+        update(applyLevelProgress(data))
         applyOnboardingStyle()
         syncReminder()
     }
@@ -725,9 +776,15 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             trainingWeeks = settings.trainingWeeks,
             deloadWeeks = settings.deloadWeeks,
         )
+        val progressed = applyLevelProgress(finished)
+        justReachedLevel = if (progressed.highestLevel != finished.highestLevel) {
+            progressed.highestLevel
+        } else {
+            null
+        }
         stopRestTimer()
-        update(finished)
-        lastFinishedSession = finished.history.first()
+        update(progressed)
+        lastFinishedSession = progressed.history.first()
         newlyUnlockedAchievements = HistoryStats.achievements(finished, finishedAt)
             .filter { it.unlocked && it.id !in finished.seenAchievements }
         syncReminder()
@@ -739,6 +796,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissSummary() {
         lastFinishedSession = null
+        justReachedLevel = null
         val unlockedIds = newlyUnlockedAchievements.map { it.id }.toSet()
         if (unlockedIds.isNotEmpty()) {
             update(data.copy(seenAchievements = data.seenAchievements + unlockedIds))
@@ -1097,7 +1155,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadData(): AppData {
-        val stored = LegacyBrandCleanup.cleanData(dataStore.load())
+        val rawStored = LegacyBrandCleanup.cleanData(dataStore.load())
+        val stored = if (rawStored.highestLevel == null && rawStored.profile != null) {
+            applyLevelProgress(rawStored).also { if (it != rawStored) dataStore.save(it) }
+        } else {
+            rawStored
+        }
         val hasRecords = stored.history.isNotEmpty() || stored.activeWorkout != null
         val withOnboarding = if (!stored.onboardingDone && stored.profile == null && hasRecords) {
             stored.copy(onboardingDone = true)

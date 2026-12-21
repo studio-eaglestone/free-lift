@@ -102,6 +102,7 @@ fun HistoryScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     val data = viewModel.data
     val history = data.history
@@ -136,6 +137,7 @@ fun HistoryScreen(
     }
 
     var goalsDialog by rememberSaveable { mutableStateOf(false) }
+    var showLevelDetail by rememberSaveable { mutableStateOf(false) }
     var showGraph by rememberSaveable { mutableStateOf(false) }
     var visibleSessionCount by rememberSaveable { mutableIntStateOf(HISTORY_PAGE_SIZE) }
     var selectedSession by remember { mutableStateOf<WorkoutSession?>(null) }
@@ -278,25 +280,17 @@ fun HistoryScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "hero") {
-            HeroCard(summary = summary, strings = strings, unit = unit)
-        }
-
-        big3TotalKg?.let { totalKg ->
-            item(key = "big3") {
-                Big3Card(
-                    totalKg = totalKg,
-                    best = big3Best,
-                    data = data,
-                    program = program,
-                    strings = strings,
-                    unit = unit,
-                    onOpenGraph = {
-                        chartExerciseId = BIG3_EXERCISE_ID
-                        showGraph = true
-                    },
-                )
-            }
+        item(key = "level") {
+            LevelCard(
+                level = viewModel.strengthLevel(),
+                summary = summary,
+                achievements = achievements,
+                unit = unit,
+                strings = strings,
+                onOpenDetail = {
+                    if (data.profile == null) onOpenSettings() else showLevelDetail = true
+                },
+            )
         }
 
         item(key = "weekly") {
@@ -357,10 +351,6 @@ fun HistoryScreen(
                 onSelectDate = { date -> selectedDate = date },
                 onOpenSession = { session -> selectedSession = session },
             )
-        }
-
-        item(key = "badges") {
-            BadgesCard(achievements = achievements, strings = strings)
         }
 
         item(key = "recent_header") {
@@ -425,6 +415,21 @@ fun HistoryScreen(
         hostState = snackbarHostState,
         modifier = Modifier.align(Alignment.BottomCenter),
     )
+    }
+
+    if (showLevelDetail) {
+        LevelDetailDialog(
+            level = viewModel.strengthLevel(),
+            profile = data.profile,
+            achievements = achievements,
+            unit = unit,
+            strings = strings,
+            onDismiss = { showLevelDetail = false },
+            onEditProfile = {
+                showLevelDetail = false
+                onOpenSettings()
+            },
+        )
     }
 
     if (goalsDialog) {
