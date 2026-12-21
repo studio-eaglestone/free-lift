@@ -2,6 +2,7 @@ package com.studioeaglestone.freelift.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -32,6 +34,10 @@ import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutSummaryStats
 import com.studioeaglestone.freelift.i18n.AppStrings
 import kotlin.math.roundToInt
+
+/** Public reference document for the level calculation, thresholds and limits. */
+private const val LEVEL_REFERENCE_URL =
+    "https://github.com/studio-eaglestone/free-lift/blob/main/docs/level-calculation.md"
 
 internal fun levelRankName(rank: LevelRank, strings: AppStrings): String =
     strings["level.rank_${rank.name.lowercase()}"]
@@ -382,31 +388,13 @@ fun LevelDetailDialog(
                         )
                     }
                     HorizontalDivider()
-                    Text(
-                        text = strings["level.standard_title"],
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = strings["level.standard_body"],
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = strings["level.method_title"],
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = strings["level.method_body"],
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = strings["level.limits_body"],
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    val uriHandler = LocalUriHandler.current
+                    TextButton(
+                        onClick = { uriHandler.openUri(LEVEL_REFERENCE_URL) },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                    ) {
+                        Text(strings["level.reference_link"] + " ↗")
+                    }
                     Text(
                         text = strings["level.safety_note"],
                         style = MaterialTheme.typography.bodySmall,

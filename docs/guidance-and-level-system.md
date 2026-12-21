@@ -304,8 +304,7 @@ All user-visible text goes to `language-pack/{en,ko,vi}/<locale>.json` with the 
 | `level.need_data` | 기록이 더 필요해요 |
 | `level.intensity` | 내 최대의 {percent}% |
 | `level.best_set` | 최고 세트 {weight} × {reps}회 |
-| `level.standard_title` | 기준과 한계 |
-| `level.standard_body` | 공개 근력 기준표를 참고한 비교 기준이에요. 추정 1RM이라 실제 최대와 다를 수 있어요. |
+| `level.reference_link` | 계산 방법과 한계 보기 |
 | `level.age_minor_note` | 성장기에는 가벼운 무게로 자세부터 익혀요. |
 | `level.safety_note` | 통증이나 어지럼증이 있으면 운동을 멈추고 의료진과 상담하세요. |
 | `level.profile_changed` | 비교 기준이 바뀌었어요. 기록은 그대로예요. |
@@ -395,9 +394,9 @@ Roadmap stage labels change to "1단계 · 입문", "2단계 · 매주", "3단�
 - Built-in programs: removed Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day and Push Pull Legs. Only Base 5×5, Madcow 5×5 and Advanced 5×5 Cycle remain; user programs stay editable.
 - Onboarding result shows the starting level estimate; the workout summary shows a level-up line.
 
-## How the level is calculated (disclosed in app)
+## How the level is calculated
 
-The level detail dialog shows these points, in all three languages:
+The app links to [level-calculation.md](level-calculation.md) for the full method and limits. Summary:
 
 - Thresholds are rounded public strength tables (ExRx, male ages 18-39), multiplied by sex (male 1.0, female 0.6, unspecified 0.8) and age (18-39 1.0, 40s 0.9, 50s 0.8, 60s 0.7, 70+ 0.6).
 - Each lift uses the best successful set: estimated 1RM = weight x (1 + reps / 30), reps capped at 10. Divide by bodyweight and compare with the adjusted threshold. The level is the average over lifts with records.

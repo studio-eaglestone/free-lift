@@ -1012,8 +1012,6 @@
       "intensity": "{percent}% of your max",
       "age_minor_note": "While you are growing, learn the form with light weights first.",
       "safety_note": "Stop if you feel sharp pain or dizziness and talk to a doctor.",
-      "standard_title": "Standard and limits",
-      "standard_body": "This app compares your lifts with rounded public strength tables (ExRx, male ages 18-39), adjusted for sex and age. It is not an official ranking or a medical standard.",
       "badges_label": "Badges",
       "badges_summary": "Badges {unlocked}/{total}",
       "edit_profile": "Edit my info",
@@ -1022,9 +1020,7 @@
       "guide_progress_beginner": "12-week cycle {done}/{total} sessions",
       "guide_progress_intermediate": "Weekly progress {done}/{total} sessions",
       "guide_progress_advanced": "This cycle {done}/{total} workouts",
-      "method_title": "How it is calculated",
-      "method_body": "For each lift, the best successful set gives an estimated 1RM: weight × (1 + reps ÷ 30), with reps capped at 10. Divide by bodyweight, compare with the threshold multiplied by sex (male 1.0, female 0.6, unspecified 0.8) and age (18-39 1.0, 40s 0.9, 50s 0.8, 60s 0.7, 70+ 0.6). The level is the average of the lifts with records. The percent is progress against the next threshold, not a population percentile.",
-      "limits_body": "Accuracy is limited. More reps and poor form can shift the estimate by 3-8% or more. Public standards differ by 10-25%, so another table may give a different level. Missing lifts are left out. A lifetime best is used, so a break does not lower the level. Bodyweight changes alter the comparison, not your history."
+      "reference_link": "How the level is calculated and its limits"
     },
     "one_rep_max": {
       "title": "1RM records",

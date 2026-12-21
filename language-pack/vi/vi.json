@@ -1011,8 +1011,6 @@
       "intensity": "{percent}% mức tối đa",
       "age_minor_note": "Trong giai đoạn phát triển, hãy học tư thế với tạ nhẹ trước.",
       "safety_note": "Hãy dừng lại nếu đau nhói hoặc chóng mặt và hỏi bác sĩ.",
-      "standard_title": "Tiêu chuẩn và giới hạn",
-      "standard_body": "Ứng dụng so sánh mức tạ của bạn với bảng sức mạnh công khai đã làm tròn (ExRx, nam 18-39 tuổi), điều chỉnh theo giới tính và tuổi. Đây không phải xếp hạng chính thức hay tiêu chuẩn y khoa.",
       "badges_label": "Huy hiệu",
       "badges_summary": "Huy hiệu {unlocked}/{total}",
       "edit_profile": "Sửa thông tin",
@@ -1021,9 +1019,7 @@
       "guide_progress_beginner": "Chu kỳ 12 tuần {done}/{total} buổi",
       "guide_progress_intermediate": "Tiến bộ hàng tuần {done}/{total} buổi",
       "guide_progress_advanced": "Chu kỳ này {done}/{total} buổi",
-      "method_title": "Cách tính",
-      "method_body": "Với mỗi bài, hiệp thành công tốt nhất cho 1RM ước tính: tạ × (1 + số lần ÷ 30), tối đa 10 lần. Chia cho cân nặng, so với ngưỡng nhân giới tính (nam 1.0, nữ 0.6, không nêu 0.8) và tuổi (18-39 1.0, 40-49 0.9, 50-59 0.8, 60-69 0.7, 70+ 0.6). Cấp là trung bình các bài có kết quả. Phần trăm là tiến độ tới ngưỡng tiếp theo, không phải phân vị.",
-      "limits_body": "Có sai số. Nhiều lần lặp hơn hoặc tư thế sai có thể làm ước tính lệch 3-8% hoặc hơn. Các bảng công khai khác nhau 10-25%, nên bảng khác có thể cho cấp khác. Bài không có kết quả bị bỏ qua. Dùng thành tích tốt nhất từ trước nên nghỉ vẫn giữ cấp. Cân nặng thay đổi làm đổi so sánh, không đổi lịch sử."
+      "reference_link": "Xem cách tính cấp và giới hạn"
     },
     "one_rep_max": {
       "title": "Hồ sơ 1RM",
