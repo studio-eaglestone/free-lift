@@ -10,9 +10,15 @@ object AppDataCodec {
         put("nextDayIndex", data.nextDayIndex)
         put("activeProgramId", data.activeProgramId)
         put("onboardingDone", data.onboardingDone)
+        put("roadmapStage", data.roadmapStage.name)
+        put("highestStage", data.highestStage.name)
+        data.highestLevel?.let { put("highestLevel", it.name) }
 
         put("customPrograms", JSONObject().apply {
             for ((id, text) in data.customPrograms) put(id, text)
+        })
+        put("customProgramOrigins", JSONObject().apply {
+            for ((id, origin) in data.customProgramOrigins) put(id, origin)
         })
         put("seenAchievements", JSONArray(data.seenAchievements.toList()))
         put("goalWeightsKg", JSONObject().apply {
@@ -20,6 +26,17 @@ object AppDataCodec {
         })
         put("incrementOverridesKg", JSONObject().apply {
             for ((id, incrementKg) in data.incrementOverridesKg) put(id, incrementKg)
+        })
+        put("oneRepMaxes", JSONObject().apply {
+            for ((id, record) in data.oneRepMaxes) {
+                put(
+                    id,
+                    JSONObject()
+                        .put("weightKg", record.weightKg)
+                        .put("source", record.source.code)
+                        .put("updatedAt", record.updatedAt),
+                )
+            }
         })
 
         put(
@@ -282,8 +299,20 @@ object AppDataCodec {
                 .parseDoubleMap()
                 .filterValues { it >= 0.0 },
             deloadBlock = deloadBlock,
+            roadmapStage = RoadmapStage.fromCode(root.optString("roadmapStage")),
+            highestStage = RoadmapStage.fromCode(root.optString("highestStage")),
+            highestLevel = LevelRank.fromCode(root.optString("highestLevel")),
+            customProgramOrigins = root.optJSONObject("customProgramOrigins").parseStringMap(),
+            oneRepMaxes = root.optJSONObject("oneRepMaxes").parseObjectMap { id, item ->
+                OneRepMaxRecord(
+                    exerciseId = id,
+                    weightKg = item.optDouble("weightKg", 0.0),
+                    source = OneRepMaxSource.fromCode(item.optString("source")),
+                    updatedAt = item.optLong("updatedAt", 0L),
+                )
+            }.filterValues { it.weightKg > 0.0 },
         )
-        return LegacyBrandCleanup.cleanData(decoded)
+        return LegacyExerciseIdMigration.migrate(LegacyBrandCleanup.cleanData(decoded))
     }
 
     private fun legacyDayIndex(code: String?): Int =

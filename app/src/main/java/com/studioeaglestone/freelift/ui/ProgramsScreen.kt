@@ -3,6 +3,7 @@ package com.studioeaglestone.freelift.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,30 +28,67 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studioeaglestone.freelift.core.ADVANCED_PROGRAM_ID
 import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.MADCOW_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
+import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
+import com.studioeaglestone.freelift.core.ProgramCycleDefaults
 import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.RoadmapStage
+import com.studioeaglestone.freelift.core.TemplateClipboard
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.dayWeightFor
+import com.studioeaglestone.freelift.core.isRoadmapProgram
 import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.cycleWeeksFor
 import com.studioeaglestone.freelift.i18n.AppStrings
+
+/** One-line fit note for the three built-in programs. Null for user programs. */
+internal fun programFitLine(programId: String, strings: AppStrings): String? = when (programId) {
+    DEFAULT_PROGRAM_ID -> strings["programs.fit_base"]
+    MADCOW_PROGRAM_ID -> strings["programs.fit_madcow"]
+    ADVANCED_PROGRAM_ID -> strings["programs.fit_advanced"]
+    else -> null
+}
+
+/** Recommended cycle length line for built-in programs. */
+internal fun programCycleLine(programId: String, strings: AppStrings): String? =
+    ProgramCycleDefaults.recommendedWeeks(programId)?.let { weeks ->
+        strings.format("programs.cycle_line", "weeks" to weeks.toString())
+    }
+
+/** Fit line for built-in and extra content programs. */
+private fun summaryFitLine(summary: ProgramSummary, strings: AppStrings): String? =
+    summary.fit ?: programFitLine(summary.id, strings)
+
+/** Recommended cycle line for built-in and extra content programs. */
+private fun summaryCycleLine(summary: ProgramSummary, strings: AppStrings): String? =
+    (summary.recommendedWeeks ?: ProgramCycleDefaults.recommendedWeeks(summary.id))?.let { weeks ->
+        strings.format("programs.cycle_line", "weeks" to weeks.toString())
+    }
 
 private const val MODE_ACTIVE = "active"
 private const val MODE_BROWSE = "browse"
@@ -72,6 +110,7 @@ fun ProgramsScreen(
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var editorExistingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorOriginId by rememberSaveable { mutableStateOf<String?>(null) }
     var editorReturnMode by rememberSaveable { mutableStateOf(MODE_ACTIVE) }
     var editorText by rememberSaveable { mutableStateOf("") }
     var editorName by rememberSaveable { mutableStateOf("") }
@@ -83,12 +122,40 @@ fun ProgramsScreen(
     var showCustomTrainingWeeks by rememberSaveable { mutableStateOf(false) }
     var showCustomDeloadWeeks by rememberSaveable { mutableStateOf(false) }
     var showStartDateDialog by rememberSaveable { mutableStateOf(false) }
+    var swapDayIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var swapExerciseIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var swapCustomName by rememberSaveable { mutableStateOf("") }
+    var swapErrors by remember { mutableStateOf<List<TemplateError>>(emptyList()) }
+    var pendingPaste by rememberSaveable { mutableStateOf<String?>(null) }
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    fun toast(key: String) {
+        Toast.makeText(context, strings[key], Toast.LENGTH_SHORT).show()
+    }
+    fun normalizeClipboard(): String? {
+        val raw = clipboard.getText()?.text
+        if (raw.isNullOrBlank()) {
+            toast("editor.clipboard_empty")
+            return null
+        }
+        val normalized = TemplateClipboard.normalize(raw)
+        if (!TemplateClipboard.fitsLimits(normalized)) {
+            toast("editor.too_large")
+            return null
+        }
+        return normalized
+    }
+    fun pasteName(text: String): String = text.lineSequence()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("name:", ignoreCase = true) }
+        ?.substringAfter(':')?.trim().orEmpty()
     val incrementExercise = incrementExerciseId?.let { id ->
         viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
     }
 
-    val openEditor: (String?, String) -> Unit = { existingId, text ->
+    val openEditor: (String?, String, String?) -> Unit = { existingId, text, originId ->
         editorExistingId = existingId
+        editorOriginId = originId
         editorReturnMode = if (mode == MODE_ACTIVE) MODE_ACTIVE else MODE_DETAIL
         editorText = text
         editorName = existingId?.let { viewModel.program(it, locale)?.name }.orEmpty()
@@ -106,6 +173,12 @@ fun ProgramsScreen(
             modifier = modifier,
             onBack = { mode = MODE_ACTIVE; selectedId = null },
             onSelect = { id -> selectedId = id; mode = MODE_DETAIL },
+            onPasteNew = {
+                normalizeClipboard()?.let { pasted ->
+                    openEditor(null, pasted, null)
+                    editorName = pasteName(pasted)
+                }
+            },
         )
 
         MODE_DETAIL -> {
@@ -120,6 +193,7 @@ fun ProgramsScreen(
                     modifier = modifier,
                     onBack = { mode = MODE_ACTIVE; selectedId = null },
                     onSelect = { id -> selectedId = id },
+                    onPasteNew = {},
                 )
                 return
             }
@@ -145,9 +219,18 @@ fun ProgramsScreen(
                     openEditor(
                         if (custom) summary.id else null,
                         viewModel.templateText(summary.id, locale).orEmpty(),
+                        if (custom) null else summary.id,
                     )
                 },
                 onDelete = { pendingDeleteId = summary.id },
+                onCopyText = {
+                    clipboard.setText(AnnotatedString(viewModel.templateText(summary.id, locale).orEmpty()))
+                    Toast.makeText(context, strings["programs.copy_done"], Toast.LENGTH_SHORT).show()
+                },
+                onCopyPortable = {
+                    clipboard.setText(AnnotatedString(viewModel.portableTemplateText(summary.id, locale).orEmpty()))
+                    Toast.makeText(context, strings["programs.copy_done"], Toast.LENGTH_SHORT).show()
+                },
             )
         }
 
@@ -167,12 +250,28 @@ fun ProgramsScreen(
             },
             onBack = { mode = editorReturnMode },
             onShowHelp = { showHelp = true },
+            onCopy = {
+                clipboard.setText(AnnotatedString(editorText))
+                toast("editor.copied")
+            },
+            onPaste = {
+                normalizeClipboard()?.let { pasted ->
+                    if (editorText.isNotBlank()) {
+                        pendingPaste = pasted
+                    } else {
+                        editorText = pasted
+                        editorErrors = emptyList()
+                        toast("editor.pasted")
+                    }
+                }
+            },
             onSave = {
                 val result = viewModel.saveCustomProgram(
                     existingId = editorExistingId,
                     text = editorText,
                     locale = locale,
                     programName = editorName,
+                    originProgramId = editorOriginId,
                 )
                 if (result.id != null) {
                     editorErrors = emptyList()
@@ -188,6 +287,7 @@ fun ProgramsScreen(
                     text = editorText,
                     locale = locale,
                     programName = editorName,
+                    originProgramId = editorOriginId,
                 )
                 if (result.id != null) {
                     editorErrors = emptyList()
@@ -208,16 +308,23 @@ fun ProgramsScreen(
             strings = strings,
             modifier = modifier,
             onBrowse = { query = ""; mode = MODE_BROWSE },
-            onCreate = { openEditor(null, strings["editor.sample"]) },
+            onCreate = { openEditor(null, strings["editor.sample"], null) },
             onEdit = { summary ->
                 val custom = summary.id in data.customPrograms
                 openEditor(
                     if (custom) summary.id else null,
                     viewModel.templateText(summary.id, locale).orEmpty(),
+                    if (custom) null else summary.id,
                 )
             },
             onDelete = { pendingDeleteId = it },
             onEditIncrement = { incrementExerciseId = it.id },
+            onSwapExercise = { dayIndex, exerciseIndex ->
+                swapDayIndex = dayIndex
+                swapExerciseIndex = exerciseIndex
+                swapCustomName = ""
+                swapErrors = emptyList()
+            },
             settings = viewModel.settings,
             now = System.currentTimeMillis(),
             onSetPeriodicDeloadEnabled = { enabled ->
@@ -234,7 +341,33 @@ fun ProgramsScreen(
             onCycleIncreaseSteps = viewModel::setCycleIncreaseSteps,
             onFailureMode = viewModel::setFailureMode,
             onCycleWeightMode = viewModel::setCycleWeightMode,
+            onCycleIncreaseKg = viewModel::setCycleIncreaseKg,
+            onOneRepMaxAuto = viewModel::setOneRepMaxAutoEstimate,
+            onSaveOneRepMaxes = viewModel::saveOneRepMaxes,
             onPreset = viewModel::applyTrainingPreset,
+        )
+    }
+
+    pendingPaste?.let { pasted ->
+        AlertDialog(
+            onDismissRequest = { pendingPaste = null },
+            title = { Text(strings["editor.paste_confirm_title"]) },
+            text = { Text(strings["editor.paste_confirm_body"]) },
+            confirmButton = {
+                TextButton(onClick = {
+                    editorText = pasted
+                    editorErrors = emptyList()
+                    pendingPaste = null
+                    toast("editor.pasted")
+                }) {
+                    Text(strings["editor.paste_replace"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPaste = null }) {
+                    Text(strings["editor.paste_cancel"])
+                }
+            },
         )
     }
 
@@ -338,7 +471,7 @@ fun ProgramsScreen(
     if (showCustomTrainingWeeks) {
         WeeksInputDialog(
             title = strings["settings.periodization_custom_training_title"],
-            initialWeeks = viewModel.settings.trainingWeeks,
+            initialWeeks = viewModel.settings.cycleWeeksFor(viewModel.data.activeProgramId),
             min = PeriodizationCalculator.MIN_TRAINING_WEEKS,
             max = PeriodizationCalculator.MAX_TRAINING_WEEKS,
             strings = strings,
@@ -379,6 +512,47 @@ fun ProgramsScreen(
         )
     }
 
+    val swapProgram = viewModel.baseProgram(data.activeProgramId, locale)
+    val swapDay = swapDayIndex?.let { swapProgram.days.getOrNull(it) }
+    val swapExercise = swapDay?.let { day ->
+        swapExerciseIndex?.let { day.exercises.getOrNull(it) }
+    }
+    if (swapDay != null && swapExercise != null) {
+        SwapExerciseDialog(
+            exercise = swapExercise,
+            dayExercises = swapDay.exercises,
+            showCopyNote = data.activeProgramId !in data.customPrograms,
+            customName = swapCustomName,
+            onCustomNameChange = {
+                swapCustomName = it
+                if (swapErrors.isNotEmpty()) swapErrors = emptyList()
+            },
+            errors = swapErrors,
+            strings = strings,
+            onSwap = { newName ->
+                val dayIndex = swapDayIndex
+                val exerciseIndex = swapExerciseIndex
+                if (dayIndex != null && exerciseIndex != null) {
+                    val result = viewModel.swapActiveExercise(dayIndex, exerciseIndex, newName, locale)
+                    if (result.success) {
+                        swapDayIndex = null
+                        swapExerciseIndex = null
+                        swapCustomName = ""
+                        swapErrors = emptyList()
+                    } else {
+                        swapErrors = result.errors
+                    }
+                }
+            },
+            onDismiss = {
+                swapDayIndex = null
+                swapExerciseIndex = null
+                swapCustomName = ""
+                swapErrors = emptyList()
+            },
+        )
+    }
+
     if (showPeriodizationIntro) {
         AlertDialog(
             onDismissRequest = { showPeriodizationIntro = false },
@@ -388,7 +562,7 @@ fun ProgramsScreen(
                     strings.format(
                         "settings.periodization_intro_body",
                         "training" to PeriodizationCalculator.normalizedTrainingWeeks(
-                            viewModel.settings.trainingWeeks,
+                            viewModel.settings.cycleWeeksFor(viewModel.data.activeProgramId),
                         ).toString(),
                         "deload" to PeriodizationCalculator.normalizedDeloadWeeks(
                             viewModel.settings.deloadWeeks,
@@ -424,6 +598,7 @@ private fun ProgramActive(
     onEdit: (ProgramSummary) -> Unit,
     onDelete: (String) -> Unit,
     onEditIncrement: (Exercise) -> Unit,
+    onSwapExercise: (Int, Int) -> Unit,
     settings: UserSettings,
     now: Long,
     onSetPeriodicDeloadEnabled: (Boolean) -> Unit,
@@ -437,13 +612,18 @@ private fun ProgramActive(
     onCycleIncreaseSteps: (Int) -> Unit,
     onFailureMode: (FailureMode) -> Unit,
     onCycleWeightMode: (CycleWeightMode) -> Unit,
+    onCycleIncreaseKg: (Double) -> Unit,
+    onOneRepMaxAuto: (Boolean) -> Unit,
+    onSaveOneRepMaxes: (Map<String, Double>) -> Unit,
     onPreset: (TrainingPreset) -> Unit,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
-    val activeWorkoutInProgress = data.activeWorkout?.let {
-        it.completedSets.isNotEmpty() || it.failedExercises.isNotEmpty()
-    } == true
+    val swapLocked = data.activeWorkout != null
+    val nextDayTitle = program.days
+        .getOrNull(program.normalizedDayIndex(data.nextDayIndex))
+        ?.title
+        .orEmpty()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -451,11 +631,6 @@ private fun ProgramActive(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = strings["programs.current"],
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -485,7 +660,31 @@ private fun ProgramActive(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (activeWorkoutInProgress) {
+                (activeSummary?.let { summaryFitLine(it, strings) } ?: programFitLine(data.activeProgramId, strings))?.let { fit ->
+                    Text(
+                        text = fit,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                (activeSummary?.let { summaryCycleLine(it, strings) } ?: programCycleLine(data.activeProgramId, strings))?.let { cycle ->
+                    Text(
+                        text = cycle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = strings.format(
+                        "programs.overview_meta",
+                        "count" to program.days.size.toString(),
+                        "next" to nextDayTitle,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (swapLocked) {
                     Text(
                         text = strings["programs.locked_active_workout"],
                         style = MaterialTheme.typography.bodySmall,
@@ -516,28 +715,6 @@ private fun ProgramActive(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(
-                onClick = onBrowse,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp),
-            ) {
-                Text(strings["programs.browse"], maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = onCreate,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp),
-            ) {
-                Text(strings["programs.create"], maxLines = 1)
-            }
-        }
-
         PeriodizationProgramSection(
             data = data,
             program = program,
@@ -555,7 +732,17 @@ private fun ProgramActive(
             onCycleIncreaseSteps = onCycleIncreaseSteps,
             onFailureMode = onFailureMode,
             onCycleWeightMode = onCycleWeightMode,
+            onCycleIncreaseKg = onCycleIncreaseKg,
             onPreset = onPreset,
+            recommendedWeeksOverride = activeSummary?.recommendedWeeks,
+        )
+
+        OneRepMaxSection(
+            data = data,
+            settings = settings,
+            strings = strings,
+            onAutoEstimate = onOneRepMaxAuto,
+            onSaveManual = onSaveOneRepMaxes,
         )
 
         program.days.forEachIndexed { index, day ->
@@ -582,10 +769,10 @@ private fun ProgramActive(
                             )
                         }
                     }
-                    day.exercises.forEach { exercise ->
+                    day.exercises.forEachIndexed { exerciseIndex, exercise ->
                         ProgramExerciseRow(
                             exercise = exercise,
-                            weightKg = data.weightFor(exercise),
+                            weightKg = data.dayWeightFor(exercise, unit),
                             targetValue = data.targetFor(exercise),
                             unit = unit,
                             strings = strings,
@@ -599,12 +786,167 @@ private fun ProgramActive(
                             } else {
                                 null
                             },
+                            onSwap = if (swapLocked) {
+                                null
+                            } else {
+                                { onSwapExercise(index, exerciseIndex) }
+                            },
                         )
                     }
                 }
             }
         }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = onBrowse,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+            ) {
+                Text(strings["programs.browse"], maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onCreate,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+            ) {
+                Text(strings["programs.create"], maxLines = 1)
+            }
+        }
+
     }
+}
+
+@Composable
+private fun SwapExerciseDialog(
+    exercise: Exercise,
+    dayExercises: List<Exercise>,
+    showCopyNote: Boolean,
+    customName: String,
+    onCustomNameChange: (String) -> Unit,
+    errors: List<TemplateError>,
+    strings: AppStrings,
+    onSwap: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val occupied = dayExercises.filter { it.id != exercise.id }.map { it.id }.toSet()
+    val options = Exercises.library.filter { it.id != exercise.id && it.id !in occupied }
+    var query by rememberSaveable { mutableStateOf("") }
+    val needle = query.trim()
+    val filtered = if (needle.isEmpty()) {
+        options
+    } else {
+        options.filter { option ->
+            option.displayName(strings).contains(needle, ignoreCase = true) ||
+                option.id.contains(needle, ignoreCase = true)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(strings.format("programs.swap_title", "name" to exercise.displayName(strings)))
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = strings["programs.swap_description"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (showCopyNote) {
+                    Text(
+                        text = strings["programs.swap_copy_note"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (options.isNotEmpty()) {
+                    Text(
+                        text = strings["programs.swap_builtin_section"],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(strings["programs.swap_search"]) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (filtered.isEmpty()) {
+                        Text(
+                            text = strings["programs.swap_no_results"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    filtered.forEach { option ->
+                        OutlinedButton(
+                            onClick = { onSwap(option.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.Start,
+                            ) {
+                                Text(option.displayName(strings))
+                                option.summaryLine(strings)?.let { line ->
+                                    Text(
+                                        text = line,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = strings["programs.swap_custom_section"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                OutlinedTextField(
+                    value = customName,
+                    onValueChange = onCustomNameChange,
+                    label = { Text(strings["programs.swap_custom_label"]) },
+                    placeholder = { Text(strings["programs.swap_custom_hint"]) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = { onSwap(customName.trim()) },
+                    enabled = customName.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(strings["programs.swap_confirm"])
+                }
+                if (errors.isNotEmpty()) {
+                    errors.forEach { error ->
+                        Text(
+                            text = templateErrorText(error, strings),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["common.close"])
+            }
+        },
+    )
 }
 
 @Composable
@@ -617,6 +959,7 @@ private fun ProgramBrowse(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     onSelect: (String) -> Unit,
+    onPasteNew: () -> Unit,
 ) {
     val needle = query.trim()
     val filtered = summaries.filter { summary ->
@@ -629,7 +972,8 @@ private fun ProgramBrowse(
                     day.exercises.any { it.name.contains(needle, ignoreCase = true) || it.nameKey?.let { strings[it] }?.contains(needle, ignoreCase = true) == true }
             }
     }
-    val builtIn = filtered.filter { it.builtIn }
+    val builtIn = filtered.filter { it.builtIn && !it.content }
+    val extra = filtered.filter { it.builtIn && it.content }
     val custom = filtered.filter { !it.builtIn }
 
     Column(
@@ -654,6 +998,12 @@ private fun ProgramBrowse(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        OutlinedButton(
+            onClick = onPasteNew,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(strings["programs.paste_new"])
+        }
 
         if (filtered.isEmpty()) {
             Text(
@@ -670,6 +1020,16 @@ private fun ProgramBrowse(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             builtIn.forEach { summary ->
+                ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
+            }
+        }
+        if (extra.isNotEmpty()) {
+            Text(
+                text = strings["programs.extra_programs"],
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            extra.forEach { summary ->
                 ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
             }
         }
@@ -717,6 +1077,21 @@ private fun ProgramSummaryCard(
                     )
                 }
             }
+            summaryFitLine(summary, strings)?.let { fit ->
+                Text(
+                    text = fit,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            summaryCycleLine(summary, strings)?.let { cycle ->
+                Text(
+                    text = cycle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (summary.description.isNotBlank()) {
                 Text(
                     text = summary.description,
@@ -749,6 +1124,8 @@ private fun ProgramDetail(
     onStart: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onCopyText: () -> Unit,
+    onCopyPortable: () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -765,6 +1142,21 @@ private fun ProgramDetail(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
+        summaryFitLine(summary, strings)?.let { fit ->
+            Text(
+                text = fit,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        summaryCycleLine(summary, strings)?.let { cycle ->
+            Text(
+                text = cycle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (program.description.isNotBlank()) {
             Text(
                 text = program.description,
@@ -772,12 +1164,35 @@ private fun ProgramDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (!summary.builtIn) {
+        if (summary.content) {
+            Text(
+                text = strings["programs.extra_programs"],
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else if (!summary.builtIn) {
             Text(
                 text = strings["programs.my_programs"],
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onCopyText,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["programs.copy_text"])
+            }
+            OutlinedButton(
+                onClick = onCopyPortable,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["programs.copy_portable"])
+            }
         }
 
         program.days.forEach { day ->
@@ -870,6 +1285,8 @@ private fun ProgramEditor(
     onTextChange: (String) -> Unit,
     onBack: () -> Unit,
     onShowHelp: () -> Unit,
+    onCopy: () -> Unit,
+    onPaste: () -> Unit,
     onSave: () -> Unit,
     onSaveAndStart: () -> Unit,
 ) {
@@ -906,6 +1323,24 @@ private fun ProgramEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onCopy,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["editor.copy"])
+            }
+            OutlinedButton(
+                onClick = onPaste,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["editor.paste"])
+            }
+        }
 
         OutlinedTextField(
             value = text,
@@ -992,6 +1427,7 @@ private fun ProgramExerciseRow(
     strings: AppStrings,
     incrementKg: Double? = null,
     onEditIncrement: (() -> Unit)? = null,
+    onSwap: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1009,14 +1445,27 @@ private fun ProgramExerciseRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (incrementKg != null) {
-                Text(
-                    text = strings.format(
-                        "programs.increment_label",
-                        "weight" to formatIncrement(incrementKg, unit),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val incrementText = strings.format(
+                    "programs.increment_label",
+                    "weight" to formatIncrement(incrementKg, unit),
                 )
+                if (onEditIncrement != null) {
+                    TextButton(
+                        onClick = onEditIncrement,
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        Text(
+                            text = incrementText + " · " + strings["programs.increment_change"] + " ›",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = incrementText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -1029,9 +1478,9 @@ private fun ProgramExerciseRow(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (onEditIncrement != null) {
-                TextButton(onClick = onEditIncrement) {
-                    Text(strings["programs.increment_change"])
+            if (onSwap != null) {
+                TextButton(onClick = onSwap) {
+                    Text(strings["programs.swap_action"])
                 }
             }
         }

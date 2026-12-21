@@ -220,7 +220,7 @@ class WorkoutEngineTest {
             name: Custom
             ## Day 1
             Squat / 5x5 / 20kg / +5kg
-            Plank / 3x30 / 0kg / +0kg
+            Wall Sit / 3x30 / 0kg / +0kg
             """.trimIndent(),
             "en",
             TestExercises.catalog,
@@ -229,11 +229,11 @@ class WorkoutEngineTest {
         var data = AppData()
         data = engine.startWorkout(data, now = 100L)
         repeat(5) { data = engine.completeSet(data, "squat", now = 100L, program = custom) }
-        repeat(3) { data = engine.completeSet(data, "custom-plank", now = 100L, program = custom) }
+        repeat(3) { data = engine.completeSet(data, "custom-wall-sit", now = 100L, program = custom) }
         val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
 
         assertEquals(25.0, finished.progress.getValue("squat").weightKg, 0.001)
-        assertEquals(0.0, finished.progress.getValue("custom-plank").weightKg, 0.001)
+        assertEquals(0.0, finished.progress.getValue("custom-wall-sit").weightKg, 0.001)
         assertEquals(0, finished.nextDayIndex)
     }
 
@@ -241,7 +241,7 @@ class WorkoutEngineTest {
     fun `bodyweight exercise progresses reps and stores typed entry`() {
         val custom = ProgramTemplateParser.parse(
             "custom-bw",
-            "name: BW\n## Day 1\nPull-Up / 3x8 / bw / 90s\n",
+            "name: BW\n## Day 1\nHanging Knee Raise / 3x8 / bw / 90s\n",
             "en",
             TestExercises.catalog,
         ).program!!
@@ -249,7 +249,7 @@ class WorkoutEngineTest {
 
         var data = AppData()
         data = engine.startWorkout(data, now = 100L)
-        repeat(3) { data = engine.completeSet(data, "custom-pull-up", now = 100L, program = custom) }
+        repeat(3) { data = engine.completeSet(data, "custom-hanging-knee-raise", now = 100L, program = custom) }
         val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
 
         assertEquals(9, finished.targetFor(pullUp))
@@ -258,14 +258,14 @@ class WorkoutEngineTest {
         assertEquals(8, entry.targetReps)
         assertEquals(9, entry.nextTargetValue)
         assertEquals(0.0, entry.weightKg, 0.001)
-        assertEquals(0.0, finished.progress.getValue("custom-pull-up").weightKg, 0.001)
+        assertEquals(0.0, finished.progress.getValue("custom-hanging-knee-raise").weightKg, 0.001)
     }
 
     @Test
     fun `timed exercise progresses seconds and failure keeps target`() {
         val custom = ProgramTemplateParser.parse(
             "custom-time",
-            "name: Time\n## Day 1\nPlank / 3x30s / 60s\n",
+            "name: Time\n## Day 1\nWall Sit / 3x30s / 60s\n",
             "en",
             TestExercises.catalog,
         ).program!!
@@ -273,7 +273,7 @@ class WorkoutEngineTest {
 
         var data = AppData()
         data = engine.startWorkout(data, now = 100L)
-        repeat(3) { data = engine.completeSet(data, "custom-plank", now = 100L, program = custom) }
+        repeat(3) { data = engine.completeSet(data, "custom-wall-sit", now = 100L, program = custom) }
         data = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
         assertEquals(35, data.targetFor(plank))
         assertEquals(35, data.history.first().entries.first().nextTargetValue)
@@ -291,7 +291,7 @@ class WorkoutEngineTest {
     fun `custom zero weight exercise can be adjusted down to zero`() {
         val plank = ProgramTemplateParser.parse(
             "custom-test",
-            "name: Custom\n## Day 1\nPlank / 3x30 / 0kg",
+            "name: Custom\n## Day 1\nWall Sit / 3x30 / 0kg",
             "en",
             TestExercises.catalog,
         ).program!!.days.first().exercises.first()

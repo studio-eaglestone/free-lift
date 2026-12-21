@@ -87,7 +87,7 @@ class LanguagePackRemoteTest {
         assertTrue(result is RemoteResult.Success)
         val entries = (result as RemoteResult.Success).value
         assertEquals(listOf("es"), entries.map { it.locale })
-        assertEquals(5, entries.single().templates.size)
+        assertEquals(BUILT_IN_TEMPLATE_IDS.size, entries.single().templates.size)
         assertEquals(1, transport.calls.size)
         val call = transport.calls.single()
         assertEquals(GitHubLanguagePackRemote.GITHUB_TREE_URL, call.url)
@@ -116,7 +116,7 @@ class LanguagePackRemoteTest {
             assertArrayEquals(templateBytes.getValue(id), files.templates.getValue(id))
         }
 
-        assertEquals(6, transport.calls.size)
+        assertEquals(1 + BUILT_IN_TEMPLATE_IDS.size, transport.calls.size)
         val packCall = transport.calls[0]
         assertEquals(rawBase + "es/es.json", packCall.url)
         assertEquals("application/json", packCall.headers["Accept"])
@@ -272,7 +272,7 @@ class LanguagePackRemoteTest {
         val result = remote(transport).downloadPack(entry())
         assertTrue(result is RemoteResult.Success)
         assertArrayEquals(packBytes, (result as RemoteResult.Success).value.packBytes)
-        assertEquals(7, transport.calls.size)
+        assertEquals(2 + BUILT_IN_TEMPLATE_IDS.size, transport.calls.size)
         assertEquals(
             "https://github.com/studio-eaglestone/free-lift/raw/refs/heads/main/language-pack/es/es.json",
             transport.calls[1].url,

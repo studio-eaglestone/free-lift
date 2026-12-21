@@ -32,6 +32,9 @@ class BackupSettingsCodecTest {
             nextCycleIncreaseEnabled = true,
             cycleIncreaseSteps = 2,
             cycleWeightMode = CycleWeightMode.CYCLE_START,
+            programTrainingWeeks = mapOf("madcow-5x5" to 12, "advanced-531" to 16),
+            oneRepMaxAutoEstimate = false,
+            cycleIncreaseKg = 5.0,
         )
         val json = BackupSettingsCodec.encode(
             dataJson = AppDataCodec.encode(AppData(onboardingDone = true)),

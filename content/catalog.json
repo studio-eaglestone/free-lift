@@ -1,0 +1,883 @@
+{
+  "schema": 1,
+  "version": 1,
+  "achievements": [
+    {
+      "id": "first_workout",
+      "metric": "sessions",
+      "target": 1,
+      "title": {
+        "ko": "첫 운동",
+        "en": "First workout",
+        "vi": "Buổi tập đầu tiên"
+      },
+      "description": {
+        "ko": "첫 운동을 마쳤어요.",
+        "en": "You finished your first workout.",
+        "vi": "Bạn đã hoàn thành buổi tập đầu tiên."
+      }
+    },
+    {
+      "id": "sessions_10",
+      "metric": "sessions",
+      "target": 10,
+      "title": {
+        "ko": "10회 달성",
+        "en": "10 workouts",
+        "vi": "Hoàn thành 10 buổi"
+      },
+      "description": {
+        "ko": "운동을 10번 마쳤어요.",
+        "en": "You finished 10 workouts.",
+        "vi": "Bạn đã hoàn thành 10 buổi tập."
+      }
+    },
+    {
+      "id": "sessions_50",
+      "metric": "sessions",
+      "target": 50,
+      "title": {
+        "ko": "50회 달성",
+        "en": "50 workouts",
+        "vi": "Hoàn thành 50 buổi"
+      },
+      "description": {
+        "ko": "운동을 50번 마쳤어요.",
+        "en": "You finished 50 workouts.",
+        "vi": "Bạn đã hoàn thành 50 buổi tập."
+      }
+    },
+    {
+      "id": "sessions_100",
+      "metric": "sessions",
+      "target": 100,
+      "title": {
+        "ko": "100회 달성",
+        "en": "100 workouts",
+        "vi": "Hoàn thành 100 buổi"
+      },
+      "description": {
+        "ko": "운동을 100번 마쳤어요.",
+        "en": "You finished 100 workouts.",
+        "vi": "Bạn đã hoàn thành 100 buổi tập."
+      }
+    },
+    {
+      "id": "sessions_300",
+      "metric": "sessions",
+      "target": 300,
+      "title": {
+        "ko": "300회 달성",
+        "en": "300 workouts",
+        "vi": "Hoàn thành 300 buổi"
+      },
+      "description": {
+        "ko": "운동을 300번 마쳤어요.",
+        "en": "You finished 300 workouts.",
+        "vi": "Bạn đã hoàn thành 300 buổi tập."
+      }
+    },
+    {
+      "id": "streak_4",
+      "metric": "streak_weeks",
+      "target": 4,
+      "title": {
+        "ko": "4주 연속",
+        "en": "4-week streak",
+        "vi": "Chuỗi 4 tuần"
+      },
+      "description": {
+        "ko": "4주 연속으로 운동했어요.",
+        "en": "You trained 4 weeks in a row.",
+        "vi": "Bạn đã tập 4 tuần liên tiếp."
+      }
+    },
+    {
+      "id": "streak_12",
+      "metric": "streak_weeks",
+      "target": 12,
+      "title": {
+        "ko": "12주 연속",
+        "en": "12-week streak",
+        "vi": "Chuỗi 12 tuần"
+      },
+      "description": {
+        "ko": "12주 연속으로 운동했어요.",
+        "en": "You trained 12 weeks in a row.",
+        "vi": "Bạn đã tập 12 tuần liên tiếp."
+      }
+    },
+    {
+      "id": "streak_52",
+      "metric": "streak_weeks",
+      "target": 52,
+      "title": {
+        "ko": "1년 연속",
+        "en": "52-week streak",
+        "vi": "Chuỗi 52 tuần"
+      },
+      "description": {
+        "ko": "52주 연속으로 운동했어요.",
+        "en": "You trained 52 weeks in a row.",
+        "vi": "Bạn đã tập 52 tuần liên tiếp."
+      }
+    },
+    {
+      "id": "volume_1t",
+      "metric": "volume_kg",
+      "target": 1000,
+      "title": {
+        "ko": "1톤",
+        "en": "1 tonne",
+        "vi": "1 tấn"
+      },
+      "description": {
+        "ko": "누적 볼륨 1,000 kg을 넘었어요.",
+        "en": "Total volume passed 1,000 kg.",
+        "vi": "Tổng khối lượng vượt 1.000 kg."
+      }
+    },
+    {
+      "id": "volume_10t",
+      "metric": "volume_kg",
+      "target": 10000,
+      "title": {
+        "ko": "10톤",
+        "en": "10 tonnes",
+        "vi": "10 tấn"
+      },
+      "description": {
+        "ko": "누적 볼륨 10,000 kg을 넘었어요.",
+        "en": "Total volume passed 10,000 kg.",
+        "vi": "Tổng khối lượng vượt 10.000 kg."
+      }
+    },
+    {
+      "id": "volume_100t",
+      "metric": "volume_kg",
+      "target": 100000,
+      "title": {
+        "ko": "100톤",
+        "en": "100 tonnes",
+        "vi": "100 tấn"
+      },
+      "description": {
+        "ko": "누적 볼륨 100,000 kg을 넘었어요.",
+        "en": "Total volume passed 100,000 kg.",
+        "vi": "Tổng khối lượng vượt 100.000 kg."
+      }
+    },
+    {
+      "id": "goal_reached",
+      "metric": "goal_reached",
+      "target": 1,
+      "title": {
+        "ko": "목표 달성",
+        "en": "Goal reached",
+        "vi": "Đạt mục tiêu"
+      },
+      "description": {
+        "ko": "설정한 목표 무게에 도달했어요.",
+        "en": "You reached a goal weight you set.",
+        "vi": "Bạn đã đạt mục tiêu tạ đã đặt."
+      }
+    },
+    {
+      "id": "first_reactive_deload",
+      "metric": "reactive_deload",
+      "target": 1,
+      "title": {
+        "ko": "반응성 디로드",
+        "en": "Reactive deload",
+        "vi": "Deload phản ứng"
+      },
+      "description": {
+        "ko": "같은 실패가 반복돼 종목 무게를 10% 줄였어요.",
+        "en": "You lowered an exercise by 10% after repeated failures.",
+        "vi": "Bạn đã giảm 10% tạ của bài tập sau nhiều lần trượt."
+      }
+    },
+    {
+      "id": "first_planned_deload",
+      "metric": "planned_deload",
+      "target": 1,
+      "title": {
+        "ko": "계획된 디로드",
+        "en": "Planned deload",
+        "vi": "Deload theo kế hoạch"
+      },
+      "description": {
+        "ko": "계획된 디로드 운동을 마쳤어요.",
+        "en": "You finished a planned deload workout.",
+        "vi": "Bạn đã hoàn thành buổi deload theo kế hoạch."
+      }
+    },
+    {
+      "id": "stage_intermediate",
+      "metric": "stage_rank",
+      "target": 2,
+      "title": {
+        "ko": "중급 5×5",
+        "en": "Intermediate 5×5",
+        "vi": "Trung cấp 5×5"
+      },
+      "description": {
+        "ko": "중급 5×5 단계로 올라갔어요.",
+        "en": "You moved up to the Intermediate 5×5 stage.",
+        "vi": "Bạn đã lên giai đoạn Trung cấp 5×5."
+      }
+    },
+    {
+      "id": "stage_advanced",
+      "metric": "stage_rank",
+      "target": 3,
+      "title": {
+        "ko": "상급 5×5 주기",
+        "en": "Advanced 5×5 Cycle",
+        "vi": "Chu kỳ 5×5 nâng cao"
+      },
+      "description": {
+        "ko": "상급 5×5 주기 단계로 올라갔어요.",
+        "en": "You moved up to the Advanced 5×5 Cycle stage.",
+        "vi": "Bạn đã lên giai đoạn Chu kỳ 5×5 nâng cao."
+      }
+    },
+    {
+      "id": "big3_200",
+      "metric": "big3_total_kg",
+      "target": 200,
+      "title": {
+        "ko": "3대 200kg",
+        "en": "Big 3 200 kg",
+        "vi": "Big 3 200 kg"
+      },
+      "description": {
+        "ko": "스쿼트·벤치프레스·데드리프트 성공 무게 합계가 200kg을 넘었어요.",
+        "en": "Your best successful squat, bench press, and deadlift weights total 200 kg.",
+        "vi": "Tổng tạ thành công tốt nhất của squat, bench press và deadlift đạt 200 kg."
+      }
+    },
+    {
+      "id": "big3_300",
+      "metric": "big3_total_kg",
+      "target": 300,
+      "title": {
+        "ko": "3대 300kg",
+        "en": "Big 3 300 kg",
+        "vi": "Big 3 300 kg"
+      },
+      "description": {
+        "ko": "스쿼트·벤치프레스·데드리프트 성공 무게 합계가 300kg을 넘었어요.",
+        "en": "Your best successful squat, bench press, and deadlift weights total 300 kg.",
+        "vi": "Tổng tạ thành công tốt nhất của squat, bench press và deadlift đạt 300 kg."
+      }
+    },
+    {
+      "id": "big3_400",
+      "metric": "big3_total_kg",
+      "target": 400,
+      "title": {
+        "ko": "3대 400kg",
+        "en": "Big 3 400 kg",
+        "vi": "Big 3 400 kg"
+      },
+      "description": {
+        "ko": "스쿼트·벤치프레스·데드리프트 성공 무게 합계가 400kg을 넘었어요.",
+        "en": "Your best successful squat, bench press, and deadlift weights total 400 kg.",
+        "vi": "Tổng tạ thành công tốt nhất của squat, bench press và deadlift đạt 400 kg."
+      }
+    },
+    {
+      "id": "big3_500",
+      "metric": "big3_total_kg",
+      "target": 500,
+      "title": {
+        "ko": "3대 500kg",
+        "en": "Big 3 500 kg",
+        "vi": "Big 3 500 kg"
+      },
+      "description": {
+        "ko": "스쿼트·벤치프레스·데드리프트 성공 무게 합계가 500kg을 넘었어요.",
+        "en": "Your best successful squat, bench press, and deadlift weights total 500 kg.",
+        "vi": "Tổng tạ thành công tốt nhất của squat, bench press và deadlift đạt 500 kg."
+      }
+    }
+  ],
+  "programs": [
+    {
+      "id": "stronglifts-5x5",
+      "level": "beginner",
+      "progression": "session",
+      "recommendedWeeks": 12,
+      "fit": {
+        "ko": "5×5를 처음 시작하는 분",
+        "en": "New to 5×5 strength training",
+        "vi": "Mới bắt đầu tập 5×5"
+      },
+      "template": {
+        "ko": [
+          "// StrongLifts 5×5 · 운동 A와 B를 번갈아 해요.",
+          "name: StrongLifts 5×5",
+          "description: A와 B를 번갈아 5×5로 운동해요. 모든 세트를 성공하면 다음 운동에 무게를 올려요.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## 운동 A",
+          "squat / 5x5 / 20kg",
+          "bench / 5x5 / 20kg",
+          "row / 5x5 / 30kg",
+          "## 운동 B",
+          "squat / 5x5 / 20kg",
+          "ohp / 5x5 / 20kg",
+          "deadlift / 1x5 / 40kg"
+        ],
+        "en": [
+          "// StrongLifts 5×5 · Alternate workouts A and B.",
+          "name: StrongLifts 5×5",
+          "description: Alternate workouts A and B with 5×5 sets. Add weight next session when every set succeeds.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## Workout A",
+          "squat / 5x5 / 20kg",
+          "bench / 5x5 / 20kg",
+          "row / 5x5 / 30kg",
+          "## Workout B",
+          "squat / 5x5 / 20kg",
+          "ohp / 5x5 / 20kg",
+          "deadlift / 1x5 / 40kg"
+        ],
+        "vi": [
+          "// StrongLifts 5×5 · Xen kẽ buổi A và B.",
+          "name: StrongLifts 5×5",
+          "description: Xen kẽ buổi A và B với các hiệp 5×5. Hoàn thành mọi hiệp thì buổi sau tăng tạ.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## Buổi A",
+          "squat / 5x5 / 20kg",
+          "bench / 5x5 / 20kg",
+          "row / 5x5 / 30kg",
+          "## Buổi B",
+          "squat / 5x5 / 20kg",
+          "ohp / 5x5 / 20kg",
+          "deadlift / 1x5 / 40kg"
+        ]
+      }
+    },
+    {
+      "id": "icf-5x5",
+      "level": "beginner",
+      "progression": "session",
+      "recommendedWeeks": 12,
+      "fit": {
+        "ko": "힘과 근육을 같이 키우고 싶은 초보자",
+        "en": "Beginner who wants strength and size",
+        "vi": "Người mới muốn tăng cả sức mạnh và cơ bắp"
+      },
+      "template": {
+        "ko": [
+          "// ICF 5×5 · 5×5 본 운동과 보조 운동.",
+          "name: ICF 5×5",
+          "description: 5×5 본 운동 뒤에 팔과 복근 운동을 더해요. 근육과 힘을 함께 키워요.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## 운동 A",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "barbell-curl / 3x8 / 15kg / +2.5kg / 90s",
+          "skullcrusher / 3x8 / 10kg / +2.5kg / 90s",
+          "sit-up / 3x10 / bw / 90s",
+          "## 운동 B",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s / 90%",
+          "dip / 3x8 / bw / 90s",
+          "barbell-curl / 3x8 / 15kg / +2.5kg / 90s",
+          "sit-up / 3x10 / bw / 90s"
+        ],
+        "en": [
+          "// ICF 5×5 · Main 5×5 lifts plus accessories.",
+          "name: ICF 5×5",
+          "description: Main 5×5 lifts plus arm and ab work. Build strength and size together.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## Workout A",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "barbell-curl / 3x8 / 15kg / +2.5kg / 90s",
+          "skullcrusher / 3x8 / 10kg / +2.5kg / 90s",
+          "sit-up / 3x10 / bw / 90s",
+          "## Workout B",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s / 90%",
+          "dip / 3x8 / bw / 90s",
+          "barbell-curl / 3x8 / 15kg / +2.5kg / 90s",
+          "sit-up / 3x10 / bw / 90s"
+        ],
+        "vi": [
+          "// ICF 5×5 · Bài chính 5×5 kèm bài bổ trợ.",
+          "name: ICF 5×5",
+          "description: Bài chính 5×5 kèm bài tay và bụng. Tăng sức mạnh và cơ bắp cùng lúc.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## Buổi A",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "barbell-curl / 3x8 / 15kg / +2.5kg / 90s",
+          "skullcrusher / 3x8 / 10kg / +2.5kg / 90s",
+          "sit-up / 3x10 / bw / 90s",
+          "## Buổi B",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s / 90%",
+          "dip / 3x8 / bw / 90s",
+          "barbell-curl / 3x8 / 15kg / +2.5kg / 90s",
+          "sit-up / 3x10 / bw / 90s"
+        ]
+      }
+    },
+    {
+      "id": "texas-method",
+      "level": "intermediate",
+      "progression": "weekly",
+      "recommendedWeeks": 8,
+      "fit": {
+        "ko": "매 운동 증량이 멈춘 중급자",
+        "en": "Intermediate lifters who stopped adding weight every session",
+        "vi": "Người tập trung cấp đã hết tăng tạ mỗi buổi"
+      },
+      "template": {
+        "ko": [
+          "// Texas Method · 볼륨·회복·강도 3일.",
+          "name: Texas Method",
+          "description: 월요일 볼륨, 수요일 회복, 금요일 강도로 나눠요. 한 주에 한 번 새 5회 기록을 노려요.",
+          "schedule: mon,wed,fri",
+          "## 1주차 · 볼륨",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "## 1주차 · 회복",
+          "squat / 2x5 / 20kg / +2.5kg / 180s / 72.5%",
+          "ohp / 3x5 / 20kg / +2.5kg / 180s / 90%",
+          "pull-up / 3x8 / bw / 120s",
+          "## 1주차 · 강도",
+          "squat / 1x5 / 20kg / +2.5kg / 240s",
+          "bench / 1x5 / 20kg / +2.5kg / 180s",
+          "power-clean / 5x3 / 20kg / +2.5kg / 180s",
+          "## 2주차 · 볼륨",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "## 2주차 · 회복",
+          "squat / 2x5 / 20kg / +2.5kg / 180s / 72.5%",
+          "bench / 3x5 / 20kg / +2.5kg / 180s / 90%",
+          "pull-up / 3x8 / bw / 120s",
+          "## 2주차 · 강도",
+          "squat / 1x5 / 20kg / +2.5kg / 240s",
+          "ohp / 1x5 / 20kg / +2.5kg / 180s",
+          "power-clean / 5x3 / 20kg / +2.5kg / 180s"
+        ],
+        "en": [
+          "// Texas Method · Volume, recovery, and intensity days.",
+          "name: Texas Method",
+          "description: Volume on Monday, recovery on Wednesday, intensity on Friday. Chase a new 5-rep best once a week.",
+          "schedule: mon,wed,fri",
+          "## Week 1 · Volume",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "## Week 1 · Recovery",
+          "squat / 2x5 / 20kg / +2.5kg / 180s / 72.5%",
+          "ohp / 3x5 / 20kg / +2.5kg / 180s / 90%",
+          "pull-up / 3x8 / bw / 120s",
+          "## Week 1 · Intensity",
+          "squat / 1x5 / 20kg / +2.5kg / 240s",
+          "bench / 1x5 / 20kg / +2.5kg / 180s",
+          "power-clean / 5x3 / 20kg / +2.5kg / 180s",
+          "## Week 2 · Volume",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "## Week 2 · Recovery",
+          "squat / 2x5 / 20kg / +2.5kg / 180s / 72.5%",
+          "bench / 3x5 / 20kg / +2.5kg / 180s / 90%",
+          "pull-up / 3x8 / bw / 120s",
+          "## Week 2 · Intensity",
+          "squat / 1x5 / 20kg / +2.5kg / 240s",
+          "ohp / 1x5 / 20kg / +2.5kg / 180s",
+          "power-clean / 5x3 / 20kg / +2.5kg / 180s"
+        ],
+        "vi": [
+          "// Texas Method · Ngày khối lượng, hồi phục và cường độ.",
+          "name: Texas Method",
+          "description: Thứ Hai khối lượng, thứ Tư hồi phục, thứ Sáu cường độ. Mỗi tuần chinh phục mức 5 lần mới.",
+          "schedule: mon,wed,fri",
+          "## Tuần 1 · Khối lượng",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "## Tuần 1 · Hồi phục",
+          "squat / 2x5 / 20kg / +2.5kg / 180s / 72.5%",
+          "ohp / 3x5 / 20kg / +2.5kg / 180s / 90%",
+          "pull-up / 3x8 / bw / 120s",
+          "## Tuần 1 · Cường độ",
+          "squat / 1x5 / 20kg / +2.5kg / 240s",
+          "bench / 1x5 / 20kg / +2.5kg / 180s",
+          "power-clean / 5x3 / 20kg / +2.5kg / 180s",
+          "## Tuần 2 · Khối lượng",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "deadlift / 1x5 / 40kg / +5kg / 240s",
+          "## Tuần 2 · Hồi phục",
+          "squat / 2x5 / 20kg / +2.5kg / 180s / 72.5%",
+          "bench / 3x5 / 20kg / +2.5kg / 180s / 90%",
+          "pull-up / 3x8 / bw / 120s",
+          "## Tuần 2 · Cường độ",
+          "squat / 1x5 / 20kg / +2.5kg / 240s",
+          "ohp / 1x5 / 20kg / +2.5kg / 180s",
+          "power-clean / 5x3 / 20kg / +2.5kg / 180s"
+        ]
+      }
+    },
+    {
+      "id": "bill-starr-5x5",
+      "level": "intermediate",
+      "progression": "weekly",
+      "recommendedWeeks": 8,
+      "fit": {
+        "ko": "매주 조금씩 무게를 올리는 중급자",
+        "en": "Intermediate lifters adding weight each week",
+        "vi": "Người tập trung cấp tăng tạ mỗi tuần"
+      },
+      "template": {
+        "ko": [
+          "// Bill Starr 5×5 · 무겁게·가볍게·중간 무게.",
+          "name: Bill Starr 5×5",
+          "description: 월요일 무겁게, 수요일 가볍게, 금요일 중간 무게로 해요. 고전적인 Heavy-Light-Medium 방식이에요.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## 월요일 · 무거운 날",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "sit-up / 3x10 / bw / 90s",
+          "## 수요일 · 가벼운 날",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 80%",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "pull-up / 3x8 / bw / 120s",
+          "## 금요일 · 중간 날",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "row / 5x5 / 30kg / +2.5kg / 180s / 90%",
+          "dip / 3x8 / bw / 90s"
+        ],
+        "en": [
+          "// Bill Starr 5×5 · Heavy, light, and medium days.",
+          "name: Bill Starr 5×5",
+          "description: Heavy on Monday, light on Wednesday, medium on Friday. The classic heavy-light-medium setup.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## Monday · Heavy",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "sit-up / 3x10 / bw / 90s",
+          "## Wednesday · Light",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 80%",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "pull-up / 3x8 / bw / 120s",
+          "## Friday · Medium",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "row / 5x5 / 30kg / +2.5kg / 180s / 90%",
+          "dip / 3x8 / bw / 90s"
+        ],
+        "vi": [
+          "// Bill Starr 5×5 · Ngày nặng, nhẹ và vừa.",
+          "name: Bill Starr 5×5",
+          "description: Thứ Hai nặng, thứ Tư nhẹ, thứ Sáu vừa. Cách chia nặng-nhẹ-vừa kinh điển.",
+          "schedule: mon,wed,fri",
+          "# Week 1",
+          "## Thứ Hai · Nặng",
+          "squat / 5x5 / 20kg / +2.5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "sit-up / 3x10 / bw / 90s",
+          "## Thứ Tư · Nhẹ",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 80%",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "pull-up / 3x8 / bw / 120s",
+          "## Thứ Sáu · Vừa",
+          "squat / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s / 90%",
+          "row / 5x5 / 30kg / +2.5kg / 180s / 90%",
+          "dip / 3x8 / bw / 90s"
+        ]
+      }
+    },
+    {
+      "id": "bill-starr-advanced-5x5",
+      "level": "advanced",
+      "progression": "weekly",
+      "recommendedWeeks": 6,
+      "fit": {
+        "ko": "5×5 블록을 6주 단위로 돌리는 상급자",
+        "en": "Advanced lifters running a 6-week 5×5 block",
+        "vi": "Người tập nâng cao theo khối 5×5 6 tuần"
+      },
+      "template": {
+        "ko": [
+          "// Bill Starr 상급 5×5 · 3주 볼륨 + 3주 강도.",
+          "name: Bill Starr 상급 5×5",
+          "description: 3주는 5×5로 볼륨을 쌓고, 3주는 3×3으로 무게를 다듬어요. 주 3회 무겁게·가볍게·중간 무게로 해요.",
+          "schedule: mon,wed,fri",
+          "## 1주차 · 볼륨 · 월요일",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## 1주차 · 볼륨 · 수요일",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## 1주차 · 볼륨 · 금요일",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## 2주차 · 볼륨 · 월요일",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## 2주차 · 볼륨 · 수요일",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## 2주차 · 볼륨 · 금요일",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## 3주차 · 볼륨 · 월요일",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## 3주차 · 볼륨 · 수요일",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## 3주차 · 볼륨 · 금요일",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## 4주차 · 강도 · 월요일",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## 4주차 · 강도 · 수요일",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## 4주차 · 강도 · 금요일",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## 5주차 · 강도 · 월요일",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## 5주차 · 강도 · 수요일",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## 5주차 · 강도 · 금요일",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## 6주차 · 강도 · 월요일",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## 6주차 · 강도 · 수요일",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## 6주차 · 강도 · 금요일",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s"
+        ],
+        "en": [
+          "// Bill Starr Advanced 5×5 · 3 weeks volume + 3 weeks intensity.",
+          "name: Bill Starr Advanced 5×5",
+          "description: Three weeks of 5×5 volume, then three weeks of 3×3 intensity. Train heavy, light, and medium three days a week.",
+          "schedule: mon,wed,fri",
+          "## Week 1 · Volume · Monday",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Week 1 · Volume · Wednesday",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## Week 1 · Volume · Friday",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Week 2 · Volume · Monday",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Week 2 · Volume · Wednesday",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## Week 2 · Volume · Friday",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Week 3 · Volume · Monday",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Week 3 · Volume · Wednesday",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## Week 3 · Volume · Friday",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Week 4 · Intensity · Monday",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Week 4 · Intensity · Wednesday",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## Week 4 · Intensity · Friday",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Week 5 · Intensity · Monday",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Week 5 · Intensity · Wednesday",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## Week 5 · Intensity · Friday",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Week 6 · Intensity · Monday",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Week 6 · Intensity · Wednesday",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## Week 6 · Intensity · Friday",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s"
+        ],
+        "vi": [
+          "// Bill Starr 5×5 nâng cao · 3 tuần khối lượng + 3 tuần cường độ.",
+          "name: Bill Starr 5×5 nâng cao",
+          "description: Ba tuần tích khối lượng 5×5, rồi ba tuần tăng cường độ 3×3. Tập nặng, nhẹ và vừa ba buổi mỗi tuần.",
+          "schedule: mon,wed,fri",
+          "## Tuần 1 · Khối lượng · Thứ Hai",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Tuần 1 · Khối lượng · Thứ Tư",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## Tuần 1 · Khối lượng · Thứ Sáu",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Tuần 2 · Khối lượng · Thứ Hai",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Tuần 2 · Khối lượng · Thứ Tư",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## Tuần 2 · Khối lượng · Thứ Sáu",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Tuần 3 · Khối lượng · Thứ Hai",
+          "squat / 5x5 / 20kg / +5kg / 180s",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Tuần 3 · Khối lượng · Thứ Tư",
+          "squat / 5x5 / 20kg / +5kg / 180s / 80%",
+          "deadlift / 5x5 / 40kg / +5kg / 240s",
+          "ohp / 5x5 / 20kg / +2.5kg / 180s",
+          "pull-up / 5x5 / bw / 180s",
+          "## Tuần 3 · Khối lượng · Thứ Sáu",
+          "squat / 1x5 / 20kg / +5kg / 180s / 90%",
+          "bench / 5x5 / 20kg / +2.5kg / 180s",
+          "row / 5x5 / 30kg / +2.5kg / 180s",
+          "## Tuần 4 · Cường độ · Thứ Hai",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Tuần 4 · Cường độ · Thứ Tư",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## Tuần 4 · Cường độ · Thứ Sáu",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Tuần 5 · Cường độ · Thứ Hai",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Tuần 5 · Cường độ · Thứ Tư",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## Tuần 5 · Cường độ · Thứ Sáu",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Tuần 6 · Cường độ · Thứ Hai",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s",
+          "## Tuần 6 · Cường độ · Thứ Tư",
+          "deadlift / 3x3 / 40kg / +5kg / 240s",
+          "ohp / 3x3 / 20kg / +2.5kg / 180s",
+          "pull-up / 3x3 / bw / 180s",
+          "## Tuần 6 · Cường độ · Thứ Sáu",
+          "squat / 3x3 / 20kg / +5kg / 240s",
+          "bench / 3x3 / 20kg / +2.5kg / 180s",
+          "row / 3x3 / 30kg / +2.5kg / 180s"
+        ]
+      }
+    }
+  ]
+}

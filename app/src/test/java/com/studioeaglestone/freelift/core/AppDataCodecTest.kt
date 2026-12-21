@@ -33,27 +33,53 @@ class AppDataCodecTest {
     fun `round trip keeps exercise type, target values and typed entries`() {
         val custom = ProgramTemplateParser.parse(
             "custom-types",
-            "name: Types\n## Day 1\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n",
+            "name: Types\n## Day 1\nHanging Knee Raise / 3x8 / bw / 90s\nWall Sit / 3x30s / 60s\n",
             "en",
             TestExercises.catalog,
         ).program!!
         val engine = WorkoutEngine()
         var data = AppData()
         data = engine.startWorkout(data, now = 100L)
-        repeat(3) { data = engine.completeSet(data, "custom-pull-up", now = 100L, program = custom) }
-        repeat(3) { data = engine.completeSet(data, "custom-plank", now = 100L, program = custom) }
+        repeat(3) { data = engine.completeSet(data, "custom-hanging-knee-raise", now = 100L, program = custom) }
+        repeat(3) { data = engine.completeSet(data, "custom-wall-sit", now = 100L, program = custom) }
         data = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = custom)
 
         val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
 
-        val pullUp = decoded.history.first().entries.first { it.exerciseId == "custom-pull-up" }
-        val plank = decoded.history.first().entries.first { it.exerciseId == "custom-plank" }
+        val pullUp = decoded.history.first().entries.first { it.exerciseId == "custom-hanging-knee-raise" }
+        val plank = decoded.history.first().entries.first { it.exerciseId == "custom-wall-sit" }
         assertEquals(ExerciseType.REPS, pullUp.exerciseType)
         assertEquals(ExerciseType.TIME, plank.exerciseType)
         assertEquals(9, pullUp.nextTargetValue)
         assertEquals(35, plank.nextTargetValue)
-        assertEquals(9, decoded.progress.getValue("custom-pull-up").targetValue)
-        assertEquals(35, decoded.progress.getValue("custom-plank").targetValue)
+        assertEquals(9, decoded.progress.getValue("custom-hanging-knee-raise").targetValue)
+        assertEquals(35, decoded.progress.getValue("custom-wall-sit").targetValue)
+    }
+
+    @Test
+    fun `round trip keeps roadmap stage and highest stage`() {
+        val data = AppData(
+            roadmapStage = RoadmapStage.INTERMEDIATE,
+            highestStage = RoadmapStage.ADVANCED,
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(RoadmapStage.INTERMEDIATE, decoded.roadmapStage)
+        assertEquals(RoadmapStage.ADVANCED, decoded.highestStage)
+    }
+
+    @Test
+    fun `missing or unknown roadmap stages default to beginner`() {
+        val legacy = AppDataCodec.decode("""{"onboardingDone": true}""")
+        assertEquals(RoadmapStage.BEGINNER, legacy.roadmapStage)
+        assertEquals(RoadmapStage.BEGINNER, legacy.highestStage)
+
+        val invalid = AppDataCodec.decode(
+            """{"roadmapStage":"NOT_A_STAGE","highestStage":"???"}""",
+        )
+        assertEquals(RoadmapStage.BEGINNER, invalid.roadmapStage)
+        assertEquals(RoadmapStage.BEGINNER, invalid.highestStage)
     }
 
     @Test
@@ -141,7 +167,7 @@ class AppDataCodecTest {
 
     @Test
     fun `round trip keeps active program and custom programs`() {
-        val text = "name: Mine\n## Day 1\nPlank / 3x30 / 0kg\n"
+        val text = "name: Mine\n## Day 1\nWall Sit / 3x30 / 0kg\n"
         val data = AppData(
             activeProgramId = "custom-1",
             customPrograms = mapOf("custom-1" to text),
@@ -154,6 +180,19 @@ class AppDataCodecTest {
         assertEquals("custom-1", decoded.activeProgramId)
         assertEquals(mapOf("custom-1" to text), decoded.customPrograms)
         assertEquals(2, decoded.nextDayIndex)
+    }
+
+    @Test
+    fun `round trip keeps custom program origins`() {
+        val data = AppData(
+            onboardingDone = true,
+            customPrograms = mapOf("custom-1" to "name: Mine\n## Day 1\nsquat / 5x5 / 20kg\n"),
+            customProgramOrigins = mapOf("custom-1" to MADCOW_PROGRAM_ID),
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(mapOf("custom-1" to MADCOW_PROGRAM_ID), decoded.customProgramOrigins)
     }
 
     @Test
@@ -240,6 +279,64 @@ class AppDataCodecTest {
         assertNull(decoded.profile)
         assertEquals(false, decoded.onboardingDone)
         assertNull(decoded.cycle)
+    }
+
+    @Test
+    fun `legacy custom accessory ids move to the built in library ids`() {
+        val data = AppData(
+            onboardingDone = true,
+            progress = AppData.defaultProgress() + mapOf(
+                "custom-plank" to ExerciseProgress(0.0, targetValue = 45),
+                "custom-dumbbell-bench-press" to ExerciseProgress(12.5),
+            ),
+            history = listOf(
+                WorkoutSession(
+                    id = 1,
+                    dayIndex = 0,
+                    dayTitle = "Day 1",
+                    startedAt = 1,
+                    finishedAt = 2,
+                    entries = listOf(
+                        SessionEntry(
+                            exerciseId = "custom-dumbbell-bench-press",
+                            weightKg = 12.5,
+                            completedSets = 3,
+                            targetSets = 3,
+                            targetReps = 8,
+                            failed = false,
+                            nextWeightKg = 12.5,
+                            exerciseName = "Dumbbell Bench Press",
+                        ),
+                    ),
+                ),
+            ),
+            activeWorkout = ActiveWorkout(
+                dayIndex = 0,
+                startedAt = 10,
+                completedSets = mapOf("custom-plank" to 1),
+                failedExercises = setOf("custom-leg-press"),
+            ),
+            cycle = ProgramCycle(
+                startedAt = 0,
+                startDay = ProgramDay.A,
+                startWeightsKg = mapOf("squat" to 20.0, "custom-dumbbell-row" to 10.0),
+            ),
+            goalWeightsKg = mapOf("custom-leg-press" to 80.0),
+            incrementOverridesKg = mapOf("custom-dumbbell-curl" to 2.5),
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(45, decoded.progress.getValue("plank").targetValue)
+        assertEquals(12.5, decoded.progress.getValue("db-bench").weightKg, 0.001)
+        assertNull(decoded.progress["custom-plank"])
+        assertEquals("db-bench", decoded.history.first().entries.first().exerciseId)
+        assertEquals("exercise.db-bench", decoded.history.first().entries.first().exerciseNameKey)
+        assertEquals(setOf("plank"), decoded.activeWorkout?.completedSets?.keys)
+        assertEquals(setOf("leg-press"), decoded.activeWorkout?.failedExercises)
+        assertEquals(10.0, decoded.cycle?.startWeightsKg?.get("db-row") ?: 0.0, 0.001)
+        assertEquals(80.0, decoded.goalWeightsKg.getValue("leg-press"), 0.001)
+        assertEquals(2.5, decoded.incrementOverridesKg.getValue("db-curl"), 0.001)
     }
 
     private fun activeWorkout(data: AppData): ActiveWorkout? = data.activeWorkout

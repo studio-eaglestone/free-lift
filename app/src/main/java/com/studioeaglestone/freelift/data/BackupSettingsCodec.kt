@@ -37,7 +37,14 @@ object BackupSettingsCodec {
                 put("warmupEnabled", settings.warmupEnabled)
                 put("periodicDeloadEnabled", settings.periodicDeloadEnabled)
                 put("trainingWeeks", PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks))
+                put("programTrainingWeeks", JSONObject().apply {
+                    for ((id, weeks) in settings.programTrainingWeeks) {
+                        put(id, PeriodizationCalculator.normalizedTrainingWeeks(weeks))
+                    }
+                })
                 put("deloadWeeks", PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
+                put("oneRepMaxAutoEstimate", settings.oneRepMaxAutoEstimate)
+                put("cycleIncreaseKg", settings.cycleIncreaseKg.coerceAtLeast(0.0))
                 put("restTimerSoundEnabled", settings.restTimerSoundEnabled)
                 put("celebrationAnimationEnabled", settings.celebrationAnimationEnabled)
                 put("failureIncreaseEnabled", settings.failureIncreaseEnabled)
@@ -97,6 +104,14 @@ object BackupSettingsCodec {
         deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(
             obj.optInt("deloadWeeks", PeriodizationCalculator.DEFAULT_DELOAD_WEEKS),
         ),
+        programTrainingWeeks = obj.optJSONObject("programTrainingWeeks")?.let { map ->
+            map.keys().asSequence().mapNotNull { id ->
+                val weeks = map.optInt(id, 0)
+                if (id.isBlank() || weeks <= 0) null else id to PeriodizationCalculator.normalizedTrainingWeeks(weeks)
+            }.toMap()
+        }.orEmpty(),
+        oneRepMaxAutoEstimate = obj.optBoolean("oneRepMaxAutoEstimate", true),
+        cycleIncreaseKg = obj.optDouble("cycleIncreaseKg", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
         restTimerSoundEnabled = obj.optBoolean("restTimerSoundEnabled", true),
         celebrationAnimationEnabled = obj.optBoolean("celebrationAnimationEnabled", true),
         failureIncreaseEnabled = obj.optBoolean("failureIncreaseEnabled", false),

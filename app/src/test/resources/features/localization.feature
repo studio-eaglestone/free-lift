@@ -8,7 +8,7 @@ Feature: Program localization
       name: [ko] 나만의 운동 | [en] My Workout | [vi] Chương trình của tôi | [ja] 私のプログラム
       description: [ko] 한국어 설명 | [en] English description | [vi] Mô tả tiếng Việt | [ja] 説明
       ## [ko] 운동 A | [en] Workout A | [vi] Buổi A | [ja] ワークアウト A
-      [ko] 플랭크 | [en] Plank | [vi] Plank | [ja] プランク / 3x30s / 60s
+      [ko] 월 싯 | [en] Wall Sit | [vi] Wall Sit | [ja] ウォールシット / 3x30s / 60s
       """
     Then the template is valid
     And the program name is "<name>"
@@ -16,7 +16,7 @@ Feature: Program localization
     And the day titles are:
       | <day> |
     And exercise 1 on day 1 has:
-      | id | custom-plank |
+      | id | custom-wall-sit |
       | name | <exercise> |
       | type | TIME |
       | sets | 3 |
@@ -25,17 +25,17 @@ Feature: Program localization
 
     Examples:
       | locale | name             | description       | day        | exercise |
-      | ko     | 나만의 운동      | 한국어 설명       | 운동 A     | 플랭크   |
-      | ko-KR  | 나만의 운동      | 한국어 설명       | 운동 A     | 플랭크   |
-      | ko_KR  | 나만의 운동      | 한국어 설명       | 운동 A     | 플랭크   |
-      | en     | My Workout       | English description | Workout A | Plank  |
-      | en-US  | My Workout       | English description | Workout A | Plank  |
-      | vi     | Chương trình của tôi | Mô tả tiếng Việt | Buổi A | Plank |
-      | vi-VN  | Chương trình của tôi | Mô tả tiếng Việt | Buổi A | Plank |
-      | ja     | 私のプログラム   | 説明              | ワークアウト A | プランク |
-      | ja-JP  | 私のプログラム   | 説明              | ワークアウト A | プランク |
-      | fr     | My Workout       | English description | Workout A | Plank  |
-      | th-TH  | My Workout       | English description | Workout A | Plank  |
+      | ko     | 나만의 운동      | 한국어 설명       | 운동 A     | 월 싯   |
+      | ko-KR  | 나만의 운동      | 한국어 설명       | 운동 A     | 월 싯   |
+      | ko_KR  | 나만의 운동      | 한국어 설명       | 운동 A     | 월 싯   |
+      | en     | My Workout       | English description | Workout A | Wall Sit  |
+      | en-US  | My Workout       | English description | Workout A | Wall Sit  |
+      | vi     | Chương trình của tôi | Mô tả tiếng Việt | Buổi A | Wall Sit |
+      | vi-VN  | Chương trình của tôi | Mô tả tiếng Việt | Buổi A | Wall Sit |
+      | ja     | 私のプログラム   | 説明              | ワークアウト A | ウォールシット |
+      | ja-JP  | 私のプログラム   | 説明              | ワークアウト A | ウォールシット |
+      | fr     | My Workout       | English description | Workout A | Wall Sit  |
+      | th-TH  | My Workout       | English description | Workout A | Wall Sit  |
 
   Scenario Outline: Region specific tags match base language requests
     Given a template in locale "<locale>":
@@ -199,12 +199,12 @@ Feature: Program localization
       """
       name: Bilingual
       ## Day
-      [ko] 플랭크 | [en] Plank / 3x30s / 60s
+      [ko] 월 싯 | [en] Wall Sit / 3x30s / 60s
       [ko] 스쿼트 | [en] Squat / 5x5 / 20kg
       """
     Then the template is valid
     And exercise 1 on day 1 has:
-      | id | custom-plank |
+      | id | custom-wall-sit |
       | name | <plank> |
       | type | TIME |
       | sets | 3 |
@@ -216,29 +216,29 @@ Feature: Program localization
 
     Examples:
       | locale | plank  |
-      | ko     | 플랭크 |
-      | en     | Plank  |
-      | vi     | Plank  |
-      | ja     | Plank  |
+      | ko     | 월 싯 |
+      | en     | Wall Sit  |
+      | vi     | Wall Sit  |
+      | ja     | Wall Sit  |
 
   Scenario Outline: Tagged custom exercises keep stable Unicode ids across languages
     Given a template in locale "<locale>":
       """
       name: Bilingual
       ## Day
-      [ko] 플랭크 | [en] Plank / 3x30 / 0kg
+      [ko] 월 싯 | [en] Wall Sit / 3x30 / 0kg
       [ja] スクワット / 5x5 / 20kg
       [ar] ضغط الصدر / 5x5 / 20kg
       [ar] ضغط الكتف / 5x5 / 20kg
       """
     Then the template is valid
     And the exercise ids on day 1 are:
-      | custom-plank |
+      | custom-wall-sit |
       | custom-スクワット |
       | custom-ضغط-الصدر |
       | custom-ضغط-الكتف |
     And exercise 1 on day 1 has:
-      | id | custom-plank |
+      | id | custom-wall-sit |
       | name | <plankName> |
     And exercise 2 on day 1 has:
       | name | <jaName> |
@@ -249,8 +249,8 @@ Feature: Program localization
 
     Examples:
       | locale | plankName | jaName    |
-      | ko     | 플랭크    | スクワット |
-      | en     | Plank     | スクワット |
-      | ja     | Plank     | スクワット |
-      | ar     | Plank     | スクワット |
-      | vi     | Plank     | スクワット |
+      | ko     | 월 싯    | スクワット |
+      | en     | Wall Sit     | スクワット |
+      | ja     | Wall Sit     | スクワット |
+      | ar     | Wall Sit     | スクワット |
+      | vi     | Wall Sit     | スクワット |

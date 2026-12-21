@@ -5,12 +5,12 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import com.studioeaglestone.freelift.R
 
-/** Plays the short CC0 cheer sound that goes with the workout celebration. */
+/** Plays the bundled workout completion sound (`res/raw/celebration.mp3`). */
 object CelebrationSound {
     fun play(context: Context) {
         runCatching {
             val appContext = context.applicationContext
-            val descriptor = appContext.resources.openRawResourceFd(R.raw.celebration_cheer)
+            val descriptor = appContext.resources.openRawResourceFd(R.raw.celebration)
             try {
                 val player = MediaPlayer()
                 player.setAudioAttributes(

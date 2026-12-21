@@ -30,10 +30,9 @@ These libraries are licensed under the Apache License, Version 2.0: https://www.
 
 ## Audio
 
-FreeLift bundles two short sound effects, both released under CC0 1.0:
+FreeLift bundles one short third-party sound effect, released under CC0 1.0:
 
 - **Rest timer bell** (`res/raw/rest_timer_bell.ogg`): CC0 boxing-bell sound effect.
-- **Workout cheer** (`res/raw/celebration_cheer.ogg`): "Cheers" by Nocturnal_Vanguard (AuraVoice) on OpenGameArt, https://opengameart.org/content/cheers-0, CC0 1.0.
 
 ## Test dependencies
 

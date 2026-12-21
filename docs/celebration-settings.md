@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; CC0 cheer sound `res/raw/celebration_cheer.ogg`; vibration switch deferred).
+Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; bundled completion sound `res/raw/celebration.mp3`; vibration switch deferred).
 
 Status date: 2026-12-20
 
@@ -53,7 +53,7 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   accent colors plus a few neutrals. No endless rain.
 - Render as a non-blocking overlay behind/around the summary. Do not block buttons or steal focus.
 - Always show the normal completion title and summary without animation. Confetti is decorative.
-- Skip confetti and the cheer sound when any set failed or was left incomplete (including an early
+- Skip confetti and the completion sound when any set failed or was left incomplete (including an early
   finish), so a failed workout does not get a celebration.
 - Skip confetti when any of these conditions is true:
   - the workout has a failed or incomplete set (`WorkoutInsights.hasFailure(session)`), or
@@ -64,16 +64,15 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   are off, show the static completion state and optionally a short note in Settings.
 - Stop the effect when the screen leaves composition or the app is backgrounded. Do not keep a
   frame loop running after the burst.
-- The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when a
-  successful summary opens (no failed or incomplete sets). The sound is played by `CelebrationSound` with media usage, so it follows media
+- The celebration switch also plays the bundled completion sound (`res/raw/celebration.mp3`, 1.57 s MP3) when a
+  successful summary opens (no failed or incomplete sets). `CelebrationSound` plays it with media usage, so it follows media
   volume and mute. It plays even when system animations are off, because only the confetti motion is
-  skipped then. Both celebration tiers play this same cheer once; no extra sound asset is added.
+  skipped then. Both celebration tiers play this same sound once; no extra sound asset is added.
+- Sound source: `res/raw/celebration.mp3`, supplied with the app.
 - Above plan tier: when the session is clean and extra reps or seconds exceed the plan, the
   overlay uses 180 paper pieces, 48 slowly twinkling gold/white sparkles, 2.4 seconds, and top
   plus side bursts. The summary also shows an **Above plan** card with the exact bonus reps
   or seconds and volume. The card stays visible with animations off. All gates above still apply.
-- Sound source: "Cheers" by Nocturnal_Vanguard (AuraVoice) on OpenGameArt
-  (https://opengameart.org/content/cheers-0), CC0 1.0, 2.0 s OGG Vorbis.
 
 ## Technical options
 

@@ -203,6 +203,8 @@ class WorkoutEngine {
         increaseOnFailure: Boolean = false,
         deloadOnFailure: Boolean = true,
         recoveryWeek: Boolean = false,
+        weeklyProgram: Boolean = false,
+        advancedProgram: Boolean = false,
         barWeightKg: Double = WeightMath.barKg(unit),
     ): AppData {
         val active = data.activeWorkout ?: return data
@@ -221,16 +223,29 @@ class WorkoutEngine {
                 completed < exercise.sets ||
                 plannedReps.any { value -> value < currentTarget }
             val (next, deloaded) = if (advanceProgress) {
-                advance(
-                    current,
-                    failed,
-                    unit,
-                    exercise,
-                    data.incrementFor(exercise, unit),
-                    increaseOnFailure,
-                    deloadOnFailure,
-                    barWeightKg,
-                )
+                if (weeklyProgram) {
+                    advanceWeekly(
+                        current = current,
+                        failed = failed,
+                        unit = unit,
+                        exercise = exercise,
+                        isLastDayForExercise = !hasLaterDayWithExercise(program, active.dayIndex, exercise.id),
+                        fixedStepKg = if (advancedProgram) data.incrementFor(exercise, unit) else null,
+                        deloadOnFailure = deloadOnFailure,
+                        barWeightKg = barWeightKg,
+                    )
+                } else {
+                    advance(
+                        current,
+                        failed,
+                        unit,
+                        exercise,
+                        data.incrementFor(exercise, unit),
+                        increaseOnFailure,
+                        deloadOnFailure,
+                        barWeightKg,
+                    )
+                }
             } else {
                 current to false
             }
@@ -274,6 +289,58 @@ class WorkoutEngine {
 
     private fun currentExercise(program: WorkoutProgram, active: ActiveWorkout, exerciseId: String): Exercise? =
         program.exercisesFor(active.dayIndex).firstOrNull { it.id == exerciseId }
+
+    /** True when a later day in the same program week trains [exerciseId] again. */
+    private fun hasLaterDayWithExercise(program: WorkoutProgram, dayIndex: Int, exerciseId: String): Boolean =
+        program.days.drop(dayIndex + 1).any { day -> day.exercises.any { it.id == exerciseId } }
+
+    /**
+     * Madcow-style weekly progression: a missed lift holds its weight and resets 10% after three
+     * failures in a row. A successful lift adds about 2.5% only on its last training day of the week.
+     */
+    private fun advanceWeekly(
+        current: ExerciseProgress,
+        failed: Boolean,
+        unit: WeightUnit,
+        exercise: Exercise,
+        isLastDayForExercise: Boolean,
+        fixedStepKg: Double?,
+        deloadOnFailure: Boolean,
+        barWeightKg: Double,
+    ): Pair<ExerciseProgress, Boolean> {
+        if (exercise.type != ExerciseType.WEIGHT_REPS) {
+            return advance(
+                current = current,
+                failed = failed,
+                unit = unit,
+                exercise = exercise,
+                stepKg = 0.0,
+                deloadOnFailure = deloadOnFailure,
+                barWeightKg = barWeightKg,
+            )
+        }
+        if (!failed) {
+            val next = if (isLastDayForExercise && current.weightKg > 0.0) {
+                val increase = fixedStepKg ?: max(
+                    WeightMath.incrementKg(unit),
+                    current.weightKg * (WEEKLY_INCREASE_FACTOR - 1.0),
+                )
+                WeightMath.roundToIncrement(current.weightKg + increase, unit)
+            } else {
+                current.weightKg
+            }
+            return ExerciseProgress(next) to false
+        }
+        return advance(
+            current = current,
+            failed = true,
+            unit = unit,
+            exercise = exercise,
+            stepKg = 0.0,
+            deloadOnFailure = deloadOnFailure,
+            barWeightKg = barWeightKg,
+        )
+    }
 
     private fun advance(
         current: ExerciseProgress,
@@ -349,6 +416,7 @@ class WorkoutEngine {
         const val MAX_SET_VALUE = 999
         const val REPS_INCREMENT = 1
         const val TIME_INCREMENT_SECONDS = 5
+        const val WEEKLY_INCREASE_FACTOR = 1.025
         private const val DELOAD_FACTOR = 0.9
     }
 }

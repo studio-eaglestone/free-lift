@@ -50,11 +50,13 @@ import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.Experience
 import com.studioeaglestone.freelift.core.Sex
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.StartingWeightCalculator
 import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import com.studioeaglestone.freelift.i18n.buildLanguageOptions
@@ -95,6 +97,7 @@ fun OnboardingScreen(
     var profileForResult by remember { mutableStateOf<UserProfile?>(null) }
     var suggestions by remember { mutableStateOf<Map<String, StartingWeightCalculator.Suggestion>>(emptyMap()) }
     var editedTexts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var onboardingTermId by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = step > STEP_WELCOME) {
         step -= 1
@@ -234,6 +237,11 @@ fun OnboardingScreen(
 
                     if (experienceChosen && experience == Experience.REGULAR) {
                         Text(
+                            text = strings["onboarding.stage_regular_hint"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
                             text = strings["onboarding.recent_10rm_title"],
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(top = 8.dp),
@@ -357,6 +365,19 @@ fun OnboardingScreen(
                         description = strings["onboarding.result_description"],
                     )
                     if (profile != null) {
+                        OnboardingStageCard(strings = strings)
+                        val startWeightsKg = Exercises.all.mapNotNull { exercise ->
+                            suggestions[exercise.id]?.let { suggestion -> exercise.id to suggestion.weightKg }
+                        }.toMap()
+                        Text(
+                            text = strings.format(
+                                "onboarding.start_level",
+                                "rank" to levelRankName(viewModel.startLevel(profile, startWeightsKg).rank, strings),
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                         Exercises.all.forEach { exercise ->
                             val suggestion = suggestions[exercise.id]
                             if (suggestion != null) {
@@ -431,6 +452,10 @@ fun OnboardingScreen(
                 )
             }
         }
+    }
+
+    onboardingTermId?.let { id ->
+        GlossaryDialog(termId = id, strings = strings, onDismiss = { onboardingTermId = null })
     }
 }
 
@@ -815,6 +840,41 @@ private fun resultReason(
         "factor" to String.format(Locale.US, "%.2f", suggestion.factor),
         "weight" to WeightMath.format(suggestion.weightKg, unit),
     )
+}
+
+@Composable
+private fun OnboardingStageCard(strings: AppStrings) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = strings.format(
+                    "onboarding.stage_route",
+                    "stage" to strings["roadmap.stage_beginner"],
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = strings["programs.fit_base"],
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = strings["onboarding.cycle_goal"],
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 private fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()

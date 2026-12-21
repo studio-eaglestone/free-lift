@@ -15,10 +15,12 @@ enum class DeloadPhase(val code: String) {
 
 /** How the working weights of a new cycle are chosen. */
 enum class CycleWeightMode(val code: String) {
-    /** Keep the pre-recovery weights and add the cycle increase. */
+    /** Default: keep the pre-recovery weights and add any cycle increase. */
     PREVIOUS("previous"),
     /** Wave: return to the weight that started the finished cycle, then add the cycle increase. */
-    CYCLE_START("cycle_start");
+    CYCLE_START("cycle_start"),
+    /** Start higher than the previous cycle start by a user-entered amount. */
+    HIGHER("higher_from_start");
 
     companion object {
         fun fromCode(code: String?): CycleWeightMode =
@@ -64,8 +66,8 @@ object PeriodizationCalculator {
     const val MIN_DELOAD_WEEKS = 1
     const val MAX_DELOAD_WEEKS = 8
     const val DEFAULT_DELOAD_WEEKS = 1
-    val PRESET_TRAINING_WEEKS = 4..8
-    val PRESET_DELOAD_WEEKS = 1..2
+    val PRESET_TRAINING_WEEKS = listOf(8, 12, 16)
+    val PRESET_DELOAD_WEEKS = listOf(1, 2)
     const val DELOAD_LOAD_PERCENT = 90
     const val DELOAD_SET_PERCENT = 60
 
@@ -277,10 +279,11 @@ object PeriodizationCalculator {
         val block = data.deloadBlock ?: return data
         val progress = data.progress.mapValues { (id, value) ->
             if (id in weightedExerciseIds) {
-                val base = if (mode == CycleWeightMode.CYCLE_START) {
-                    previousStartWeightsKg[id] ?: value.weightKg
-                } else {
-                    value.weightKg
+                val base = when (mode) {
+                    CycleWeightMode.PREVIOUS -> value.weightKg
+                    CycleWeightMode.CYCLE_START,
+                    CycleWeightMode.HIGHER,
+                    -> previousStartWeightsKg[id] ?: value.weightKg
                 }
                 value.copy(
                     weightKg = WeightMath.roundToIncrement(base + increaseKg, unit),

@@ -1,0 +1,22 @@
+// Madcow 5×5
+// Định dạng: tên bài tập / số hiệp x số lần / mức tạ bắt đầu / mức tăng (tùy chọn) / nghỉ (tùy chọn) / tỷ lệ tạ (tùy chọn)
+// Bài tập có sẵn dùng ID cố định (squat, bench, row, ohp, deadlift) hoặc tên bài tập trong ngôn ngữ này.
+name: Madcow 5×5
+description: Tăng tạ mỗi tuần. Thứ Hai nặng, thứ Tư nhẹ, thứ Sáu vừa.
+schedule: mon,wed,fri
+
+# Week
+## Thứ Hai · Ngày nặng
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
+
+## Thứ Tư · Ngày nhẹ
+squat / 4x5 / 20kg / +2.5kg / 180s / 72.5%
+ohp / 5x5 / 20kg
+deadlift / 1x5 / 40kg
+
+## Thứ Sáu · Ngày vừa
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg

@@ -13,6 +13,15 @@ private val WEEKDAY_SUFFIXES = listOf("mon", "tue", "wed", "thu", "fri", "sat", 
 internal fun Exercise.displayName(strings: AppStrings): String =
     nameKey?.let { strings[it] } ?: name.ifBlank { id }
 
+/** One short localized line for built-in exercises, for example "Barbell · Chest". */
+internal fun Exercise.summaryLine(strings: AppStrings): String? {
+    val parts = listOfNotNull(
+        equipment?.let { strings["exercise.equipment.${it.code}"] },
+        primaryMuscle?.let { strings["exercise.muscle.${it.code}"] },
+    )
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
+
 internal fun SessionEntry.displayName(strings: AppStrings): String =
     exerciseNameKey?.let { strings[it] }
         ?: exerciseName.ifBlank {

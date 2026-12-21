@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -77,13 +82,18 @@ import com.studioeaglestone.freelift.core.WorkoutOutcome
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.dayAnchorMillis
+import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
+import com.studioeaglestone.freelift.core.isRoadmapProgram
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.CelebrationSound
 import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.cycleWeeksFor
 import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -91,6 +101,8 @@ fun WorkoutScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
     modifier: Modifier = Modifier,
+    onOpenPrograms: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val data = viewModel.data
     val unit = viewModel.settings.unit
@@ -102,8 +114,7 @@ fun WorkoutScreen(
     val dayTitle = program.dayTitle(dayIndex)
     val exercises = viewModel.displayExercises(program, dayIndex)
     val deloadActive = viewModel.isDeloadActive()
-    val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
-    val showStarterCycle = showCycle && !viewModel.settings.periodicDeloadEnabled
+    val isRoadmap = isRoadmapProgram(data.activeProgramId, data.customProgramOrigins)
     val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
     val failureIncreases = viewModel.settings.failureMode() == FailureMode.INCREASE
 
@@ -114,10 +125,15 @@ fun WorkoutScreen(
     var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
     var showCancelConfirm by rememberSaveable { mutableStateOf(false) }
     var showEarlyDeloadConfirm by rememberSaveable { mutableStateOf(false) }
+    var showLevelDetail by rememberSaveable { mutableStateOf(false) }
     var repsDialogExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var repsDialogSetIndex by rememberSaveable { mutableStateOf(-1) }
     var pendingRepsKey by rememberSaveable { mutableStateOf("") }
     var pendingRepsValue by rememberSaveable { mutableStateOf(0) }
+    var expandedDoneId by rememberSaveable { mutableStateOf("") }
+    val scrollState = rememberScrollState()
+    val exerciseTops = remember { mutableStateMapOf<String, Int>() }
+    val scrollTopPaddingPx = with(LocalDensity.current) { 8.dp.roundToPx() }
 
     val allSetsDone = active != null && !WorkoutInsights.hasRemainingSets(exercises, active)
     val progress = active?.let { WorkoutInsights.setProgress(exercises, it) }
@@ -125,6 +141,29 @@ fun WorkoutScreen(
         exercises.firstOrNull { exercise ->
             (workout.completedSets[exercise.id] ?: 0) < workout.totalSets(exercise)
         }
+    }
+    val currentExerciseId = currentExercise?.id
+    LaunchedEffect(active?.startedAt, currentExerciseId) {
+        expandedDoneId = ""
+        val id = currentExerciseId ?: return@LaunchedEffect
+        if (active == null) return@LaunchedEffect
+        var target = exerciseTops[id]
+        var attempts = 0
+        while (target == null && attempts < 8) {
+            withFrameNanos { }
+            target = exerciseTops[id]
+            attempts++
+        }
+        target ?: return@LaunchedEffect
+        // Wait for completed cards to collapse so the target position is final.
+        repeat(2) { withFrameNanos { } }
+        val settled = exerciseTops[id] ?: target
+        val targetScroll = if (exercises.firstOrNull()?.id == id) {
+            0
+        } else {
+            (settled - scrollTopPaddingPx).coerceAtLeast(0)
+        }
+        scrollState.animateScrollTo(targetScroll)
     }
     val currentSetKey = currentExercise?.let { exercise ->
         "${exercise.id}#${active.startedAt}#${active.completedSets[exercise.id] ?: 0}"
@@ -192,7 +231,7 @@ fun WorkoutScreen(
         PeriodizationCalculator.status(
             data = data,
             periodicDeloadEnabled = true,
-            trainingWeeks = viewModel.settings.trainingWeeks,
+            trainingWeeks = viewModel.settings.cycleWeeksFor(data.activeProgramId),
             deloadWeeks = viewModel.settings.deloadWeeks,
         )
     } else {
@@ -204,32 +243,55 @@ fun WorkoutScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (active == null) {
-                WeekStrip(data = data, strings = strings, now = now)
-                if (showStarterCycle) {
-                    CycleCard(
-                        data = data,
-                        unit = unit,
-                        strings = strings,
-                        now = now,
-                    )
+                WeekStrip(data = data, program = program, strings = strings, now = now)
+                periodizationStatus?.let { status ->
+                    val planLine = when (status.phase) {
+                        DeloadPhase.TRAINING -> {
+                            val remaining = status.trainingRemaining
+                            val weekly = data.schedule.weeklyTarget().coerceAtLeast(1)
+                            val key = if (remaining in 1..weekly) {
+                                "periodization.week_plan_next"
+                            } else {
+                                "periodization.week_plan_training"
+                            }
+                            strings.format(key, "remaining" to remaining.toString())
+                        }
+                        DeloadPhase.DELOAD -> strings.format(
+                            "periodization.week_plan_deload",
+                            "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                        )
+                        DeloadPhase.COMPLETE -> strings["periodization.week_plan_complete"]
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = planLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
                 }
-                PeriodizationCard(
-                    data = data,
-                    settings = viewModel.settings,
+                val level = viewModel.strengthLevel()
+                GuideCard(
+                    level = level,
                     strings = strings,
-                    now = now,
-                    activeWorkout = false,
-                    deloadSets = periodizationDeloadSets,
-                    onStartEarly = { showEarlyDeloadConfirm = true },
+                    onOpenLevel = {
+                        if (viewModel.data.profile == null) onOpenSettings() else showLevelDetail = true
+                    },
                 )
 
                 Text(
-                    text = strings["workout.next"],
+                    text = if (nextDate == todayStart) strings["workout.today_title"] else strings["workout.next"],
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -301,16 +363,6 @@ fun WorkoutScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                PeriodizationCard(
-                    data = data,
-                    settings = viewModel.settings,
-                    strings = strings,
-                    now = now,
-                    activeWorkout = true,
-                    deloadSets = periodizationDeloadSets,
-                    onStartEarly = { showEarlyDeloadConfirm = true },
-                )
-
                 exercises.forEach { exercise ->
                     val isCurrent = exercise.id == currentExercise?.id
                     val weightKg = viewModel.workingWeightKg(exercise)
@@ -325,6 +377,20 @@ fun WorkoutScreen(
                     } else {
                         null
                     }
+                    val completedSets = active.completedSets[exercise.id] ?: 0
+                    val totalSets = active.totalSets(exercise)
+                    val isDone = completedSets >= totalSets
+                    val collapsed = isDone && !isCurrent && expandedDoneId != exercise.id
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coordinates ->
+                                val top = coordinates.positionInParent().y.roundToInt()
+                                if (exerciseTops[exercise.id] != top) {
+                                    exerciseTops[exercise.id] = top
+                                }
+                            },
+                    ) {
                     ExerciseCard(
                         exercise = exercise,
                         activeWorkout = active,
@@ -336,6 +402,10 @@ fun WorkoutScreen(
                             0
                         },
                         isCurrent = isCurrent,
+                        collapsed = collapsed,
+                        onToggleCollapsed = {
+                            expandedDoneId = if (expandedDoneId == exercise.id) "" else exercise.id
+                        },
                         unit = unit,
                         strings = strings,
                         lastResultText = if (isCurrent) lastResultLines[exercise.id] else null,
@@ -369,6 +439,7 @@ fun WorkoutScreen(
                         weightAdjustEnabled = !deloadActive,
                         onOpenPlate = { plateExerciseId = exercise.id },
                     )
+                    }
                 }
 
                 if (!allSetsDone) {
@@ -560,6 +631,20 @@ fun WorkoutScreen(
                 onDismiss = { repsDialogExerciseId = null },
             )
         }
+    }
+
+    if (showLevelDetail) {
+        LevelDetailDialog(
+            level = viewModel.strengthLevel(),
+            profile = viewModel.data.profile,
+            unit = unit,
+            strings = strings,
+            onDismiss = { showLevelDetail = false },
+            onEditProfile = {
+                showLevelDetail = false
+                onOpenSettings()
+            },
+        )
     }
 
     if (showCancelConfirm) {
@@ -833,6 +918,8 @@ private fun ExerciseCard(
     targetValue: Int,
     failureCount: Int,
     isCurrent: Boolean,
+    collapsed: Boolean,
+    onToggleCollapsed: () -> Unit,
     unit: WeightUnit,
     strings: AppStrings,
     lastResultText: String?,
@@ -856,6 +943,7 @@ private fun ExerciseCard(
     val totalSets = activeWorkout.totalSets(exercise)
     val completedReps = activeWorkout.completedReps[exercise.id].orEmpty()
     val failed = exercise.id in activeWorkout.failedExercises
+    val canToggle = completedSets >= totalSets && !isCurrent
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -874,7 +962,24 @@ private fun ExerciseCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (canToggle) {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = strings[
+                                    if (collapsed) "workout.expand_done_a11y" else "workout.collapse_done_a11y"
+                                ],
+                                onClick = onToggleCollapsed,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = exercise.displayName(strings),
@@ -886,6 +991,21 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (collapsed) {
+                        Text(
+                            text = doneSummaryLine(exercise, weightKg, completedReps, unit, strings),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (failed) {
+                            Text(
+                                text = strings["workout.failed_marked"],
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                     lastResultText?.let { line ->
                         Text(
                             text = line,
@@ -908,17 +1028,30 @@ private fun ExerciseCard(
                         )
                     }
                 }
-                Text(
-                    text = strings.format(
-                        "workout.set_progress",
-                        "done" to completedSets.toString(),
-                        "total" to totalSets.toString(),
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = strings.format(
+                            "workout.set_progress",
+                            "done" to completedSets.toString(),
+                            "total" to totalSets.toString(),
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (canToggle) {
+                        Text(
+                            text = if (collapsed) "▾" else "▴",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
+            if (!collapsed) {
             if (isCurrent && completedSets == 0 && warmupEnabled && exercise.type == ExerciseType.WEIGHT_REPS) {
                 val warmups = WarmupCalculator.calculate(
                     weightKg,
@@ -1085,7 +1218,29 @@ private fun ExerciseCard(
                     Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
                 }
             }
+            }
         }
+    }
+}
+
+private fun doneSummaryLine(
+    exercise: Exercise,
+    weightKg: Double,
+    completedReps: List<Int>,
+    unit: WeightUnit,
+    strings: AppStrings,
+): String {
+    val reps = completedReps.joinToString(" · ") { value ->
+        if (exercise.type == ExerciseType.TIME) {
+            strings.format("workout.seconds_value", "seconds" to value.toString())
+        } else {
+            strings.format("workout.reps_value", "reps" to value.toString())
+        }
+    }
+    return if (exercise.type == ExerciseType.WEIGHT_REPS) {
+        "${WeightMath.format(weightKg, unit)} · $reps"
+    } else {
+        reps
     }
 }
 
@@ -1546,6 +1701,7 @@ fun WorkoutSummaryDialog(
     periodizationLine: String? = null,
     recoveryWeek: Boolean = false,
     celebrationEnabled: Boolean = true,
+    levelUpLine: String? = null,
     newAchievements: List<Achievement> = emptyList(),
     failureCounts: Map<String, Int> = emptyMap(),
     onDismiss: () -> Unit,
@@ -1667,6 +1823,14 @@ fun WorkoutSummaryDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (levelUpLine != null) {
+                        Text(
+                            text = levelUpLine,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     if (cycleLine != null) {
                         Text(
                             text = cycleLine,
@@ -1696,7 +1860,7 @@ fun WorkoutSummaryDialog(
                         )
                         newAchievements.forEach { achievement ->
                             Text(
-                                text = "· ${strings[achievement.titleKey]}",
+                                text = "· ${achievement.title}",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

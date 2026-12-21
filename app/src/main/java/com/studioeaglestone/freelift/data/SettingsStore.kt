@@ -33,7 +33,13 @@ data class UserSettings(
     val warmupEnabled: Boolean = true,
     val periodicDeloadEnabled: Boolean = false,
     val trainingWeeks: Int = PeriodizationCalculator.DEFAULT_TRAINING_WEEKS,
+    /** Per-program cycle length in weeks. Missing entries use the program recommendation. */
+    val programTrainingWeeks: Map<String, Int> = emptyMap(),
     val deloadWeeks: Int = PeriodizationCalculator.DEFAULT_DELOAD_WEEKS,
+    /** Save an estimated 1RM from the last workout. When off, the user enters it by hand. */
+    val oneRepMaxAutoEstimate: Boolean = true,
+    /** Amount added to the previous cycle start for the higher-start mode, in kilograms. 0 = default. */
+    val cycleIncreaseKg: Double = 0.0,
     val restTimerSoundEnabled: Boolean = true,
     val celebrationAnimationEnabled: Boolean = true,
     val failureIncreaseEnabled: Boolean = false,
@@ -73,6 +79,7 @@ fun UserSettings.trainingPreset(): TrainingPreset {
     val recoveryWeeks = PeriodizationCalculator.normalizedDeloadWeeks(deloadWeeks)
     val steps = progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS)
     val cycleSteps = cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS)
+    if (programTrainingWeeks.isNotEmpty()) return TrainingPreset.CUSTOM
     fun matches(periodic: Boolean, mode: CycleWeightMode, nextIncrease: Boolean): Boolean =
         periodicDeloadEnabled == periodic &&
             weeks == 8 &&
@@ -97,6 +104,7 @@ fun UserSettings.trainingPreset(): TrainingPreset {
 
 fun UserSettings.withPreset(preset: TrainingPreset): UserSettings = when (preset) {
     TrainingPreset.BEGINNER_5X5 -> copy(
+        programTrainingWeeks = emptyMap(),
         periodicDeloadEnabled = false,
         trainingWeeks = 8,
         deloadWeeks = 1,
@@ -108,6 +116,7 @@ fun UserSettings.withPreset(preset: TrainingPreset): UserSettings = when (preset
         cycleIncreaseSteps = 1,
     )
     TrainingPreset.DELOAD_8_1 -> copy(
+        programTrainingWeeks = emptyMap(),
         periodicDeloadEnabled = true,
         trainingWeeks = 8,
         deloadWeeks = 1,
@@ -119,6 +128,7 @@ fun UserSettings.withPreset(preset: TrainingPreset): UserSettings = when (preset
         cycleIncreaseSteps = 1,
     )
     TrainingPreset.WAVE_5X5 -> copy(
+        programTrainingWeeks = emptyMap(),
         periodicDeloadEnabled = true,
         trainingWeeks = 8,
         deloadWeeks = 1,
@@ -131,6 +141,24 @@ fun UserSettings.withPreset(preset: TrainingPreset): UserSettings = when (preset
     )
     TrainingPreset.CUSTOM -> this
 }
+
+/**
+ * Cycle length for [programId]: the user's choice for that program, else the built-in
+ * recommendation, else the general [UserSettings.trainingWeeks] value.
+ */
+fun UserSettings.cycleWeeksFor(programId: String): Int {
+    val weeks = programTrainingWeeks[programId]
+        ?: com.studioeaglestone.freelift.core.ProgramCycleDefaults.recommendedWeeks(programId)
+        ?: trainingWeeks
+    return PeriodizationCalculator.normalizedTrainingWeeks(weeks)
+}
+
+fun UserSettings.effectiveCycleIncreaseKg(profile: EquipmentProfile): Double =
+    if (cycleIncreaseKg > 0.0) {
+        cycleIncreaseKg
+    } else {
+        com.studioeaglestone.freelift.core.ProgramCycleDefaults.defaultIncreaseKg(profile, unit)
+    }
 
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -146,9 +174,12 @@ class SettingsStore(context: Context) {
         trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(
             prefs.getInt(KEY_TRAINING_WEEKS, PeriodizationCalculator.DEFAULT_TRAINING_WEEKS),
         ),
+        programTrainingWeeks = decodeProgramWeeks(prefs.getString(KEY_PROGRAM_TRAINING_WEEKS, null)),
         deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(
             prefs.getInt(KEY_DELOAD_WEEKS, PeriodizationCalculator.DEFAULT_DELOAD_WEEKS),
         ),
+        oneRepMaxAutoEstimate = prefs.getBoolean(KEY_ONE_REP_MAX_AUTO, true),
+        cycleIncreaseKg = prefs.getFloat(KEY_CYCLE_INCREASE_KG, 0f).toDouble().takeIf { it > 0.0 } ?: 0.0,
         restTimerSoundEnabled = prefs.getBoolean(KEY_REST_TIMER_SOUND_ENABLED, true),
         celebrationAnimationEnabled = prefs.getBoolean(KEY_CELEBRATION_ANIMATION_ENABLED, true),
         failureIncreaseEnabled = prefs.getBoolean(KEY_FAILURE_INCREASE_ENABLED, false),
@@ -176,7 +207,10 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_WARMUP_ENABLED, settings.warmupEnabled)
             .putBoolean(KEY_PERIODIC_DELOAD_ENABLED, settings.periodicDeloadEnabled)
             .putInt(KEY_TRAINING_WEEKS, PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks))
+            .putString(KEY_PROGRAM_TRAINING_WEEKS, encodeProgramWeeks(settings.programTrainingWeeks))
             .putInt(KEY_DELOAD_WEEKS, PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks))
+            .putBoolean(KEY_ONE_REP_MAX_AUTO, settings.oneRepMaxAutoEstimate)
+            .putFloat(KEY_CYCLE_INCREASE_KG, if (settings.cycleIncreaseKg > 0.0) settings.cycleIncreaseKg.toFloat() else 0f)
             .putBoolean(KEY_REST_TIMER_SOUND_ENABLED, settings.restTimerSoundEnabled)
             .putBoolean(KEY_CELEBRATION_ANIMATION_ENABLED, settings.celebrationAnimationEnabled)
             .putBoolean(KEY_FAILURE_INCREASE_ENABLED, settings.failureIncreaseEnabled)
@@ -234,6 +268,20 @@ class SettingsStore(context: Context) {
         prefs.edit().clear().apply()
     }
 
+    private fun encodeProgramWeeks(map: Map<String, Int>): String =
+        map.entries.joinToString(";") { (id, weeks) -> "$id=${PeriodizationCalculator.normalizedTrainingWeeks(weeks)}" }
+
+    private fun decodeProgramWeeks(raw: String?): Map<String, Int> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return raw.split(";").mapNotNull { part ->
+            val pieces = part.split("=")
+            if (pieces.size != 2) return@mapNotNull null
+            val id = pieces[0].trim()
+            val weeks = pieces[1].trim().toIntOrNull() ?: return@mapNotNull null
+            if (id.isEmpty()) null else id to PeriodizationCalculator.normalizedTrainingWeeks(weeks)
+        }.toMap()
+    }
+
     private companion object {
         const val PREFS_NAME = "settings_prefs"
         const val KEY_UNIT = "unit"
@@ -245,7 +293,10 @@ class SettingsStore(context: Context) {
         const val KEY_WARMUP_ENABLED = "warmup_enabled"
         const val KEY_PERIODIC_DELOAD_ENABLED = "periodic_deload_enabled"
         const val KEY_TRAINING_WEEKS = "training_weeks"
+        const val KEY_PROGRAM_TRAINING_WEEKS = "program_training_weeks"
         const val KEY_DELOAD_WEEKS = "deload_weeks"
+        const val KEY_ONE_REP_MAX_AUTO = "one_rep_max_auto"
+        const val KEY_CYCLE_INCREASE_KG = "cycle_increase_kg"
         const val KEY_REST_TIMER_SOUND_ENABLED = "rest_timer_sound_enabled"
         const val KEY_CELEBRATION_ANIMATION_ENABLED = "celebration_animation_enabled"
         const val KEY_FAILURE_INCREASE_ENABLED = "failure_increase_enabled"

@@ -83,15 +83,6 @@ data class ExerciseHistoryItem(
     val entry: SessionEntry,
 )
 
-data class Achievement(
-    val id: String,
-    val titleKey: String,
-    val descriptionKey: String,
-    val unlocked: Boolean,
-    val progress: Int,
-    val target: Int,
-)
-
 data class WeeklyReport(
     val thisWeekSessions: Int,
     val lastWeekSessions: Int,
@@ -122,6 +113,30 @@ object HistoryStats {
     fun big3Best(data: AppData): Big3Best? = big3Points(data)
         .maxByOrNull { it.weightKg }
         ?.let { point -> Big3Best(totalKg = point.weightKg, time = startOfDay(point.time)) }
+
+    /**
+     * Best successful working set for each strength-level lift, taken from all history.
+     * Failed sets are ignored and the best set is the one with the highest estimated 1RM.
+     */
+    fun liftEvidence(data: AppData): Map<String, LiftEvidence> {
+        val best = mutableMapOf<String, Pair<LiftEvidence, Double>>()
+        for (session in data.history) {
+            for (entry in session.entries) {
+                if (entry.exerciseId !in LevelCalculator.LIFTS) continue
+                if (entry.exerciseType != ExerciseType.WEIGHT_REPS) continue
+                if (!isSuccess(entry) || entry.weightKg <= 0.0) continue
+                val reps = entry.repsPerSet.maxOrNull() ?: entry.targetReps
+                if (reps <= 0) continue
+                val evidence = LiftEvidence(entry.weightKg, reps)
+                val e1rm = estimateOneRepMax(entry.weightKg, min(reps, LevelCalculator.MAX_REPS_FOR_ESTIMATE))
+                val existing = best[entry.exerciseId]
+                if (existing == null || e1rm > existing.second) {
+                    best[entry.exerciseId] = evidence to e1rm
+                }
+            }
+        }
+        return best.mapValues { it.value.first }
+    }
 
     fun summary(data: AppData, now: Long): WorkoutSummaryStats {
         val todayStart = startOfDay(now)
@@ -413,29 +428,18 @@ object HistoryStats {
         )
     }
 
-    fun achievements(data: AppData, now: Long): List<Achievement> {
-        val sessions = data.history.size
-        val streak = weeklyStreak(data, now)
-        val volume = data.history.sumOf { session -> session.entries.sumOf { entryVolumeKg(it) } }
-        val goalReached = data.goalWeightsKg.any { (id, target) ->
-            target > 0.0 && currentWeightKg(data, id) >= target
-        }
-        return listOf(
-            achievement("first_workout", "history.badge_first_workout_title", "history.badge_first_workout_desc", sessions, 1),
-            achievement("sessions_10", "history.badge_sessions_10_title", "history.badge_sessions_10_desc", sessions, 10),
-            achievement("sessions_25", "history.badge_sessions_25_title", "history.badge_sessions_25_desc", sessions, 25),
-            achievement("sessions_50", "history.badge_sessions_50_title", "history.badge_sessions_50_desc", sessions, 50),
-            achievement("sessions_100", "history.badge_sessions_100_title", "history.badge_sessions_100_desc", sessions, 100),
-            achievement("streak_4", "history.badge_streak_4_title", "history.badge_streak_4_desc", streak, 4),
-            achievement("streak_12", "history.badge_streak_12_title", "history.badge_streak_12_desc", streak, 12),
-            achievement("volume_1t", "history.badge_volume_1t_title", "history.badge_volume_1t_desc", if (volume >= 1_000.0) 1 else 0, 1),
-            achievement("volume_10t", "history.badge_volume_10t_title", "history.badge_volume_10t_desc", if (volume >= 10_000.0) 1 else 0, 1),
-            achievement("goal_reached", "history.badge_goal_title", "history.badge_goal_desc", if (goalReached) 1 else 0, 1),
-        )
-    }
+    fun achievements(
+        data: AppData,
+        now: Long,
+        definitions: List<AchievementDefinition>,
+        locale: String,
+    ): List<Achievement> = AchievementRules.evaluate(data, now, definitions, locale)
 
-    fun unlockedAchievementIds(data: AppData, now: Long): Set<String> =
-        achievements(data, now).filter { it.unlocked }.map { it.id }.toSet()
+    fun unlockedAchievementIds(
+        data: AppData,
+        now: Long,
+        definitions: List<AchievementDefinition>,
+    ): Set<String> = AchievementRules.unlockedIds(data, now, definitions)
 
     fun currentWeightKg(data: AppData, exerciseId: String): Double {
         if (exerciseId == BIG3_EXERCISE_ID) return big3TotalKg(data) ?: 0.0
@@ -479,21 +483,6 @@ object HistoryStats {
         if (weightKg <= 0.0 || reps <= 0) return weightKg
         return weightKg * (1.0 + reps / 30.0)
     }
-
-    private fun achievement(
-        id: String,
-        titleKey: String,
-        descriptionKey: String,
-        value: Int,
-        target: Int,
-    ): Achievement = Achievement(
-        id = id,
-        titleKey = titleKey,
-        descriptionKey = descriptionKey,
-        unlocked = value >= target,
-        progress = min(value, target),
-        target = target,
-    )
 
     private fun startOfDay(time: Long): Long = CycleMath.startOfDayMillis(time)
 

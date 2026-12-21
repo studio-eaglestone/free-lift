@@ -18,6 +18,12 @@ data class ProgramSummary(
     val program: WorkoutProgram?,
     val builtIn: Boolean,
     val errors: List<TemplateError>,
+    /** True for extra programs loaded from the content catalogue. */
+    val content: Boolean = false,
+    /** Localized one-line fit note for extra programs. */
+    val fit: String? = null,
+    /** Recommended cycle length for extra programs. */
+    val recommendedWeeks: Int? = null,
 ) {
     val name: String get() = program?.name ?: id
     val description: String get() = program?.description.orEmpty()
@@ -26,10 +32,8 @@ data class ProgramSummary(
 /** Built-in template file IDs. Each language owns one clean template file per ID. */
 val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
     "base-5x5",
-    "base-5x5-plus",
-    "beginner-linear-5x5",
-    "upper-lower-4-day",
-    "push-pull-legs",
+    "madcow-5x5",
+    "advanced-531",
 )
 
 /**
@@ -37,13 +41,14 @@ val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
  *
  * Format:
  *   name: Program name
- *   description: [ko] 설명 | [en] Description | [vi] Mô tả
+ *   description: Program description
  *   # Week 1
- *   ## [ko] 운동 A | [en] Workout A | [vi] Buổi A
- *   Exercise (ID, any language name, or [ko] 이름 | [en] Name) / 5x5 / 20kg / +2.5kg / 180s
+ *   ## Workout A
+ *   Exercise name / 5x5 / 20kg / +2.5kg / 180s
  *
- * Built-in template files are single-language. Language-tagged text and older untagged
- * "Korean | English | Vietnamese" text stay readable for custom programs and imports.
+ * Built-in template files are single-language. Older custom programs and imports that
+ * still contain language tags or untagged "Korean | English | Vietnamese" text stay
+ * readable, but the editor help and template comments show one language only.
  */
 object ProgramTemplateParser {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)$")
@@ -51,6 +56,7 @@ object ProgramTemplateParser {
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT = Regex("^\\+\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val REST = Regex("^(\\d+)\\s*(s|sec|m|초)?$", RegexOption.IGNORE_CASE)
+    private val LOAD_PERCENT = Regex("^(\\d+(?:[.,]\\d+)?)%$")
     private val LOCALE_TAG = Regex("^\\[([A-Za-z0-9_-]+)]\\s*")
 
     private data class DayBuilder(
@@ -205,7 +211,7 @@ object ProgramTemplateParser {
             errors += TemplateError(lineNo, "template.error.exercise_format", mapOf("text" to line))
             return null
         }
-        if (parts.size > 5) {
+        if (parts.size > 6) {
             errors += TemplateError(lineNo, "template.error.too_many_fields", mapOf("text" to line))
             return null
         }
@@ -225,6 +231,7 @@ object ProgramTemplateParser {
         var weightKg = 0.0
         var incrementKg: Double? = null
         var restSeconds: Int? = null
+        var loadPercent = 100.0
 
         if (timeMatch != null) {
             type = ExerciseType.TIME
@@ -311,6 +318,16 @@ object ProgramTemplateParser {
                         return null
                     }
                 }
+
+                if (parts.size >= 6 && parts[5].isNotEmpty()) {
+                    val match = LOAD_PERCENT.matchEntire(parts[5])
+                    val value = match?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+                    if (value == null || value < 20.0 || value > 110.0) {
+                        errors += TemplateError(lineNo, "template.error.load_percent", mapOf("text" to parts[5]))
+                        return null
+                    }
+                    loadPercent = value
+                }
             }
         }
 
@@ -324,6 +341,7 @@ object ProgramTemplateParser {
                 incrementKg = incrementKg,
                 restSeconds = restSeconds,
                 type = type,
+                loadPercent = loadPercent,
             )
         } else {
             Exercise(
@@ -336,6 +354,7 @@ object ProgramTemplateParser {
                 incrementKg = incrementKg,
                 restSeconds = restSeconds,
                 type = type,
+                loadPercent = loadPercent,
             )
         }
     }
@@ -474,6 +493,9 @@ fun alignBuiltInProgram(program: WorkoutProgram, canonical: WorkoutProgram): Wor
                 "increment differs at $where"
             }
             require(exercise.restSeconds == expected.restSeconds) { "rest differs at $where" }
+            require(sameWeight(exercise.loadPercent, expected.loadPercent)) {
+                "load percent differs at $where"
+            }
             if (expected.nameKey == null) exercise.copy(id = expected.id) else exercise
         }
         day.copy(exercises = exercises)
@@ -485,3 +507,47 @@ private fun sameWeight(a: Double, b: Double): Boolean = kotlin.math.abs(a - b) <
 
 private fun sameOptionalWeight(a: Double?, b: Double?): Boolean =
     if (a == null || b == null) a == b else sameWeight(a, b)
+
+/** Small text edits for a stored template, used by the quick actions in Programs. */
+object ProgramTemplateEditor {
+    /**
+     * Replaces the exercise name in the selected day and exercise position.
+     * Keeps the rest of the line (sets, reps, weight, increment, rest) and all comments.
+     * Returns null for a blank name, a name with a slash, or an invalid position.
+     */
+    fun replaceExerciseName(
+        text: String,
+        dayIndex: Int,
+        exerciseIndex: Int,
+        newName: String,
+    ): String? {
+        val name = newName.trim()
+        if (name.isEmpty() || name.contains('/') || name.contains('\n') || name.contains('\r')) return null
+        if (dayIndex < 0 || exerciseIndex < 0) return null
+        val lines = text.lines().toMutableList()
+        var day = -1
+        var exercise = 0
+        for (index in lines.indices) {
+            val raw = lines[index]
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("//")) continue
+            if (trimmed.startsWith("##")) {
+                day += 1
+                exercise = 0
+                continue
+            }
+            if (trimmed.startsWith("#") || day < 0) continue
+            if (day == dayIndex && exercise == exerciseIndex) {
+                val slash = raw.indexOf('/')
+                if (slash < 0) return null
+                val indent = raw.takeWhile { it.isWhitespace() }
+                val beforeSlash = raw.substring(indent.length, slash)
+                val gap = beforeSlash.takeLastWhile { it == ' ' || it == '\t' }.ifEmpty { " " }
+                lines[index] = indent + name + gap + raw.substring(slash)
+                return lines.joinToString("\n")
+            }
+            exercise += 1
+        }
+        return null
+    }
+}

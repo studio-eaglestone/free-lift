@@ -90,7 +90,7 @@ class LanguagePackTest {
     fun `built in exercise names and aliases resolve in every language`() {
         val packs = loadPacks()
         val catalog = buildExerciseCatalog(packs.values)
-        for (exercise in Exercises.all) {
+        for (exercise in Exercises.library) {
             assertEquals(exercise.id, catalog.find(exercise.id)?.id)
             assertEquals(exercise.id, catalog.find(exercise.id.uppercase())?.id)
             for ((locale, pack) in packs) {
@@ -104,8 +104,27 @@ class LanguagePackTest {
     }
 
     @Test
+    fun `every library exercise has metadata and localized labels`() {
+        val packs = loadPacks()
+        for (exercise in Exercises.library) {
+            assertTrue("${exercise.id} has no equipment", exercise.equipment != null)
+            assertTrue("${exercise.id} has no primary muscle", exercise.primaryMuscle != null)
+        }
+        val equipmentCodes = com.studioeaglestone.freelift.core.ExerciseEquipment.entries.map { it.code }
+        val muscleCodes = com.studioeaglestone.freelift.core.ExerciseMuscle.entries.map { it.code }
+        for ((locale, pack) in packs) {
+            for (code in equipmentCodes) {
+                assertFalse("$locale missing equipment label $code", pack.strings["exercise.equipment.$code"].isNullOrBlank())
+            }
+            for (code in muscleCodes) {
+                assertFalse("$locale missing muscle label $code", pack.strings["exercise.muscle.$code"].isNullOrBlank())
+            }
+        }
+    }
+
+    @Test
     fun `exercise aliases reference known exercises and have no blank values`() {
-        val knownIds = Exercises.all.map { it.id }.toSet()
+        val knownIds = Exercises.library.map { it.id }.toSet()
         for ((locale, pack) in loadPacks()) {
             for ((id, aliases) in pack.exerciseAliases) {
                 assertTrue("$locale unknown exercise id: $id", id in knownIds)
@@ -118,9 +137,9 @@ class LanguagePackTest {
 
     @Test
     fun `exercise names and aliases do not conflict across exercises`() {
-        val owners = Exercises.all.associate { ExerciseCatalog.normalizeKey(it.id) to it.id }.toMutableMap()
+        val owners = Exercises.library.associate { ExerciseCatalog.normalizeKey(it.id) to it.id }.toMutableMap()
         for (pack in loadPacks().values.sortedBy { it.locale }) {
-            for (exercise in Exercises.all) {
+            for (exercise in Exercises.library) {
                 val names = listOfNotNull(pack.strings["exercise.${exercise.id}"]) +
                     pack.exerciseAliases[exercise.id].orEmpty()
                 for (name in names) {
@@ -145,6 +164,74 @@ class LanguagePackTest {
             val parsed = ProgramTemplateParser.parse("custom-sample", sample, locale, catalog)
             assertTrue("$locale sample errors: ${parsed.errors}", parsed.isValid)
             assertTrue(parsed.program!!.name.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `template syntax help and built-in templates do not describe other languages`() {
+        val localeTag = Regex("\\[[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?]")
+        for ((locale, pack) in loadPacks()) {
+            val help = pack.strings.getValue("editor.help")
+            assertFalse("$locale help has locale tags", localeTag.containsMatchIn(help))
+            assertFalse("$locale help mentions [locale]", help.contains("[locale]"))
+            assertFalse("$locale help has language tag hint", help.contains("[언어코드]"))
+        }
+        for ((locale, templates) in TestLanguagePacks.templates) {
+            for ((id, text) in templates) {
+                assertFalse("$locale/$id has locale tags", localeTag.containsMatchIn(text))
+                assertFalse("$locale/$id mentions [locale]", text.contains("[locale]"))
+            }
+        }
+    }
+
+    @Test
+    fun `every term marker has glossary entries in its pack`() {
+        val marker = Regex("\\{term_([a-z0-9_]+)\\}")
+        val packs = loadPacks()
+        for ((locale, pack) in packs) {
+            for ((key, value) in pack.strings) {
+                for (match in marker.findAll(value)) {
+                    val id = match.groupValues[1]
+                    for (field in listOf("term", "short", "body")) {
+                        val glossaryKey = "glossary.$id.$field"
+                        assertTrue(
+                            "$locale/$key references missing $glossaryKey",
+                            !pack.strings[glossaryKey].isNullOrBlank(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `term markers match across language packs`() {
+        val marker = Regex("\\{term_([a-z0-9_]+)\\}")
+        val packs = loadPacks()
+        val english = packs.getValue(LocaleTags.FALLBACK)
+        fun markersByKey(pack: LanguagePack): Map<String, List<String>> = pack.strings.mapValues { (_, value) ->
+            marker.findAll(value).map { it.groupValues[1] }.toList()
+        }.filterValues { it.isNotEmpty() }
+        val expected = markersByKey(english)
+        for ((locale, pack) in packs) {
+            assertEquals("$locale term markers differ", expected, markersByKey(pack))
+        }
+    }
+
+    @Test
+    fun `every glossary term has short and body text`() {
+        val packs = loadPacks()
+        for ((locale, pack) in packs) {
+            val ids = pack.strings.keys
+                .filter { it.startsWith("glossary.") && it.endsWith(".term") }
+                .map { it.removePrefix("glossary.").removeSuffix(".term") }
+            assertTrue("$locale has no glossary terms", ids.isNotEmpty())
+            for (id in ids) {
+                for (field in listOf("short", "body")) {
+                    val key = "glossary.$id.$field"
+                    assertTrue("$locale missing $key", !pack.strings[key].isNullOrBlank())
+                }
+            }
         }
     }
 

@@ -41,7 +41,7 @@ The goal is simple — let everyone enjoy lifting, for free.
     </td>
     <td align="center">
       <img src="screenshots/03-programs.png" width="220" alt="FreeLift Programs tab with the active Base 5×5 program and the Wave 5×5 training style card"><br>
-      <sub>Start from 5 built-in programs or a training style preset</sub>
+      <sub>Start from 7 built-in programs or a training style preset</sub>
     </td>
   </tr>
 </table>
@@ -49,7 +49,7 @@ The goal is simple — let everyone enjoy lifting, for free.
 - **Log in one tap:** a big set button, automatic rest timer, failed-set handling, and a rest timer bell.
 - **Progress that adjusts:** automatic weight increases, failure rules, deloads, training style presets, planned recovery weeks, and wave cycles.
 - **See your growth:** weight, e1RM and volume graphs, Big 3 total and best Big 3 record, weekly report, attendance calendar, streaks, badges, goal weights, and workout editing.
-- **Start right:** 5 built-in programs, starting weight suggestions from a short setup, and a workout celebration with confetti and a cheer sound.
+- **Start right:** 7 built-in programs, starting weight suggestions from a short setup, and a workout celebration with confetti and a completion sound.
 - **Make it yours:** text-based custom programs, per-exercise increments, kg/lb units, warm-up and plate calculators, bodyweight and timed exercises.
 - **Keep your data:** local SQLite database, JSON backup export with settings, and history import from CSV or JSON files.
 - **Your language:** English and Korean built in; more languages, including Vietnamese, are downloaded with their localized built-in program templates from GitHub in the language picker.

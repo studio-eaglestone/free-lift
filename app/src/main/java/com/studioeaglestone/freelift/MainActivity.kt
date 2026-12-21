@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,12 +39,16 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.content.ContentCheckResult
+import com.studioeaglestone.freelift.content.PendingContentUpdate
+import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.LanguageRepository
+import com.studioeaglestone.freelift.ui.ContentUpdateDialog
 import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
 import com.studioeaglestone.freelift.ui.OnboardingScreen
@@ -51,9 +57,11 @@ import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
 import com.studioeaglestone.freelift.ui.WorkoutSummaryDialog
 import com.studioeaglestone.freelift.ui.cycleSummaryLine
+import com.studioeaglestone.freelift.ui.levelRankName
 import com.studioeaglestone.freelift.ui.periodizationSummaryLine
 import com.studioeaglestone.freelift.ui.wasRecoverySession
 import com.studioeaglestone.freelift.ui.theme.FreeLiftTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,6 +94,16 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val systemLocale = remember(configuration, languageState.packs) { languageRepository.systemLocale() }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     val strings = remember(locale, languageState.packs) { languageRepository.stringsFor(locale) }
+    val scope = rememberCoroutineScope()
+    var pendingContent by remember { mutableStateOf<PendingContentUpdate?>(null) }
+    var contentBusy by remember { mutableStateOf(false) }
+    var contentFailed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(viewModel.data.onboardingDone) {
+        if (!viewModel.data.onboardingDone) return@LaunchedEffect
+        val result = viewModel.checkContentUpdate()
+        if (result is ContentCheckResult.Available) pendingContent = result.pending
+    }
 
     LaunchedEffect(followSystem, configuration, languageState.packs) {
         if (followSystem) {
@@ -128,6 +146,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
         return
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -165,9 +184,24 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             .padding(innerPadding)
 
         when (tab) {
-            AppTab.Workout -> WorkoutScreen(viewModel, strings, contentModifier)
-            AppTab.Programs -> ProgramsScreen(viewModel, strings, contentModifier)
-            AppTab.History -> HistoryScreen(viewModel, strings, contentModifier)
+            AppTab.Workout -> WorkoutScreen(
+                viewModel = viewModel,
+                strings = strings,
+                modifier = contentModifier,
+                onOpenPrograms = { tab = AppTab.Programs },
+                onOpenSettings = { tab = AppTab.Settings },
+            )
+            AppTab.Programs -> ProgramsScreen(
+                viewModel = viewModel,
+                strings = strings,
+                modifier = contentModifier,
+            )
+            AppTab.History -> HistoryScreen(
+                viewModel = viewModel,
+                strings = strings,
+                modifier = contentModifier,
+                onOpenSettings = { tab = AppTab.Settings },
+            )
             AppTab.Settings -> SettingsScreen(
                 languageRepository = languageRepository,
                 strings = strings,
@@ -193,6 +227,36 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             )
         }
     }
+    }
+
+    pendingContent?.let { pending ->
+        ContentUpdateDialog(
+            pending = pending,
+            strings = strings,
+            busy = contentBusy,
+            failed = contentFailed,
+            onDownload = {
+                if (!contentBusy) {
+                    contentBusy = true
+                    contentFailed = false
+                    scope.launch {
+                        val installed = viewModel.installContentUpdate(pending)
+                        contentBusy = false
+                        if (installed) {
+                            pendingContent = null
+                        } else {
+                            contentFailed = true
+                        }
+                    }
+                }
+            },
+            onLater = {
+                viewModel.declineContentUpdate(pending)
+                pendingContent = null
+                contentFailed = false
+            },
+        )
+    }
 
     viewModel.lastFinishedSession?.let { session ->
         val activeProgram = viewModel.program(viewModel.data.activeProgramId, locale)
@@ -202,7 +266,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             strings = strings,
             unit = viewModel.settings.unit,
             nextDayTitle = nextDayTitle,
-            cycleLine = if (viewModel.data.activeProgramId == DEFAULT_PROGRAM_ID &&
+            cycleLine = if (isBaseRoadmapProgram(viewModel.data.activeProgramId, viewModel.data.customProgramOrigins) &&
                 !viewModel.settings.periodicDeloadEnabled
             ) {
                 cycleSummaryLine(viewModel.data, strings, System.currentTimeMillis())
@@ -211,6 +275,14 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             },
             periodizationLine = periodizationSummaryLine(viewModel.data, viewModel.settings, strings),
             recoveryWeek = wasRecoverySession(viewModel.data, viewModel.settings),
+            levelUpLine = viewModel.justReachedLevel?.let { rank ->
+                val nextRank = rank.next() ?: return@let null
+                strings.format(
+                    "workout.summary_level_up",
+                    "from" to levelRankName(nextRank, strings),
+                    "to" to levelRankName(rank, strings),
+                )
+            },
             celebrationEnabled = viewModel.settings.celebrationAnimationEnabled &&
                 !WorkoutInsights.hasFailure(session),
             newAchievements = viewModel.newlyUnlockedAchievements,

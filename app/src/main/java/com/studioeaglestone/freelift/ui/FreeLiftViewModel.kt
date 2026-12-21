@@ -6,12 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.studioeaglestone.freelift.content.ContentCatalog
+import com.studioeaglestone.freelift.content.ContentCheckResult
+import com.studioeaglestone.freelift.content.ContentProgression
+import com.studioeaglestone.freelift.content.ContentRepository
+import com.studioeaglestone.freelift.content.PendingContentUpdate
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.DeloadPhase
+import com.studioeaglestone.freelift.core.MADCOW_PROGRAM_ID
 import com.studioeaglestone.freelift.core.EquipmentProfile
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseCatalog
@@ -21,13 +27,23 @@ import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.LegacyBrandCleanup
+import com.studioeaglestone.freelift.core.LevelCalculator
+import com.studioeaglestone.freelift.core.LevelRank
+import com.studioeaglestone.freelift.core.StrengthLevel
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.core.OneRepMaxCalculator
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.ProgramTemplateEditor
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
+import com.studioeaglestone.freelift.core.RoadmapAdvisor
+import com.studioeaglestone.freelift.core.RoadmapProgress
+import com.studioeaglestone.freelift.core.RoadmapRecommendation
+import com.studioeaglestone.freelift.core.TemplateClipboard
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.UserProfile
@@ -41,6 +57,10 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.incrementFor
+import com.studioeaglestone.freelift.core.isAdvancedProgram
+import com.studioeaglestone.freelift.core.loadAdjustedWeightKg
+import com.studioeaglestone.freelift.core.roadmapStageForProgramId
+import com.studioeaglestone.freelift.core.roadmapStageProgramId
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.AppDataStore
 import com.studioeaglestone.freelift.data.BackupSettingsCodec
@@ -51,6 +71,8 @@ import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.cycleWeeksFor
+import com.studioeaglestone.freelift.data.effectiveCycleIncreaseKg
 import com.studioeaglestone.freelift.data.withPreset
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import kotlinx.coroutines.Job
@@ -64,11 +86,20 @@ data class ProgramSaveResult(
     val success: Boolean get() = id != null
 }
 
+/** Saved state used by Undo after a confirmed roadmap stage change. */
+data class StageChangeSnapshot(
+    val programId: String,
+    val settings: UserSettings,
+    val stage: RoadmapStage,
+    val nextDayIndex: Int,
+)
+
 class FreeLiftViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppDataStore(application)
     private val settingsStore = SettingsStore(application)
     private val templateRepository = ProgramTemplateRepository()
     private val languageRepository = LanguageRepository.getInstance(application)
+    private val contentRepository = ContentRepository.getInstance(application)
     private val exerciseCatalog: ExerciseCatalog
         get() = languageRepository.state.value.exerciseCatalog
     private val restNotifier = RestNotifier(application)
@@ -76,6 +107,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private var activeLocale: String = LocaleTags.FALLBACK
 
+    var contentCatalog: ContentCatalog by mutableStateOf(contentRepository.state.value)
+        private set
     var data: AppData by mutableStateOf(loadData())
         private set
     var settings: UserSettings by mutableStateOf(settingsStore.load())
@@ -88,6 +121,11 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         private set
     var newlyUnlockedAchievements: List<Achievement> by mutableStateOf(emptyList())
         private set
+    var lastStageChange: StageChangeSnapshot? by mutableStateOf(null)
+        private set
+    /** Set when the last finished workout moved the user to a higher strength level. */
+    var justReachedLevel: LevelRank? by mutableStateOf(null)
+        private set
 
     private var restJob: Job? = null
     private var restEndAtMillis: Long? = null
@@ -95,6 +133,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     init {
         restoreRestTimer()
         syncReminder()
+        viewModelScope.launch {
+            contentRepository.state.collect { catalog -> contentCatalog = catalog }
+        }
     }
 
     fun setLocale(locale: String) {
@@ -108,7 +149,21 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             exerciseCatalog,
             languageRepository.builtInTemplatesFor(locale),
             languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK),
+            contentCatalog.programs,
         )
+
+    fun achievements(locale: String, now: Long): List<Achievement> =
+        HistoryStats.achievements(data, now, contentCatalog.achievements, locale)
+
+    suspend fun checkContentUpdate(force: Boolean = false): ContentCheckResult =
+        contentRepository.checkForUpdate(force)
+
+    suspend fun installContentUpdate(pending: PendingContentUpdate): Boolean =
+        contentRepository.installUpdate(pending)
+
+    fun declineContentUpdate(pending: PendingContentUpdate) {
+        contentRepository.declineUpdate(pending)
+    }
 
     fun program(id: String, locale: String): WorkoutProgram? {
         val custom = data.customPrograms[id]
@@ -128,7 +183,57 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         program(id, locale) ?: activeProgram(locale)
 
     fun templateText(id: String, locale: String): String? =
-        data.customPrograms[id] ?: languageRepository.builtInTemplatesFor(locale)[id]
+        data.customPrograms[id]
+            ?: languageRepository.builtInTemplatesFor(locale)[id]
+            ?: contentCatalog.programs.firstOrNull { it.id == id }?.template(locale, exerciseCatalog)?.text
+
+    /** Template text with built-in exercise names replaced by stable IDs for sharing. */
+    fun portableTemplateText(id: String, locale: String): String? =
+        templateText(id, locale)?.let { TemplateClipboard.toPortable(it, locale, exerciseCatalog) }
+
+    /** Current strength level from recorded lifts (or starting weights before the first record). */
+    fun strengthLevel(): StrengthLevel = LevelCalculator.evaluate(
+        profile = data.profile,
+        currentWeightsKg = Exercises.all.associate { exercise -> exercise.id to data.weightFor(exercise) },
+        evidence = HistoryStats.liftEvidence(data),
+        highestRank = data.highestLevel,
+    )
+
+    /** Provisional level preview shown on the onboarding result step. */
+    fun startLevel(profile: UserProfile, weightsKg: Map<String, Double>): StrengthLevel =
+        LevelCalculator.evaluate(
+            profile = profile,
+            currentWeightsKg = weightsKg,
+            evidence = emptyMap(),
+            highestRank = null,
+        )
+
+    /** Updates age, sex and bodyweight used by the level comparison. History does not change. */
+    fun updateProfile(age: Int, sex: com.studioeaglestone.freelift.core.Sex, bodyWeightKg: Double): Boolean {
+        if (age !in 14..80 || bodyWeightKg < 30.0 || bodyWeightKg > 250.0) return false
+        val current = data.profile ?: UserProfile(
+            age = age,
+            sex = sex,
+            bodyWeightKg = bodyWeightKg,
+            experience = com.studioeaglestone.freelift.core.Experience.NEW,
+        )
+        val updated = current.copy(age = age, sex = sex, bodyWeightKg = bodyWeightKg)
+        update(applyLevelProgress(data.copy(profile = updated)))
+        return true
+    }
+
+    private fun applyLevelProgress(source: AppData): AppData {
+        val weights = Exercises.all.associate { exercise -> exercise.id to source.weightFor(exercise) }
+        val level = LevelCalculator.evaluate(
+            profile = source.profile,
+            currentWeightsKg = weights,
+            evidence = HistoryStats.liftEvidence(source),
+            highestRank = source.highestLevel,
+        )
+        if (level.insufficient) return source
+        val highest = LevelRank.highest(source.highestLevel, level.rank) ?: level.rank
+        return source.copy(highestLevel = highest)
+    }
 
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
@@ -144,15 +249,36 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
                 progress = progress,
                 nextDayIndex = 0,
                 activeProgramId = DEFAULT_PROGRAM_ID,
+                roadmapStage = RoadmapStage.BEGINNER,
+                highestStage = RoadmapStage.highest(data.highestStage, RoadmapStage.BEGINNER),
                 cycle = CycleMath.newCycle(now(), startDay = ProgramDay.A, startWeightsKg = startWeights),
             ),
         )
+        update(applyLevelProgress(data))
+        applyOnboardingStyle()
         syncReminder()
     }
 
     fun skipOnboarding() {
-        update(CycleMath.ensureCycle(data.copy(onboardingDone = true), now()))
+        update(
+            CycleMath.ensureCycle(
+                data.copy(
+                    onboardingDone = true,
+                    roadmapStage = RoadmapStage.BEGINNER,
+                    highestStage = RoadmapStage.highest(data.highestStage, RoadmapStage.BEGINNER),
+                ),
+                now(),
+            ),
+        )
+        applyOnboardingStyle()
         syncReminder()
+    }
+
+    /** Every new user starts on the Beginner route with the default linear 5×5 rules. */
+    private fun applyOnboardingStyle() {
+        val updated = settings.withPreset(TrainingPreset.BEGINNER_5X5)
+        settingsStore.save(updated)
+        settings = updated
     }
 
     fun saveCustomProgram(
@@ -160,25 +286,39 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         text: String,
         locale: String,
         programName: String = "",
+        originProgramId: String? = null,
     ): ProgramSaveResult {
-        val id = existingId?.takeIf { data.customPrograms.containsKey(it) } ?: "custom-${now()}"
+        val normalized = TemplateClipboard.normalize(text)
+        if (!TemplateClipboard.fitsLimits(normalized)) {
+            return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.too_large")))
+        }
+        val existingCustomId = existingId?.takeIf { data.customPrograms.containsKey(it) }
+        val id = existingCustomId ?: "custom-${now()}"
         val title = LegacyBrandCleanup.cleanText(programName.trim())
-        val scriptDays = ProgramScriptImport.parse(text)
+        val scriptDays = ProgramScriptImport.parse(normalized)
         val rawSourceText = if (scriptDays != null) {
             if (title.isEmpty()) {
                 return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.name_required")))
             }
             ProgramScriptImport.toFreeLiftTemplate(scriptDays, title, "")
         } else if (title.isNotEmpty()) {
-            overrideTemplateName(text, title)
+            overrideTemplateName(normalized, title)
         } else {
-            text
+            normalized
         }
         val sourceText = LegacyBrandCleanup.cleanTemplate(rawSourceText)
         val result = ProgramTemplateParser.parse(id, sourceText, locale, exerciseCatalog)
         if (!result.isValid) return ProgramSaveResult(id = null, errors = result.errors)
         val program = result.program ?: return ProgramSaveResult(id = null, errors = result.errors)
-        var updated = data.copy(customPrograms = data.customPrograms + (id to sourceText))
+        val origins = when {
+            existingCustomId != null -> data.customProgramOrigins
+            originProgramId != null -> data.customProgramOrigins + (id to originProgramId)
+            else -> data.customProgramOrigins
+        }
+        var updated = data.copy(
+            customPrograms = data.customPrograms + (id to sourceText),
+            customProgramOrigins = origins,
+        )
         val activeWorkout = data.activeWorkout
         if (scriptDays != null) {
             val referenceDay = if (activeWorkout != null && data.activeProgramId == id) {
@@ -192,12 +332,70 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         return ProgramSaveResult(id = id, errors = emptyList())
     }
 
+    /**
+     * Replaces one exercise in the active program from the Programs tab.
+     * A built-in program is copied into My programs and becomes active; a custom
+     * program is edited in place. History and the weights of other exercises stay.
+     */
+    fun swapActiveExercise(
+        dayIndex: Int,
+        exerciseIndex: Int,
+        newName: String,
+        locale: String,
+    ): ProgramSaveResult {
+        if (data.activeWorkout != null) return ProgramSaveResult(id = null, errors = emptyList())
+        val sourceId = data.activeProgramId
+        val isCustom = sourceId in data.customPrograms
+        val sourceText = templateText(sourceId, locale)
+        val edited = sourceText?.let {
+            ProgramTemplateEditor.replaceExerciseName(it, dayIndex, exerciseIndex, newName)
+        }
+        if (edited == null) {
+            return ProgramSaveResult(
+                id = null,
+                errors = listOf(
+                    TemplateError(1, "template.error.exercise_format", mapOf("text" to newName)),
+                ),
+            )
+        }
+        val preview = ProgramTemplateParser.parse(
+            if (isCustom) sourceId else "custom-swap-preview",
+            edited,
+            locale,
+            exerciseCatalog,
+        )
+        if (!preview.isValid) return ProgramSaveResult(id = null, errors = preview.errors)
+        val saved = saveCustomProgram(
+            existingId = if (isCustom) sourceId else null,
+            text = edited,
+            locale = locale,
+            programName = "",
+            originProgramId = if (isCustom) null else sourceId,
+        )
+        if (saved.id == null) return saved
+        if (!isCustom) {
+            if (!activateProgram(saved.id, locale)) {
+                return ProgramSaveResult(id = null, errors = emptyList())
+            }
+        } else {
+            val parsed = program(saved.id, locale) ?: preview.program
+            if (parsed != null) {
+                val missing = parsed.allExercises()
+                    .filter { it.id !in data.progress }
+                    .associate { it.id to ExerciseProgress(it.defaultWeightKg) }
+                if (missing.isNotEmpty()) update(data.copy(progress = data.progress + missing))
+            }
+        }
+        return saved
+    }
+
     fun deleteCustomProgram(id: String) {
         if (id !in data.customPrograms) return
         val wasActive = data.activeProgramId == id
         update(
             data.copy(
                 customPrograms = data.customPrograms - id,
+                customProgramOrigins = data.customProgramOrigins - id,
                 activeProgramId = if (wasActive) DEFAULT_PROGRAM_ID else data.activeProgramId,
                 nextDayIndex = if (wasActive) 0 else data.nextDayIndex,
             ),
@@ -214,14 +412,114 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         val progress = data.progress + parsed.allExercises()
             .filter { it.id !in data.progress }
             .associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
+        lastStageChange = null
+        val stage = roadmapStageForProgramId(id)
         update(
             data.copy(
                 activeProgramId = id,
                 nextDayIndex = parsed.normalizedDayIndex(data.nextDayIndex),
                 progress = progress,
                 activeWorkout = null,
+                roadmapStage = stage ?: data.roadmapStage,
+                highestStage = stage?.let { RoadmapStage.highest(data.highestStage, it) } ?: data.highestStage,
             ),
         )
+        syncReminder()
+        return true
+    }
+
+    /** True when the active program is weekly or 4-week cycle progression, including copies. */
+    private fun usesWeeklyProgression(): Boolean {
+        val activeId = data.activeProgramId
+        val weeklyContentIds = contentCatalog.programs
+            .filter { it.progression == ContentProgression.WEEKLY }
+            .map { it.id }
+            .toSet()
+        return activeId == MADCOW_PROGRAM_ID ||
+            data.customProgramOrigins[activeId] == MADCOW_PROGRAM_ID ||
+            isAdvancedProgram(activeId, data.customProgramOrigins) ||
+            activeId in weeklyContentIds ||
+            data.customProgramOrigins[activeId] in weeklyContentIds
+    }
+
+    /** First stalled weighted exercise in the active program, for the roadmap hint. */
+    fun stalledExercise(locale: String): Exercise? =
+        RoadmapAdvisor.stalledExercise(data, activeProgram(locale))
+
+    /** Current stage block progress and weights, for the roadmap progress bar. */
+    fun roadmapProgress(locale: String, nowMillis: Long = System.currentTimeMillis()): RoadmapProgress =
+        RoadmapAdvisor.progress(data, activeProgram(locale), data.roadmapStage, nowMillis)
+
+    /** Next-stage suggestion from level, stall and block progress; null when staying is fine. */
+    fun roadmapRecommendation(
+        locale: String,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): RoadmapRecommendation? {
+        val program = activeProgram(locale)
+        val progress = RoadmapAdvisor.progress(data, program, data.roadmapStage, nowMillis)
+        val level = strengthLevel()
+        return RoadmapAdvisor.recommend(
+            currentStage = data.roadmapStage,
+            levelRank = level.rank.takeUnless { level.insufficient },
+            stalled = RoadmapAdvisor.stalledExercise(data, program) != null,
+            progress = progress,
+        )
+    }
+
+    /**
+     * Moves to an implemented stage after confirmation: activates its built-in program and
+     * applies its rule set. History, goals, increments, custom programs, schedule, and
+     * equipment stay. The previous snapshot is kept for Undo.
+     */
+    fun changeStage(target: RoadmapStage, locale: String): Boolean {
+        val programId = roadmapStageProgramId(target) ?: return false
+        val active = data.activeWorkout
+        if (active != null && (active.completedSets.isNotEmpty() || active.failedExercises.isNotEmpty())) {
+            return false
+        }
+        val parsed = program(programId, locale) ?: return false
+        val snapshot = StageChangeSnapshot(
+            programId = data.activeProgramId,
+            settings = settings,
+            stage = data.roadmapStage,
+            nextDayIndex = data.nextDayIndex,
+        )
+        val updatedSettings = settings.withPreset(TrainingPreset.BEGINNER_5X5)
+        settingsStore.save(updatedSettings)
+        settings = updatedSettings
+        val progress = data.progress + parsed.allExercises()
+            .filter { it.id !in data.progress }
+            .associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
+        update(
+            data.copy(
+                activeProgramId = programId,
+                nextDayIndex = parsed.normalizedDayIndex(data.nextDayIndex),
+                progress = progress,
+                activeWorkout = null,
+                roadmapStage = target,
+                highestStage = RoadmapStage.highest(data.highestStage, target),
+            ),
+        )
+        lastStageChange = snapshot
+        syncReminder()
+        return true
+    }
+
+    /** Restores the program, style settings, and stage from before the last stage change. */
+    fun undoStageChange(): Boolean {
+        val snapshot = lastStageChange ?: return false
+        if (data.activeWorkout != null) return false
+        settingsStore.save(snapshot.settings)
+        settings = snapshot.settings
+        update(
+            data.copy(
+                activeProgramId = snapshot.programId,
+                roadmapStage = snapshot.stage,
+                nextDayIndex = snapshot.nextDayIndex,
+                activeWorkout = null,
+            ),
+        )
+        lastStageChange = null
         syncReminder()
         return true
     }
@@ -297,9 +595,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         stopRestTimer()
         lastFinishedSession = null
         newlyUnlockedAchievements = emptyList()
+        lastStageChange = null
         settingsStore.clear()
         settings = UserSettings()
         languageRepository.resetAll()
+        contentRepository.resetAll()
+        contentCatalog = contentRepository.state.value
         activeLocale = languageRepository.systemLocale()
         update(AppData())
         syncReminder()
@@ -309,9 +610,14 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         PeriodizationCalculator.isDeloadPhase(data, settings.periodicDeloadEnabled)
 
     /** Current working weight shown in the workout, including the planned recovery-week load. */
-    fun workingWeightKg(exercise: Exercise): Double =
-        if (isDeloadActive()) PeriodizationCalculator.deloadWorkingWeight(data, exercise, settings.unit)
-        else data.weightFor(exercise)
+    fun workingWeightKg(exercise: Exercise): Double {
+        val base = if (isDeloadActive()) {
+            PeriodizationCalculator.deloadWorkingWeight(data, exercise, settings.unit)
+        } else {
+            data.weightFor(exercise)
+        }
+        return loadAdjustedWeightKg(base, exercise, settings.unit)
+    }
 
     fun displayExercises(program: WorkoutProgram, dayIndex: Int): List<Exercise> {
         val exercises = program.exercisesFor(dayIndex)
@@ -328,10 +634,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private fun reconciled(source: AppData): AppData = PeriodizationCalculator.reconcile(
         source,
         periodicDeloadEnabled = settings.periodicDeloadEnabled,
-        trainingWeeks = settings.trainingWeeks,
+        trainingWeeks = settings.cycleWeeksFor(source.activeProgramId),
         deloadWeeks = settings.deloadWeeks,
         now = now(),
     )
+
+    private fun cycleWeeks(): Int = settings.cycleWeeksFor(data.activeProgramId)
 
     fun startWorkout() {
         val current = reconciled(data)
@@ -345,7 +653,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         )
         val withCycleWeights = if (startsNewCycle) {
             val previousStart = PeriodizationCalculator.cycleStartWeights(current, finishedBlock)
-            val increaseKg = if (settings.nextCycleIncreaseEnabled) {
+            val increaseKg = if (settings.cycleWeightMode == CycleWeightMode.HIGHER) {
+                WeightMath.roundToIncrement(settings.effectiveCycleIncreaseKg(equipmentProfile()), settings.unit)
+            } else if (settings.nextCycleIncreaseEnabled) {
                 settings.cycleIncreaseSteps
                     .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
                     WeightMath.incrementKg(settings.unit)
@@ -512,15 +822,13 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             now = finishedAt,
             unit = settings.unit,
             program = program,
-            weightFor = if (wasDeload) {
-                { exercise -> workingWeightKg(exercise) }
-            } else {
-                null
-            },
+            weightFor = { exercise -> workingWeightKg(exercise) },
             advanceProgress = !wasDeload,
             increaseOnFailure = settings.failureIncreaseEnabled,
             deloadOnFailure = settings.failureDeloadEnabled,
             recoveryWeek = wasDeload,
+            weeklyProgram = usesWeeklyProgression() && !wasDeload,
+            advancedProgram = isAdvancedProgram(data.activeProgramId, data.customProgramOrigins),
             barWeightKg = equipmentBarKg(settings.unit),
         )
         if (finishedRaw == data) return
@@ -528,14 +836,31 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             before = data,
             after = finishedRaw,
             periodicDeloadEnabled = settings.periodicDeloadEnabled,
-            trainingWeeks = settings.trainingWeeks,
+            trainingWeeks = cycleWeeks(),
             deloadWeeks = settings.deloadWeeks,
         )
+        val leveled = applyLevelProgress(finished)
+        val latestSession = leveled.history.firstOrNull()
+        // Deload sessions use lighter weights and fewer sets, so they must not lower stored 1RM records.
+        val progressed = if (settings.oneRepMaxAutoEstimate && latestSession != null && !wasDeload) {
+            OneRepMaxCalculator.withAutoRecords(leveled, latestSession, finishedAt)
+        } else {
+            leveled
+        }
+        justReachedLevel = if (progressed.highestLevel != finished.highestLevel) {
+            progressed.highestLevel
+        } else {
+            null
+        }
         stopRestTimer()
-        update(finished)
-        lastFinishedSession = finished.history.first()
-        newlyUnlockedAchievements = HistoryStats.achievements(finished, finishedAt)
-            .filter { it.unlocked && it.id !in finished.seenAchievements }
+        update(progressed)
+        lastFinishedSession = progressed.history.first()
+        newlyUnlockedAchievements = HistoryStats.achievements(
+            finished,
+            finishedAt,
+            contentCatalog.achievements,
+            activeLocale,
+        ).filter { it.unlocked && it.id !in finished.seenAchievements }
         syncReminder()
     }
 
@@ -545,6 +870,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissSummary() {
         lastFinishedSession = null
+        justReachedLevel = null
         val unlockedIds = newlyUnlockedAchievements.map { it.id }.toSet()
         if (unlockedIds.isNotEmpty()) {
             update(data.copy(seenAchievements = data.seenAchievements + unlockedIds))
@@ -668,12 +994,36 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setTrainingWeeks(weeks: Int) {
+        val safe = PeriodizationCalculator.normalizedTrainingWeeks(weeks)
         val updated = settings.copy(
-            trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(weeks),
+            trainingWeeks = safe,
+            programTrainingWeeks = settings.programTrainingWeeks + (data.activeProgramId to safe),
         )
         settingsStore.save(updated)
         settings = updated
         update(reconciled(data))
+    }
+
+    fun setOneRepMaxAutoEstimate(enabled: Boolean) {
+        val updated = settings.copy(oneRepMaxAutoEstimate = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    /** Saves user-entered 1RM values (kg) with the user_input source. */
+    fun saveOneRepMaxes(valuesKg: Map<String, Double>) {
+        update(OneRepMaxCalculator.withManualRecords(data, valuesKg, now()))
+    }
+
+    fun setCycleIncreaseKg(kg: Double) {
+        val safe = if (kg.isFinite() && kg > 0.0) {
+            WeightMath.roundToIncrement(kg, settings.unit)
+        } else {
+            0.0
+        }
+        val updated = settings.copy(cycleIncreaseKg = safe)
+        settingsStore.save(updated)
+        settings = updated
     }
 
     fun setDeloadWeeks(weeks: Int) {
@@ -903,7 +1253,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadData(): AppData {
-        val stored = LegacyBrandCleanup.cleanData(dataStore.load())
+        val rawStored = LegacyBrandCleanup.cleanData(dataStore.load())
+        val stored = if (rawStored.highestLevel == null && rawStored.profile != null) {
+            applyLevelProgress(rawStored).also { if (it != rawStored) dataStore.save(it) }
+        } else {
+            rawStored
+        }
         val hasRecords = stored.history.isNotEmpty() || stored.activeWorkout != null
         val withOnboarding = if (!stored.onboardingDone && stored.profile == null && hasRecords) {
             stored.copy(onboardingDone = true)
@@ -912,7 +1267,13 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         }
         val migrated = normalizeActiveProgram(CycleMath.ensureCycle(withOnboarding, now()))
         val normalized = if (migrated.seenAchievements.isEmpty() && migrated.history.isNotEmpty()) {
-            migrated.copy(seenAchievements = HistoryStats.unlockedAchievementIds(migrated, now()))
+            migrated.copy(
+                seenAchievements = HistoryStats.unlockedAchievementIds(
+                    migrated,
+                    now(),
+                    contentCatalog.achievements,
+                ),
+            )
         } else {
             migrated
         }
@@ -953,9 +1314,20 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private fun parseBuiltInProgram(id: String, locale: String): WorkoutProgram? {
         val englishTemplates = languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK)
-        val canonicalText = englishTemplates[id] ?: return null
-        val text = languageRepository.builtInTemplatesFor(locale)[id] ?: canonicalText
-        return templateRepository.parseBuiltIn(id, text, locale, exerciseCatalog, canonicalText).program
+        val canonicalText = englishTemplates[id]
+        if (canonicalText != null) {
+            val text = languageRepository.builtInTemplatesFor(locale)[id] ?: canonicalText
+            return templateRepository.parseBuiltIn(id, text, locale, exerciseCatalog, canonicalText).program
+        }
+        val contentProgram = contentCatalog.programs.firstOrNull { it.id == id } ?: return null
+        val template = contentProgram.template(locale, exerciseCatalog) ?: return null
+        return templateRepository.parseBuiltIn(
+            id,
+            template.text,
+            locale,
+            exerciseCatalog,
+            template.canonicalEnglishText,
+        ).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

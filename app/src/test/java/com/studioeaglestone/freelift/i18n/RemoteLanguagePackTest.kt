@@ -140,13 +140,13 @@ class RemoteLanguagePackTest {
         val ja = entries[0]
         assertEquals("ja.json", ja.fileName)
         assertEquals(100L, ja.sizeBytes)
-        assertEquals(150L, ja.totalSizeBytes)
+        assertEquals(100L + 10L * BUILT_IN_TEMPLATE_IDS.size, ja.totalSizeBytes)
         assertEquals(BUILT_IN_TEMPLATE_IDS.sorted(), ja.templates.map { it.templateId })
         assertTrue(ja.templates.all { it.fileName.endsWith(".txt") && it.sha == "b".repeat(40) && it.sizeBytes == 10L })
         val pt = entries[1]
         assertEquals("c".repeat(40), pt.sha)
         assertEquals("d".repeat(40), pt.templates.first().sha)
-        assertEquals(2148L, pt.totalSizeBytes)
+        assertEquals(2048L + 20L * BUILT_IN_TEMPLATE_IDS.size, pt.totalSizeBytes)
     }
 
     @Test
@@ -463,19 +463,19 @@ class RemoteLanguagePackTest {
         assertEquals(LanguageOptionStatus.BUILT_IN, byLocale.getValue("en").status)
         assertEquals(LanguageOptionStatus.BUILT_IN, byLocale.getValue("ko").status)
         assertEquals(LanguageOptionStatus.DOWNLOADED, byLocale.getValue("ja").status)
-        assertEquals(2500L, byLocale.getValue("ja").sizeBytes)
+        assertEquals(2000L + 100L * BUILT_IN_TEMPLATE_IDS.size, byLocale.getValue("ja").sizeBytes)
         assertEquals(111L, byLocale.getValue("ja").updatedAt)
         assertEquals(LanguageOptionStatus.UPDATE_AVAILABLE, byLocale.getValue("fr").status)
-        assertEquals(3500L, byLocale.getValue("fr").sizeBytes)
+        assertEquals(3000L + 100L * BUILT_IN_TEMPLATE_IDS.size, byLocale.getValue("fr").sizeBytes)
         assertEquals(LanguageOptionStatus.UPDATE_AVAILABLE, byLocale.getValue("it").status)
         assertEquals(LanguageOptionStatus.NO_LONGER_LISTED, byLocale.getValue("de").status)
-        assertEquals(1700L, byLocale.getValue("de").sizeBytes)
+        assertEquals(1200L + 100L * BUILT_IN_TEMPLATE_IDS.size, byLocale.getValue("de").sizeBytes)
         assertEquals(LanguageOptionStatus.NOT_DOWNLOADED, byLocale.getValue("es").status)
         assertNull(byLocale["pt"])
         val es = byLocale.getValue("es")
         assertTrue(es.name.isNotBlank())
         assertTrue(es.englishName.isNotBlank())
-        assertEquals(4500L, es.sizeBytes)
+        assertEquals(4000L + 100L * BUILT_IN_TEMPLATE_IDS.size, es.sizeBytes)
     }
 
     @Test
