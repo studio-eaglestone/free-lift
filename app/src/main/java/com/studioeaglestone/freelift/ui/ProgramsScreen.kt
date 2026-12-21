@@ -932,7 +932,7 @@ private fun ProgramBrowse(
                     day.exercises.any { it.name.contains(needle, ignoreCase = true) || it.nameKey?.let { strings[it] }?.contains(needle, ignoreCase = true) == true }
             }
     }
-    val builtIn = filtered.filter { it.builtIn }
+    // Built-in 5×5 programs are chosen only from the roadmap; this list holds user programs.
     val custom = filtered.filter { !it.builtIn }
 
     Column(
@@ -964,25 +964,19 @@ private fun ProgramBrowse(
             Text(strings["programs.paste_new"])
         }
 
+        Text(
+            text = strings["programs.roadmap_only_hint"],
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         if (filtered.isEmpty()) {
             Text(
                 text = strings["programs.no_results"],
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-
-        if (builtIn.isNotEmpty()) {
-            Text(
-                text = strings["programs.builtin"],
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            builtIn.forEach { summary ->
-                ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
-            }
-        }
-        if (custom.isNotEmpty()) {
+        } else if (custom.isNotEmpty()) {
             Text(
                 text = strings["programs.my_programs"],
                 style = MaterialTheme.typography.titleMedium,

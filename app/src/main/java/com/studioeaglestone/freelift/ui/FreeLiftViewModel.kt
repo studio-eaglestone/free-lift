@@ -52,6 +52,7 @@ import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.isAdvancedProgram
 import com.studioeaglestone.freelift.core.loadAdjustedWeightKg
+import com.studioeaglestone.freelift.core.roadmapStageForProgramId
 import com.studioeaglestone.freelift.core.roadmapStageProgramId
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.AppDataStore
@@ -381,12 +382,15 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             .filter { it.id !in data.progress }
             .associate { exercise -> exercise.id to ExerciseProgress(exercise.defaultWeightKg) }
         lastStageChange = null
+        val stage = roadmapStageForProgramId(id)
         update(
             data.copy(
                 activeProgramId = id,
                 nextDayIndex = parsed.normalizedDayIndex(data.nextDayIndex),
                 progress = progress,
                 activeWorkout = null,
+                roadmapStage = stage ?: data.roadmapStage,
+                highestStage = stage?.let { RoadmapStage.highest(data.highestStage, it) } ?: data.highestStage,
             ),
         )
         syncReminder()

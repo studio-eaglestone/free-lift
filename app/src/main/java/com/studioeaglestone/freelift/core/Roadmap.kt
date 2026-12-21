@@ -27,7 +27,7 @@ enum class RoadmapStage(val rank: Int) {
     }
 }
 
-/** Built-in program that belongs to each implemented roadmap stage, or null while planned. */
+/** Program that belongs to each implemented roadmap stage, or null while planned. */
 fun roadmapStageProgramId(stage: RoadmapStage): String? = when (stage) {
     RoadmapStage.BEGINNER -> DEFAULT_PROGRAM_ID
     RoadmapStage.INTERMEDIATE -> MADCOW_PROGRAM_ID
@@ -35,6 +35,10 @@ fun roadmapStageProgramId(stage: RoadmapStage): String? = when (stage) {
 }
 
 fun isStageAvailable(stage: RoadmapStage): Boolean = roadmapStageProgramId(stage) != null
+
+/** Roadmap stage for a built-in program id, or null for custom programs. */
+fun roadmapStageForProgramId(programId: String): RoadmapStage? =
+    RoadmapStage.entries.firstOrNull { stage -> roadmapStageProgramId(stage) == programId }
 
 /** Programs that belong to the 5×5 roadmap, including user copies of a roadmap program. */
 fun isRoadmapProgram(

@@ -538,7 +538,8 @@
       "copy_text": "Sao chép văn bản",
       "copy_portable": "Sao chép dùng đa ngôn ngữ",
       "copy_done": "Đã sao chép chương trình. Mức tạ bắt đầu có trong văn bản.",
-      "paste_new": "Thêm từ bộ nhớ tạm"
+      "paste_new": "Thêm từ bộ nhớ tạm",
+      "roadmap_only_hint": "Ba chương trình 5×5 dựng sẵn được chọn ở lộ trình phía trên. Danh sách này chỉ có chương trình bạn tạo hoặc sao chép."
     },
     "history": {
       "empty": "Chưa có buổi tập nào.",

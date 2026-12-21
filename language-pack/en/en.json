@@ -539,7 +539,8 @@
       "copy_text": "Copy text",
       "copy_portable": "Copy portable",
       "copy_done": "Program copied. Start weights are in the text and can be shared.",
-      "paste_new": "Add from clipboard"
+      "paste_new": "Add from clipboard",
+      "roadmap_only_hint": "Built-in 5×5 programs are chosen from the roadmap above. This list holds programs you made or copied."
     },
     "history": {
       "empty": "No workouts yet.",
