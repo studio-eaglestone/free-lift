@@ -30,6 +30,13 @@ class CalculatorTest {
     }
 
     @Test
+    fun `warmup starts at the equipment bar weight`() {
+        val warmups = WarmupCalculator.calculate(67.5, WeightUnit.KG, "squat", barWeightKg = 15.0)
+        assertEquals(listOf(15.0 to 5, 32.5 to 3, 50.0 to 1), warmups.map { it.weightKg to it.reps })
+        assertTrue(WarmupCalculator.calculate(15.0, WeightUnit.KG, "squat", barWeightKg = 15.0).isEmpty())
+    }
+
+    @Test
     fun `plate calculator default 67 point 5 kg is exact with 20 2 point 5 and 1 point 25 per side`() {
         val result = PlateCalculator.calculate(67.5, WeightUnit.KG)
 

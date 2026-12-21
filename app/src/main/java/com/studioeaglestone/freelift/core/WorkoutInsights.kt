@@ -118,6 +118,7 @@ object WorkoutInsights {
         unit: WeightUnit,
         weightFor: (Exercise) -> Double,
         targetFor: (Exercise) -> Int,
+        barWeightKg: Double = WeightMath.barKg(unit),
     ): RestTarget? {
         val index = exercises.indexOfFirst { exercise ->
             (active.completedSets[exercise.id] ?: 0) < active.totalSets(exercise)
@@ -141,7 +142,12 @@ object WorkoutInsights {
 
         if (exercise.type == ExerciseType.WEIGHT_REPS && warmupEnabled) {
             val workingWeight = weightFor(exercise)
-            val warmups = WarmupCalculator.calculate(workingWeight, unit, exercise.id)
+            val warmups = WarmupCalculator.calculate(
+                workingWeight,
+                unit,
+                exercise.id,
+                barWeightKg = barWeightKg,
+            )
             val doneWarmups = (active.completedWarmupSets[exercise.id] ?: 0).coerceAtLeast(0)
             if (doneWarmups > 0) {
                 if (doneWarmups < warmups.size) {

@@ -5,6 +5,11 @@ Status date: 2026-12-20
 This note reviews the current warm-up calculator in `core/Calculator.kt` and records the sources
 for the warm-up source label shown in Settings.
 
+> Update (2026-12-21): Warm-up rows, the rest-panel warm-up target, and the workout weight lower
+> limit now use the bar weight saved in **My equipment** for the current unit instead of the
+> fixed 20 kg / 45 lb default. Changing the bar in Settings or from the plate calculator updates
+> the warm-up sets in the same workout.
+
 ## Current behavior
 
 `WarmupCalculator.calculate` uses today's working weight, not 1RM:

@@ -94,6 +94,7 @@ fun WorkoutScreen(
 ) {
     val data = viewModel.data
     val unit = viewModel.settings.unit
+    val barWeightKg = viewModel.equipmentBarKg(unit)
     val active = data.activeWorkout
     val program = viewModel.program(data.activeProgramId, strings.current.locale)
         ?: viewModel.activeProgram(strings.current.locale)
@@ -142,6 +143,7 @@ fun WorkoutScreen(
             unit = unit,
             weightFor = { exercise -> viewModel.workingWeightKg(exercise) },
             targetFor = { exercise -> data.targetFor(exercise) },
+            barWeightKg = barWeightKg,
         )
     }
     val restSeconds = viewModel.restRemainingSeconds
@@ -363,6 +365,7 @@ fun WorkoutScreen(
                         onToggleFailed = { viewModel.toggleFailed(exercise.id) },
                         onAdjustWeight = { direction -> viewModel.adjustWeight(exercise.id, direction) },
                         warmupEnabled = viewModel.settings.warmupEnabled,
+                        barWeightKg = barWeightKg,
                         weightAdjustEnabled = !deloadActive,
                         onOpenPlate = { plateExerciseId = exercise.id },
                     )
@@ -845,6 +848,7 @@ private fun ExerciseCard(
     onToggleFailed: () -> Unit,
     onAdjustWeight: (Int) -> Unit,
     warmupEnabled: Boolean,
+    barWeightKg: Double = WeightMath.barKg(unit),
     weightAdjustEnabled: Boolean = true,
     onOpenPlate: () -> Unit,
 ) {
@@ -916,7 +920,12 @@ private fun ExerciseCard(
             }
 
             if (isCurrent && completedSets == 0 && warmupEnabled && exercise.type == ExerciseType.WEIGHT_REPS) {
-                val warmups = WarmupCalculator.calculate(weightKg, unit, exercise.id)
+                val warmups = WarmupCalculator.calculate(
+                    weightKg,
+                    unit,
+                    exercise.id,
+                    barWeightKg = barWeightKg,
+                )
                 val completedWarmups = activeWorkout.completedWarmupSets[exercise.id] ?: 0
                 if (warmups.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1091,7 +1100,7 @@ private fun WarmupRow(
     strings: AppStrings,
     onClick: () -> Unit,
 ) {
-    val weightText = WeightMath.format(set.weightKg, unit)
+    val weightText = WeightMath.formatDisplay(WeightMath.toDisplay(set.weightKg, unit), unit)
     val label = "$weightText × ${set.reps}"
     val a11y = if (done) {
         strings.format("workout.warmup_done_a11y", "index" to (index + 1).toString())

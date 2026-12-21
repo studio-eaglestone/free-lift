@@ -426,4 +426,14 @@ class WorkoutEngineTest {
         assertEquals(6, removedFirst.activeWorkout?.completedSets?.get("squat"))
         assertEquals(listOf(5, 5, 5, 5, 5, 8), removedFirst.activeWorkout?.completedReps?.get("squat"))
     }
+
+    @Test
+    fun `weight lower limit follows the equipment bar weight`() {
+        val squat = program.exercisesFor(0).first { it.id == "squat" }
+        val data = AppData(progress = mapOf("squat" to ExerciseProgress(15.0)))
+        val customBar = engine.adjustWeight(data, squat, -2.5, WeightUnit.KG, barWeightKg = 15.0)
+        assertEquals(15.0, customBar.weightFor(squat), 0.001)
+        val defaultBar = engine.adjustWeight(data, squat, -2.5, WeightUnit.KG)
+        assertEquals(20.0, defaultBar.weightFor(squat), 0.001)
+    }
 }

@@ -457,6 +457,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             program,
             settings.unit,
             workingWeightKg = workingWeight,
+            barWeightKg = equipmentBarKg(settings.unit),
         )
         val after = updated.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
         update(updated)
@@ -480,7 +481,15 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             ?: Exercises.byId(exerciseId)
             ?: return
         val delta = direction * WeightMath.incrementKg(settings.unit)
-        update(engine.adjustWeight(data, exercise, delta, settings.unit))
+        update(
+            engine.adjustWeight(
+                data,
+                exercise,
+                delta,
+                settings.unit,
+                barWeightKg = equipmentBarKg(settings.unit),
+            ),
+        )
     }
 
     fun setExerciseIncrement(exerciseId: String, incrementKg: Double) {
@@ -512,6 +521,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             increaseOnFailure = settings.failureIncreaseEnabled,
             deloadOnFailure = settings.failureDeloadEnabled,
             recoveryWeek = wasDeload,
+            barWeightKg = equipmentBarKg(settings.unit),
         )
         if (finishedRaw == data) return
         val finished = PeriodizationCalculator.onWorkoutFinished(
@@ -581,6 +591,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     fun equipmentProfile(unit: WeightUnit = settings.unit): EquipmentProfile =
         if (unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
+
+    /** Saved bar weight in kilograms, so warm-ups and weight limits use the equipment setting. */
+    fun equipmentBarKg(unit: WeightUnit = settings.unit): Double =
+        WeightMath.toKg(equipmentProfile(unit).barWeight, unit)
 
     fun setBarWeight(unit: WeightUnit, weight: Double) {
         if (!weight.isFinite() || weight <= 0.0) return

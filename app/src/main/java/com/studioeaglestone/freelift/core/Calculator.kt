@@ -17,8 +17,9 @@ object WarmupCalculator {
         workingWeightKg: Double,
         unit: WeightUnit,
         exerciseId: String? = null,
+        barWeightKg: Double = WeightMath.barKg(unit),
     ): List<WarmupSet> {
-        val bar = WeightMath.barKg(unit)
+        val bar = barWeightKg.takeIf { it.isFinite() && it > 0.0 } ?: WeightMath.barKg(unit)
         if (workingWeightKg <= bar + EPSILON) return emptyList()
 
         val ratios = if (exerciseId == Exercises.Deadlift.id) DEADLIFT_RATIOS else DEFAULT_RATIOS

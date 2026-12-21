@@ -143,12 +143,18 @@ class WorkoutEngine {
         program: WorkoutProgram,
         unit: WeightUnit,
         workingWeightKg: Double? = null,
+        barWeightKg: Double = WeightMath.barKg(unit),
     ): AppData {
         val updated = startWorkout(data, now)
         val active = updated.activeWorkout ?: return updated
         val exercise = currentExercise(program, active, exerciseId) ?: return updated
         if (exercise.type != ExerciseType.WEIGHT_REPS) return updated
-        val warmups = WarmupCalculator.calculate(workingWeightKg ?: data.weightFor(exercise), unit, exercise.id)
+        val warmups = WarmupCalculator.calculate(
+            workingWeightKg ?: data.weightFor(exercise),
+            unit,
+            exercise.id,
+            barWeightKg = barWeightKg,
+        )
         if (warmups.isEmpty()) return updated
         val done = active.completedWarmupSets[exerciseId] ?: 0
         if (done >= warmups.size) return updated
@@ -170,9 +176,15 @@ class WorkoutEngine {
         return updated.copy(activeWorkout = active.copy(failedExercises = newFailed))
     }
 
-    fun adjustWeight(data: AppData, exercise: Exercise, deltaKg: Double, unit: WeightUnit): AppData {
+    fun adjustWeight(
+        data: AppData,
+        exercise: Exercise,
+        deltaKg: Double,
+        unit: WeightUnit,
+        barWeightKg: Double = WeightMath.barKg(unit),
+    ): AppData {
         if (exercise.type != ExerciseType.WEIGHT_REPS) return data
-        val minimum = minimumWeightKg(exercise, unit)
+        val minimum = minimumWeightKg(exercise, unit, barWeightKg)
         val next = WeightMath.roundToIncrement(max(minimum, data.weightFor(exercise) + deltaKg), unit)
         val progress = data.progress + (exercise.id to ExerciseProgress(next, 0))
         val active = data.activeWorkout?.let { workout ->
@@ -191,6 +203,7 @@ class WorkoutEngine {
         increaseOnFailure: Boolean = false,
         deloadOnFailure: Boolean = true,
         recoveryWeek: Boolean = false,
+        barWeightKg: Double = WeightMath.barKg(unit),
     ): AppData {
         val active = data.activeWorkout ?: return data
         val progress = data.progress.toMutableMap()
@@ -216,6 +229,7 @@ class WorkoutEngine {
                     data.incrementFor(exercise, unit),
                     increaseOnFailure,
                     deloadOnFailure,
+                    barWeightKg,
                 )
             } else {
                 current to false
@@ -269,6 +283,7 @@ class WorkoutEngine {
         stepKg: Double,
         increaseOnFailure: Boolean = false,
         deloadOnFailure: Boolean = true,
+        barWeightKg: Double = WeightMath.barKg(unit),
     ): Pair<ExerciseProgress, Boolean> {
         if (exercise.type != ExerciseType.WEIGHT_REPS) {
             val currentTarget = current.targetValue ?: exercise.reps
@@ -292,7 +307,7 @@ class WorkoutEngine {
 
         if (increaseOnFailure && stepKg > 0.0) {
             val next = WeightMath.roundToIncrement(
-                max(minimumWeightKg(exercise, unit), current.weightKg + stepKg),
+                max(minimumWeightKg(exercise, unit, barWeightKg), current.weightKg + stepKg),
                 unit,
             )
             return ExerciseProgress(next) to false
@@ -308,16 +323,21 @@ class WorkoutEngine {
         }
 
         val next = WeightMath.roundToIncrement(
-            max(minimumWeightKg(exercise, unit), current.weightKg * DELOAD_FACTOR),
+            max(minimumWeightKg(exercise, unit, barWeightKg), current.weightKg * DELOAD_FACTOR),
             unit,
         )
         return ExerciseProgress(next) to true
     }
 
-    private fun minimumWeightKg(exercise: Exercise, unit: WeightUnit): Double {
+    private fun minimumWeightKg(
+        exercise: Exercise,
+        unit: WeightUnit,
+        barWeightKg: Double = WeightMath.barKg(unit),
+    ): Double {
         val builtIn = Exercises.byId(exercise.id) != null
+        val safeBar = barWeightKg.takeIf { it.isFinite() && it > 0.0 } ?: WeightMath.barKg(unit)
         return if (builtIn || exercise.defaultWeightKg >= WeightMath.barKg(WeightUnit.KG)) {
-            WeightMath.barKg(unit)
+            safeBar
         } else {
             0.0
         }
