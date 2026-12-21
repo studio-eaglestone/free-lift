@@ -76,6 +76,7 @@ import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.core.WorkoutOutcome
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.dayAnchorMillis
 import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
 import com.studioeaglestone.freelift.core.targetFor
@@ -92,6 +93,7 @@ fun WorkoutScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
     modifier: Modifier = Modifier,
+    onOpenRoadmap: (RoadmapStage?) -> Unit = {},
 ) {
     val data = viewModel.data
     val unit = viewModel.settings.unit
@@ -218,9 +220,8 @@ fun WorkoutScreen(
                     strings = strings,
                     customProgramOrigins = data.customProgramOrigins,
                     stallExerciseName = viewModel.stalledExercise(strings.current.locale)?.displayName(strings),
-                    canMoveStage = true,
                     canUndoStageChange = viewModel.lastStageChange != null,
-                    onMoveStage = { stage -> viewModel.changeStage(stage, strings.current.locale) },
+                    onOpenRoadmap = onOpenRoadmap,
                     onUndoStageChange = { viewModel.undoStageChange() },
                 )
                 if (showStarterCycle) {

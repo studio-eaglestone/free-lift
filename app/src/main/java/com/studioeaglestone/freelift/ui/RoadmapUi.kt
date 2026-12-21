@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -94,17 +95,11 @@ fun RoadmapCard(
     modifier: Modifier = Modifier,
     customProgramOrigins: Map<String, String> = emptyMap(),
     stallExerciseName: String? = null,
-    canMoveStage: Boolean = true,
     canUndoStageChange: Boolean = false,
-    onMoveStage: (RoadmapStage) -> Boolean = { false },
+    onOpenRoadmap: (RoadmapStage?) -> Unit = {},
     onUndoStageChange: () -> Unit = {},
 ) {
     if (!isRoadmapProgram(programId, customProgramOrigins)) return
-    var showRoadmap by rememberSaveable { mutableStateOf(false) }
-    var pendingStageCode by rememberSaveable { mutableStateOf<String?>(null) }
-    val pendingStage = pendingStageCode?.let { code ->
-        RoadmapStage.entries.firstOrNull { it.name == code }
-    }
     val suggestedStage = RoadmapAdvisor.suggestedNextStage(currentStage)
 
     Card(
@@ -134,13 +129,13 @@ fun RoadmapCard(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                TextButton(onClick = { showRoadmap = true }) {
+                TextButton(onClick = { onOpenRoadmap(null) }) {
                     Text(strings["roadmap.open"])
                 }
             }
             if (stallExerciseName != null && suggestedStage != null) {
                 TextButton(
-                    onClick = { pendingStageCode = suggestedStage.name },
+                    onClick = { onOpenRoadmap(suggestedStage) },
                     modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
                 ) {
                     Text(
@@ -170,17 +165,35 @@ fun RoadmapCard(
         }
     }
 
-    if (showRoadmap) {
-        RoadmapDialog(
-            currentStage = currentStage,
-            settings = settings,
-            strings = strings,
-            canMoveStage = canMoveStage,
-            onStartStage = { stage -> pendingStageCode = stage.name },
-            onDismiss = { showRoadmap = false },
-        )
-    }
+}
 
+/**
+ * Full-screen roadmap drawn inside the current window, with the stage-change
+ * confirmation. Used at the app root so opening and closing it never creates a
+ * second window or surface (which could stall on slow devices).
+ */
+@Composable
+fun RoadmapOverlayHost(
+    currentStage: RoadmapStage,
+    settings: UserSettings,
+    strings: AppStrings,
+    canMoveStage: Boolean,
+    onDismiss: () -> Unit,
+    onMoveStage: (RoadmapStage) -> Boolean,
+    initialTarget: RoadmapStage? = null,
+) {
+    var pendingStageCode by rememberSaveable { mutableStateOf(initialTarget?.name) }
+    val pendingStage = pendingStageCode?.let { code ->
+        RoadmapStage.entries.firstOrNull { it.name == code }
+    }
+    RoadmapScreen(
+        currentStage = currentStage,
+        settings = settings,
+        strings = strings,
+        canMoveStage = canMoveStage,
+        onDismiss = onDismiss,
+        onStartStage = { stage -> pendingStageCode = stage.name },
+    )
     if (pendingStage != null) {
         StageChangeDialog(
             target = pendingStage,
@@ -188,7 +201,7 @@ fun RoadmapCard(
             onConfirm = {
                 if (onMoveStage(pendingStage)) {
                     pendingStageCode = null
-                    showRoadmap = false
+                    onDismiss()
                 }
             },
             onDismiss = { pendingStageCode = null },
@@ -196,7 +209,82 @@ fun RoadmapCard(
     }
 }
 
-/** Full-screen, scrollable three-stage roadmap dialog. */
+/** Full-screen, scrollable three-stage roadmap content without a separate window. */
+@Composable
+fun RoadmapScreen(
+    currentStage: RoadmapStage,
+    settings: UserSettings,
+    strings: AppStrings,
+    onDismiss: () -> Unit,
+    canMoveStage: Boolean = false,
+    onStartStage: (RoadmapStage) -> Unit = {},
+) {
+    var termId by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(onBack = onDismiss)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text(strings["common.close"])
+                }
+                Text(
+                    text = strings["roadmap.title"],
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                GlossaryText(
+                    text = strings["roadmap.intro"],
+                    strings = strings,
+                    onTermClick = { termId = it },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                RoadmapStage.entries.forEach { stage ->
+                    RoadmapStageCard(
+                        stage = stage,
+                        currentStage = currentStage,
+                        settings = settings,
+                        strings = strings,
+                        canMoveStage = canMoveStage,
+                        onStartStage = onStartStage,
+                        onTermClick = { termId = it },
+                    )
+                }
+                Text(
+                    text = strings["roadmap.planned_note"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    termId?.let { id ->
+        GlossaryDialog(termId = id, strings = strings, onDismiss = { termId = null })
+    }
+}
+
+/** Dialog wrapper kept for onboarding. */
 @Composable
 fun RoadmapDialog(
     currentStage: RoadmapStage,
@@ -206,72 +294,18 @@ fun RoadmapDialog(
     canMoveStage: Boolean = false,
     onStartStage: (RoadmapStage) -> Unit = {},
 ) {
-    var termId by rememberSaveable { mutableStateOf<String?>(null) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(strings["common.close"])
-                    }
-                    Text(
-                        text = strings["roadmap.title"],
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    GlossaryText(
-                        text = strings["roadmap.intro"],
-                        strings = strings,
-                        onTermClick = { termId = it },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    RoadmapStage.entries.forEach { stage ->
-                        RoadmapStageCard(
-                            stage = stage,
-                            currentStage = currentStage,
-                            settings = settings,
-                            strings = strings,
-                            canMoveStage = canMoveStage,
-                            onStartStage = onStartStage,
-                            onTermClick = { termId = it },
-                        )
-                    }
-                    Text(
-                        text = strings["roadmap.planned_note"],
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-    termId?.let { id ->
-        GlossaryDialog(termId = id, strings = strings, onDismiss = { termId = null })
+        RoadmapScreen(
+            currentStage = currentStage,
+            settings = settings,
+            strings = strings,
+            onDismiss = onDismiss,
+            canMoveStage = canMoveStage,
+            onStartStage = onStartStage,
+        )
     }
 }
 

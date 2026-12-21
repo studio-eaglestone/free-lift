@@ -74,6 +74,7 @@ fun ProgramsScreen(
     modifier: Modifier = Modifier,
     openEditorRequest: Boolean = false,
     onEditorRequestHandled: () -> Unit = {},
+    onOpenRoadmap: (RoadmapStage?) -> Unit = {},
 ) {
     val locale = strings.current.locale
     val data = viewModel.data
@@ -320,9 +321,8 @@ fun ProgramsScreen(
             settings = viewModel.settings,
             now = System.currentTimeMillis(),
             stallExerciseName = viewModel.stalledExercise(locale)?.displayName(strings),
-            canMoveStage = data.activeWorkout?.let { it.completedSets.isEmpty() && it.failedExercises.isEmpty() } != false,
             canUndoStageChange = viewModel.lastStageChange != null,
-            onMoveStage = { stage -> viewModel.changeStage(stage, locale) },
+            onOpenRoadmap = onOpenRoadmap,
             onUndoStageChange = { viewModel.undoStageChange() },
             onSetPeriodicDeloadEnabled = { enabled ->
                 viewModel.setPeriodicDeloadEnabled(enabled)
@@ -596,9 +596,8 @@ private fun ProgramActive(
     settings: UserSettings,
     now: Long,
     stallExerciseName: String?,
-    canMoveStage: Boolean,
     canUndoStageChange: Boolean,
-    onMoveStage: (RoadmapStage) -> Boolean,
+    onOpenRoadmap: (RoadmapStage?) -> Unit,
     onUndoStageChange: () -> Unit,
     onSetPeriodicDeloadEnabled: (Boolean) -> Unit,
     onSetTrainingWeeks: (Int) -> Unit,
@@ -634,9 +633,8 @@ private fun ProgramActive(
             strings = strings,
             customProgramOrigins = data.customProgramOrigins,
             stallExerciseName = stallExerciseName,
-            canMoveStage = canMoveStage,
             canUndoStageChange = canUndoStageChange,
-            onMoveStage = onMoveStage,
+            onOpenRoadmap = onOpenRoadmap,
             onUndoStageChange = onUndoStageChange,
         )
         Card(

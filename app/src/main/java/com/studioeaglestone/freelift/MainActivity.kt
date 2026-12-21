@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.data.FailureMode
@@ -48,6 +50,7 @@ import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
 import com.studioeaglestone.freelift.ui.OnboardingScreen
 import com.studioeaglestone.freelift.ui.ProgramsScreen
+import com.studioeaglestone.freelift.ui.RoadmapOverlayHost
 import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
 import com.studioeaglestone.freelift.ui.WorkoutSummaryDialog
@@ -87,6 +90,12 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val systemLocale = remember(configuration, languageState.packs) { languageRepository.systemLocale() }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
     var pendingEditProgram by rememberSaveable { mutableStateOf(false) }
+    var showRoadmap by rememberSaveable { mutableStateOf(false) }
+    var roadmapTargetCode by rememberSaveable { mutableStateOf<String?>(null) }
+    val openRoadmap: (RoadmapStage?) -> Unit = { target ->
+        roadmapTargetCode = target?.name
+        showRoadmap = true
+    }
     val strings = remember(locale, languageState.packs) { languageRepository.stringsFor(locale) }
 
     LaunchedEffect(followSystem, configuration, languageState.packs) {
@@ -130,6 +139,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
         return
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -180,13 +190,14 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             .padding(innerPadding)
 
         when (tab) {
-            AppTab.Workout -> WorkoutScreen(viewModel, strings, contentModifier)
+            AppTab.Workout -> WorkoutScreen(viewModel, strings, contentModifier, onOpenRoadmap = openRoadmap)
             AppTab.Programs -> ProgramsScreen(
                 viewModel = viewModel,
                 strings = strings,
                 modifier = contentModifier,
                 openEditorRequest = pendingEditProgram,
                 onEditorRequestHandled = { pendingEditProgram = false },
+                onOpenRoadmap = openRoadmap,
             )
             AppTab.History -> HistoryScreen(viewModel, strings, contentModifier)
             AppTab.Settings -> SettingsScreen(
@@ -213,6 +224,32 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 modifier = contentModifier,
             )
         }
+    }
+    if (showRoadmap) {
+        RoadmapOverlayHost(
+            currentStage = viewModel.data.roadmapStage,
+            settings = viewModel.settings,
+            strings = strings,
+            canMoveStage = viewModel.data.activeWorkout?.let {
+                it.completedSets.isEmpty() && it.failedExercises.isEmpty()
+            } != false,
+            initialTarget = roadmapTargetCode?.let { code ->
+                RoadmapStage.entries.firstOrNull { it.name == code }
+            },
+            onDismiss = {
+                showRoadmap = false
+                roadmapTargetCode = null
+            },
+            onMoveStage = { stage ->
+                val moved = viewModel.changeStage(stage, locale)
+                if (moved) {
+                    showRoadmap = false
+                    roadmapTargetCode = null
+                }
+                moved
+            },
+        )
+    }
     }
 
     viewModel.lastFinishedSession?.let { session ->
