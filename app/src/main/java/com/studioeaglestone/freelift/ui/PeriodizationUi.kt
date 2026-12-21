@@ -112,6 +112,7 @@ fun PeriodizationProgramSection(
     val weekly = data.schedule.weeklyTarget()
     val deloadSets = maxDeloadSetsFor(program.days.flatMap { it.exercises }.maxOfOrNull { it.sets } ?: 5)
     var detailsExpanded by rememberSaveable { mutableStateOf(false) }
+    var styleHelpVisible by rememberSaveable { mutableStateOf(false) }
     val preset = settings.trainingPreset()
     val failureMode = settings.failureMode()
     Card(
@@ -154,6 +155,12 @@ fun PeriodizationProgramSection(
                         label = { Text(strings["periodization.preset_custom"]) },
                     )
                 }
+            }
+            TextButton(
+                onClick = { styleHelpVisible = true },
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+            ) {
+                Text(strings["periodization.style_help_link"] + " ›")
             }
             Surface(
                 shape = MaterialTheme.shapes.small,
@@ -567,6 +574,75 @@ fun PeriodizationProgramSection(
             }
         }
     }
+    if (styleHelpVisible) {
+        TrainingStyleHelpDialog(strings = strings, onDismiss = { styleHelpVisible = false })
+    }
+}
+
+@Composable
+private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) {
+    val presets = listOf(
+        "periodization.preset_beginner" to "periodization.style_help_beginner",
+        "periodization.preset_deload" to "periodization.style_help_deload",
+        "periodization.preset_wave" to "periodization.style_help_wave",
+    )
+    val glossary = listOf(
+        "glossary_5x5",
+        "glossary_set",
+        "glossary_rep",
+        "glossary_increase",
+        "glossary_deload",
+        "glossary_cycle",
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings["periodization.style_help_title"]) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = strings["periodization.style_help_intro"],
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                presets.forEach { (titleKey, bodyKey) ->
+                    Text(
+                        text = strings[titleKey],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = strings[bodyKey],
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(
+                    text = strings["periodization.glossary_title"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                glossary.forEach { key ->
+                    Text(
+                        text = strings["periodization.${key}_term"],
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = strings["periodization.${key}_desc"],
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["settings.periodization_ok"])
+            }
+        },
+    )
 }
 
 internal fun presetLabel(preset: TrainingPreset, strings: AppStrings): String = strings[
