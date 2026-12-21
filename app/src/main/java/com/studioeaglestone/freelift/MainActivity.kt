@@ -49,7 +49,6 @@ import com.studioeaglestone.freelift.ui.FreeLiftViewModel
 import com.studioeaglestone.freelift.ui.HistoryScreen
 import com.studioeaglestone.freelift.ui.OnboardingScreen
 import com.studioeaglestone.freelift.ui.ProgramsScreen
-import com.studioeaglestone.freelift.ui.RoadmapOverlayHost
 import com.studioeaglestone.freelift.ui.SettingsScreen
 import com.studioeaglestone.freelift.ui.WorkoutScreen
 import com.studioeaglestone.freelift.ui.WorkoutSummaryDialog
@@ -89,12 +88,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
     val configuration = LocalConfiguration.current
     val systemLocale = remember(configuration, languageState.packs) { languageRepository.systemLocale() }
     var tab by rememberSaveable { mutableStateOf(AppTab.Workout) }
-    var showRoadmap by rememberSaveable { mutableStateOf(false) }
-    var roadmapTargetCode by rememberSaveable { mutableStateOf<String?>(null) }
-    val openRoadmap: (RoadmapStage?) -> Unit = { target ->
-        roadmapTargetCode = target?.name
-        showRoadmap = true
-    }
     val strings = remember(locale, languageState.packs) { languageRepository.stringsFor(locale) }
 
     LaunchedEffect(followSystem, configuration, languageState.packs) {
@@ -187,7 +180,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 viewModel = viewModel,
                 strings = strings,
                 modifier = contentModifier,
-                onOpenRoadmap = openRoadmap,
             )
             AppTab.History -> HistoryScreen(
                 viewModel = viewModel,
@@ -219,33 +211,6 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                 modifier = contentModifier,
             )
         }
-    }
-    if (showRoadmap) {
-        RoadmapOverlayHost(
-            currentStage = viewModel.data.roadmapStage,
-            settings = viewModel.settings,
-            strings = strings,
-            canMoveStage = viewModel.data.activeWorkout?.let {
-                it.completedSets.isEmpty() && it.failedExercises.isEmpty()
-            } != false,
-            initialTarget = roadmapTargetCode?.let { code ->
-                RoadmapStage.entries.firstOrNull { it.name == code }
-            },
-            progress = viewModel.roadmapProgress(locale),
-            recommendation = viewModel.roadmapRecommendation(locale),
-            onDismiss = {
-                showRoadmap = false
-                roadmapTargetCode = null
-            },
-            onMoveStage = { stage ->
-                val moved = viewModel.changeStage(stage, locale)
-                if (moved) {
-                    showRoadmap = false
-                    roadmapTargetCode = null
-                }
-                moved
-            },
-        )
     }
     }
 

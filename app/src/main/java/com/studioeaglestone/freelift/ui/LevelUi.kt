@@ -61,20 +61,14 @@ internal fun levelNextLine(level: StrengthLevel, strings: AppStrings): String {
 }
 
 /**
- * One compact direction card for the Workout tab: current strength level, progress to the
- * next level, the active roadmap stage and its block progress. The full level breakdown
- * lives in [LevelDetailDialog]; the roadmap details live in Programs.
+ * One compact direction card for the Workout tab: current strength level and progress to
+ * the next level. The full breakdown lives in [LevelDetailDialog].
  */
 @Composable
 fun GuideCard(
     level: StrengthLevel?,
-    isRoadmapProgram: Boolean,
-    stageText: String?,
-    progressText: String?,
-    isCustomProgram: Boolean,
     strings: AppStrings,
     onOpenLevel: () -> Unit,
-    onOpenRoadmap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -128,37 +122,6 @@ fun GuideCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 LevelProgressBar(level.progress)
-            }
-            if (isRoadmapProgram && stageText != null) {
-                HorizontalDivider(modifier = Modifier.padding(top = 4.dp, end = 8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stageText,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (progressText != null) {
-                            Text(
-                                text = progressText,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                    TextButton(onClick = onOpenRoadmap) {
-                        Text(strings["roadmap.open"])
-                    }
-                }
-            } else if (isCustomProgram) {
-                Text(
-                    text = strings["level.custom_program_note"],
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

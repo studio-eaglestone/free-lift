@@ -550,7 +550,10 @@
       "copy_portable": "Copy portable",
       "copy_done": "Program copied. Start weights are in the text and can be shared.",
       "paste_new": "Add from clipboard",
-      "roadmap_only_hint": "Built-in 5×5 programs are chosen from the roadmap above. This list holds programs you made or copied."
+      "roadmap_only_hint": "Built-in 5×5 programs are chosen from the roadmap above. This list holds programs you made or copied.",
+      "fit_base": "Beginner · New to barbell training or coming back after a break",
+      "fit_madcow": "Intermediate · Ready for slower weekly weight increases",
+      "fit_advanced": "Advanced · Wants a 4-week cycle with planned light weeks"
     },
     "history": {
       "empty": "No workouts yet.",
@@ -786,7 +789,7 @@
       "confirm": "Start with these weights",
       "stage_route": "Your route: {stage}",
       "stage_roadmap": "See full roadmap",
-      "stage_regular_hint": "Already training regularly? The roadmap shows when a weekly program fits.",
+      "stage_regular_hint": "Already training regularly? You can switch to Madcow 5×5 in the Programs tab after you start.",
       "cycle_title": "How it works",
       "cycle_rest": "3 times a week · at least one rest day between workouts",
       "cycle_two_week": "Week 1  Mon A · Wed B · Fri A\nWeek 2  Mon B · Wed A · Fri B",

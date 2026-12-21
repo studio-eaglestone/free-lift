@@ -549,7 +549,10 @@
       "copy_portable": "Sao chép dùng đa ngôn ngữ",
       "copy_done": "Đã sao chép chương trình. Mức tạ bắt đầu có trong văn bản.",
       "paste_new": "Thêm từ bộ nhớ tạm",
-      "roadmap_only_hint": "Ba chương trình 5×5 dựng sẵn được chọn ở lộ trình phía trên. Danh sách này chỉ có chương trình bạn tạo hoặc sao chép."
+      "roadmap_only_hint": "Ba chương trình 5×5 dựng sẵn được chọn ở lộ trình phía trên. Danh sách này chỉ có chương trình bạn tạo hoặc sao chép.",
+      "fit_base": "Người mới · Mới tập tạ đòn hoặc quay lại sau thời gian nghỉ",
+      "fit_madcow": "Trung cấp · Đã sẵn sàng tăng tạ chậm hơn mỗi tuần",
+      "fit_advanced": "Nâng cao · Muốn chu kỳ 4 tuần có tuần giảm tải theo kế hoạch"
     },
     "history": {
       "empty": "Chưa có buổi tập nào.",
@@ -785,7 +788,7 @@
       "confirm": "Bắt đầu với mức tạ này",
       "stage_route": "Lộ trình của bạn: {stage}",
       "stage_roadmap": "Xem toàn bộ lộ trình",
-      "stage_regular_hint": "Bạn đã tập đều đặn? Lộ trình cho biết khi nào chương trình theo tuần phù hợp.",
+      "stage_regular_hint": "Bạn đã tập đều chưa? Sau khi bắt đầu, bạn có thể đổi sang Madcow 5×5 trong tab Chương trình.",
       "cycle_title": "Cách hoạt động",
       "cycle_rest": "3 buổi mỗi tuần · nghỉ ít nhất một ngày giữa các buổi",
       "cycle_two_week": "Tuần 1  T2 A · T4 B · T6 A\nTuần 2  T2 B · T4 A · T6 B",

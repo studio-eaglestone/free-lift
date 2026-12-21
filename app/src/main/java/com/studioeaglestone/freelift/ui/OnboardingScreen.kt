@@ -97,7 +97,6 @@ fun OnboardingScreen(
     var profileForResult by remember { mutableStateOf<UserProfile?>(null) }
     var suggestions by remember { mutableStateOf<Map<String, StartingWeightCalculator.Suggestion>>(emptyMap()) }
     var editedTexts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var showRoadmap by rememberSaveable { mutableStateOf(false) }
     var onboardingTermId by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = step > STEP_WELCOME) {
@@ -242,12 +241,6 @@ fun OnboardingScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(
-                            onClick = { showRoadmap = true },
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) {
-                            Text(strings["onboarding.stage_roadmap"])
-                        }
                         Text(
                             text = strings["onboarding.recent_10rm_title"],
                             style = MaterialTheme.typography.titleMedium,
@@ -372,12 +365,7 @@ fun OnboardingScreen(
                         description = strings["onboarding.result_description"],
                     )
                     if (profile != null) {
-                        OnboardingStageCard(
-                            settings = viewModel.settings,
-                            strings = strings,
-                            onRoadmap = { showRoadmap = true },
-                            onTermClick = { onboardingTermId = it },
-                        )
+                        OnboardingStageCard(strings = strings)
                         val startWeightsKg = Exercises.all.mapNotNull { exercise ->
                             suggestions[exercise.id]?.let { suggestion -> exercise.id to suggestion.weightKg }
                         }.toMap()
@@ -466,14 +454,6 @@ fun OnboardingScreen(
         }
     }
 
-    if (showRoadmap) {
-        RoadmapDialog(
-            currentStage = RoadmapStage.BEGINNER,
-            settings = viewModel.settings,
-            strings = strings,
-            onDismiss = { showRoadmap = false },
-        )
-    }
     onboardingTermId?.let { id ->
         GlossaryDialog(termId = id, strings = strings, onDismiss = { onboardingTermId = null })
     }
@@ -863,13 +843,7 @@ private fun resultReason(
 }
 
 @Composable
-private fun OnboardingStageCard(
-    settings: UserSettings,
-    strings: AppStrings,
-    onRoadmap: () -> Unit,
-    onTermClick: (String) -> Unit,
-) {
-    val stageLabel = strings["roadmap.stage_beginner"]
+private fun OnboardingStageCard(strings: AppStrings) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -881,22 +855,24 @@ private fun OnboardingStageCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = strings.format("onboarding.stage_route", "stage" to stageLabel),
+                text = strings.format(
+                    "onboarding.stage_route",
+                    "stage" to strings["roadmap.stage_beginner"],
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            GlossaryText(
-                text = stageHowText(RoadmapStage.BEGINNER, strings, settings, settings.unit),
-                strings = strings,
-                onTermClick = onTermClick,
+            Text(
+                text = strings["programs.fit_base"],
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
             )
-            TextButton(
-                onClick = onRoadmap,
-                contentPadding = PaddingValues(horizontal = 4.dp),
-            ) {
-                Text(strings["onboarding.stage_roadmap"])
-            }
+            Text(
+                text = strings["onboarding.cycle_goal"],
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

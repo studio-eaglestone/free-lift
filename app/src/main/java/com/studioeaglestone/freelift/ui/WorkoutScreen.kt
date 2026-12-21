@@ -216,37 +216,12 @@ fun WorkoutScreen(
             if (active == null) {
                 WeekStrip(data = data, program = program, strings = strings, now = now)
                 val level = viewModel.strengthLevel()
-                val roadmapProgress = viewModel.roadmapProgress(strings.current.locale, now)
-                val stageLabel = stageName(data.roadmapStage, strings)
-                val progressKey = when (data.roadmapStage) {
-                    RoadmapStage.BEGINNER -> "level.guide_progress_beginner"
-                    RoadmapStage.INTERMEDIATE -> "level.guide_progress_intermediate"
-                    RoadmapStage.ADVANCED -> "level.guide_progress_advanced"
-                }
-                val progressText = strings.format(
-                    progressKey,
-                    "done" to roadmapProgress.done.toString(),
-                    "total" to roadmapProgress.target.toString(),
-                )
                 GuideCard(
                     level = level,
-                    isRoadmapProgram = isRoadmap,
-                    stageText = if (isRoadmap) {
-                        if (level.insufficient) {
-                            stageLabel
-                        } else {
-                            strings.format("level.stage_line", "rank" to levelRankName(level.rank, strings), "stage" to stageLabel)
-                        }
-                    } else {
-                        null
-                    },
-                    progressText = progressText,
-                    isCustomProgram = !isRoadmap,
                     strings = strings,
                     onOpenLevel = {
                         if (viewModel.data.profile == null) onOpenSettings() else showLevelDetail = true
                     },
-                    onOpenRoadmap = onOpenPrograms,
                 )
 
                 Text(

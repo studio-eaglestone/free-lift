@@ -39,8 +39,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studioeaglestone.freelift.core.ADVANCED_PROGRAM_ID
 import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.MADCOW_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
@@ -62,6 +64,14 @@ import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 
+/** One-line fit note for the three built-in programs. Null for user programs. */
+internal fun programFitLine(programId: String, strings: AppStrings): String? = when (programId) {
+    DEFAULT_PROGRAM_ID -> strings["programs.fit_base"]
+    MADCOW_PROGRAM_ID -> strings["programs.fit_madcow"]
+    ADVANCED_PROGRAM_ID -> strings["programs.fit_advanced"]
+    else -> null
+}
+
 private const val MODE_ACTIVE = "active"
 private const val MODE_BROWSE = "browse"
 private const val MODE_DETAIL = "detail"
@@ -72,7 +82,6 @@ fun ProgramsScreen(
     viewModel: FreeLiftViewModel,
     strings: AppStrings,
     modifier: Modifier = Modifier,
-    onOpenRoadmap: (RoadmapStage?) -> Unit = {},
 ) {
     val locale = strings.current.locale
     val data = viewModel.data
@@ -279,20 +288,6 @@ fun ProgramsScreen(
             program = viewModel.baseProgram(data.activeProgramId, locale),
             unit = unit,
             strings = strings,
-            levelMatchText = if (isRoadmapProgram(data.activeProgramId, data.customProgramOrigins)) {
-                val level = viewModel.strengthLevel()
-                if (level.insufficient) {
-                    null
-                } else {
-                    strings.format(
-                        "level.stage_line",
-                        "rank" to levelRankName(level.rank, strings),
-                        "stage" to stageName(data.roadmapStage, strings),
-                    )
-                }
-            } else {
-                null
-            },
             modifier = modifier,
             onBrowse = { query = ""; mode = MODE_BROWSE },
             onCreate = { openEditor(null, strings["editor.sample"], null) },
@@ -314,11 +309,6 @@ fun ProgramsScreen(
             },
             settings = viewModel.settings,
             now = System.currentTimeMillis(),
-            stallExerciseName = viewModel.stalledExercise(locale)?.displayName(strings),
-            roadmapProgress = viewModel.roadmapProgress(locale),
-            canUndoStageChange = viewModel.lastStageChange != null,
-            onOpenRoadmap = onOpenRoadmap,
-            onUndoStageChange = { viewModel.undoStageChange() },
             onSetPeriodicDeloadEnabled = { enabled ->
                 viewModel.setPeriodicDeloadEnabled(enabled)
                 if (enabled) showPeriodizationIntro = true
@@ -590,11 +580,6 @@ private fun ProgramActive(
     onSwapExercise: (Int, Int) -> Unit,
     settings: UserSettings,
     now: Long,
-    stallExerciseName: String?,
-    roadmapProgress: com.studioeaglestone.freelift.core.RoadmapProgress?,
-    canUndoStageChange: Boolean,
-    onOpenRoadmap: (RoadmapStage?) -> Unit,
-    onUndoStageChange: () -> Unit,
     onSetPeriodicDeloadEnabled: (Boolean) -> Unit,
     onSetTrainingWeeks: (Int) -> Unit,
     onSetDeloadWeeks: (Int) -> Unit,
@@ -607,7 +592,6 @@ private fun ProgramActive(
     onFailureMode: (FailureMode) -> Unit,
     onCycleWeightMode: (CycleWeightMode) -> Unit,
     onPreset: (TrainingPreset) -> Unit,
-    levelMatchText: String? = null,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
@@ -623,19 +607,6 @@ private fun ProgramActive(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RoadmapCard(
-            programId = data.activeProgramId,
-            currentStage = data.roadmapStage,
-            settings = settings,
-            strings = strings,
-            customProgramOrigins = data.customProgramOrigins,
-            stallExerciseName = stallExerciseName,
-            progress = roadmapProgress,
-            canUndoStageChange = canUndoStageChange,
-            matchText = levelMatchText,
-            onOpenRoadmap = onOpenRoadmap,
-            onUndoStageChange = onUndoStageChange,
-        )
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -663,6 +634,14 @@ private fun ProgramActive(
                         text = program.description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                programFitLine(data.activeProgramId, strings)?.let { fit ->
+                    Text(
+                        text = fit,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
                 Text(
@@ -932,7 +911,7 @@ private fun ProgramBrowse(
                     day.exercises.any { it.name.contains(needle, ignoreCase = true) || it.nameKey?.let { strings[it] }?.contains(needle, ignoreCase = true) == true }
             }
     }
-    // Built-in 5×5 programs are chosen only from the roadmap; this list holds user programs.
+    val builtIn = filtered.filter { it.builtIn }
     val custom = filtered.filter { !it.builtIn }
 
     Column(
@@ -964,19 +943,25 @@ private fun ProgramBrowse(
             Text(strings["programs.paste_new"])
         }
 
-        Text(
-            text = strings["programs.roadmap_only_hint"],
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         if (filtered.isEmpty()) {
             Text(
                 text = strings["programs.no_results"],
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else if (custom.isNotEmpty()) {
+        }
+
+        if (builtIn.isNotEmpty()) {
+            Text(
+                text = strings["programs.builtin"],
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            builtIn.forEach { summary ->
+                ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
+            }
+        }
+        if (custom.isNotEmpty()) {
             Text(
                 text = strings["programs.my_programs"],
                 style = MaterialTheme.typography.titleMedium,
@@ -1019,6 +1004,14 @@ private fun ProgramSummaryCard(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+            }
+            programFitLine(summary.id, strings)?.let { fit ->
+                Text(
+                    text = fit,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
             if (summary.description.isNotBlank()) {
                 Text(
@@ -1070,6 +1063,14 @@ private fun ProgramDetail(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
+        programFitLine(summary.id, strings)?.let { fit ->
+            Text(
+                text = fit,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         if (program.description.isNotBlank()) {
             Text(
                 text = program.description,
