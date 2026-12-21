@@ -646,7 +646,16 @@
       "day_done_a11y": "Ngày {day} {weekday}, đã tập",
       "day_today_a11y": "Ngày {day} {weekday}, hôm nay",
       "day_in_progress_a11y": "Ngày {day} {weekday}, đang tập",
-      "this_week_days": "{done}/{target} · {remaining}"
+      "this_week_days": "{done}/{target} · {remaining}",
+      "summary_title": "Buổi tập tuần này",
+      "summary_progress": "Đã xong {done}/{target}",
+      "status_done": "Xong",
+      "status_failed": "Thất bại",
+      "status_over": "Vượt",
+      "status_in_progress": "Đang tập",
+      "status_planned": "Dự kiến",
+      "status_missed": "Chưa xong",
+      "status_rest": "Nghỉ"
     },
     "cycle": {
       "block_title": "Chu kỳ khởi đầu 12 tuần",

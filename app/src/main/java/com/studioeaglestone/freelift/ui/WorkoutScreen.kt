@@ -72,6 +72,7 @@ import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WarmupSet
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WeeklySummary
 import com.studioeaglestone.freelift.core.WorkoutEngine
 import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.core.WorkoutOutcome
@@ -317,6 +318,10 @@ fun WorkoutScreen(
                         strings = strings,
                     )
                 }
+                WeeklySummaryCard(
+                    summary = WeeklySummary.build(data, program, nextDate, now),
+                    strings = strings,
+                )
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

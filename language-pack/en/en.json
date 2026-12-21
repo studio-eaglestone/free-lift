@@ -647,7 +647,16 @@
       "day_done_a11y": "{weekday} {day}, workout done",
       "day_today_a11y": "{weekday} {day}, today",
       "day_in_progress_a11y": "{weekday} {day}, workout in progress",
-      "this_week_days": "{done}/{target} · {remaining}"
+      "this_week_days": "{done}/{target} · {remaining}",
+      "summary_title": "This week's workouts",
+      "summary_progress": "{done}/{target} done",
+      "status_done": "Done",
+      "status_failed": "Failed",
+      "status_over": "Extra",
+      "status_in_progress": "Active",
+      "status_planned": "Planned",
+      "status_missed": "Missed",
+      "status_rest": "Rest"
     },
     "cycle": {
       "block_title": "12-week starter cycle",

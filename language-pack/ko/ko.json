@@ -646,7 +646,16 @@
       "day_done_a11y": "{day}일 {weekday}, 운동 완료",
       "day_today_a11y": "{day}일 {weekday}, 오늘",
       "day_in_progress_a11y": "{day}일 {weekday}, 운동 중",
-      "this_week_days": "{done}/{target} · {remaining}"
+      "this_week_days": "{done}/{target} · {remaining}",
+      "summary_title": "이번 주 운동",
+      "summary_progress": "{done}/{target}회 완료",
+      "status_done": "완료",
+      "status_failed": "실패",
+      "status_over": "초과",
+      "status_in_progress": "운동 중",
+      "status_planned": "예정",
+      "status_missed": "미완료",
+      "status_rest": "휴식"
     },
     "cycle": {
       "block_title": "12주 시작 주기",
