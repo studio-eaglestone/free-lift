@@ -36,7 +36,11 @@ import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.WeightMath
+import com.studioeaglestone.freelift.core.WeekDayStatus
+import com.studioeaglestone.freelift.core.WeeklySummary
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.i18n.AppStrings
 
 private val DAY_KEY_SUFFIXES = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -44,12 +48,12 @@ private val DAY_KEY_SUFFIXES = listOf("mon", "tue", "wed", "thu", "fri", "sat", 
 @Composable
 fun WeekStrip(
     data: AppData,
+    program: WorkoutProgram,
     strings: AppStrings,
     now: Long,
     modifier: Modifier = Modifier,
 ) {
-    val progress = CycleMath.progress(data, now)
-    val days = CycleMath.weekDays(data, now)
+    val weekly = WeeklySummary.build(data, program, WorkoutSchedule.nextDate(data, now), now)
     val dayNames = DAY_KEY_SUFFIXES.map { suffix -> strings["week.$suffix"] }
     val daysLeft = CycleMath.daysLeftInWeek(now)
     val weekRemaining = if (daysLeft <= 0) {
@@ -61,15 +65,17 @@ fun WeekStrip(
         append(
             strings.format(
                 "week.summary_a11y",
-                "done" to progress.thisWeekCompleted.toString(),
-                "target" to progress.targetThisWeek.toString(),
+                "done" to weekly.done.toString(),
+                "target" to weekly.target.toString(),
             ),
         )
-        days.forEach { day ->
-            val dayName = dayNames[day.dayIndex]
+        weekly.days.forEach { day ->
+            val dayName = dayNames[day.weekdayIndex]
             val stateKey = when {
-                day.inProgress -> "week.day_in_progress_a11y"
-                day.done -> "week.day_done_a11y"
+                day.status == WeekDayStatus.IN_PROGRESS -> "week.day_in_progress_a11y"
+                day.status == WeekDayStatus.DONE ||
+                    day.status == WeekDayStatus.FAILED ||
+                    day.status == WeekDayStatus.OVER -> "week.day_done_a11y"
                 day.isToday -> "week.day_today_a11y"
                 else -> "week.day_a11y"
             }
@@ -83,7 +89,8 @@ fun WeekStrip(
             )
         }
     }
-    val accent = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val accent = colors.primary
 
     Column(
         modifier = modifier
@@ -104,43 +111,88 @@ fun WeekStrip(
             Text(
                 text = strings.format(
                     "week.this_week_days",
-                    "done" to progress.thisWeekCompleted.toString(),
-                    "target" to progress.targetThisWeek.toString(),
+                    "done" to weekly.done.toString(),
+                    "target" to weekly.target.toString(),
                     "remaining" to weekRemaining,
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
             )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            days.forEach { day ->
+            weekly.days.forEach { day ->
+                val statusKey = when (day.status) {
+                    WeekDayStatus.DONE -> "week.status_done"
+                    WeekDayStatus.FAILED -> "week.status_failed"
+                    WeekDayStatus.OVER -> "week.status_over"
+                    WeekDayStatus.IN_PROGRESS -> "week.status_in_progress"
+                    WeekDayStatus.PLANNED -> "week.status_planned"
+                    WeekDayStatus.MISSED -> "week.status_missed"
+                    WeekDayStatus.REST -> "week.status_rest"
+                }
+                val circleColor = when (day.status) {
+                    WeekDayStatus.DONE -> accent
+                    WeekDayStatus.FAILED -> colors.error
+                    WeekDayStatus.OVER -> colors.tertiary
+                    WeekDayStatus.IN_PROGRESS -> colors.primaryContainer
+                    WeekDayStatus.PLANNED -> colors.surface
+                    WeekDayStatus.MISSED -> colors.surfaceVariant
+                    WeekDayStatus.REST -> colors.surfaceVariant
+                }
+                val numberColor = when (day.status) {
+                    WeekDayStatus.DONE -> colors.onPrimary
+                    WeekDayStatus.FAILED -> colors.onError
+                    WeekDayStatus.OVER -> colors.onTertiary
+                    WeekDayStatus.IN_PROGRESS -> colors.onPrimaryContainer
+                    WeekDayStatus.PLANNED -> accent
+                    WeekDayStatus.MISSED, WeekDayStatus.REST -> colors.onSurfaceVariant
+                }
+                val pillBackground = when (day.status) {
+                    WeekDayStatus.DONE -> accent.copy(alpha = 0.14f)
+                    WeekDayStatus.FAILED -> colors.error.copy(alpha = 0.16f)
+                    WeekDayStatus.OVER -> colors.tertiary.copy(alpha = 0.18f)
+                    WeekDayStatus.IN_PROGRESS -> colors.primaryContainer
+                    WeekDayStatus.PLANNED -> accent.copy(alpha = 0.10f)
+                    WeekDayStatus.MISSED -> colors.error.copy(alpha = 0.08f)
+                    WeekDayStatus.REST -> colors.surfaceVariant.copy(alpha = 0.7f)
+                }
+                val pillContent = when (day.status) {
+                    WeekDayStatus.DONE -> accent
+                    WeekDayStatus.FAILED -> colors.error
+                    WeekDayStatus.OVER -> colors.tertiary
+                    WeekDayStatus.IN_PROGRESS -> colors.onPrimaryContainer
+                    WeekDayStatus.PLANNED -> accent
+                    WeekDayStatus.MISSED -> colors.error
+                    WeekDayStatus.REST -> colors.onSurfaceVariant
+                }
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = dayNames[day.dayIndex],
+                        text = dayNames[day.weekdayIndex],
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (day.isToday) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (day.isToday) accent else colors.onSurfaceVariant,
                         fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                     )
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (day.done) accent else MaterialTheme.colorScheme.surface,
-                            )
+                            .background(circleColor)
                             .border(
-                                width = if (day.isToday) 2.dp else 1.dp,
+                                width = if (day.isToday || day.status == WeekDayStatus.PLANNED) 2.dp else 1.dp,
                                 color = when {
                                     day.isToday -> accent
-                                    day.done -> accent
-                                    else -> MaterialTheme.colorScheme.outlineVariant
+                                    day.status == WeekDayStatus.PLANNED -> accent
+                                    day.status == WeekDayStatus.DONE -> accent
+                                    day.status == WeekDayStatus.FAILED -> colors.error
+                                    day.status == WeekDayStatus.OVER -> colors.tertiary
+                                    else -> colors.outlineVariant
                                 },
                                 shape = CircleShape,
                             ),
@@ -148,34 +200,25 @@ fun WeekStrip(
                     ) {
                         Text(
                             text = day.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (day.done || day.isToday) FontWeight.Bold else FontWeight.Normal,
-                            color = when {
-                                day.done -> MaterialTheme.colorScheme.onPrimary
-                                day.isToday -> accent
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (day.isToday || day.status == WeekDayStatus.DONE) FontWeight.Bold else FontWeight.Normal,
+                            color = numberColor,
                         )
                     }
                     Box(
-                        modifier = Modifier.height(14.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(pillBackground)
+                            .padding(horizontal = 3.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (day.inProgress) {
-                            Text(
-                                text = "•",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accent,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        } else if (day.done) {
-                            Text(
-                                text = "✓",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accent,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        Text(
+                            text = strings[statusKey],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = pillContent,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
                     }
                 }
             }

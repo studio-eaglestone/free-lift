@@ -72,7 +72,6 @@ import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WarmupSet
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
-import com.studioeaglestone.freelift.core.WeeklySummary
 import com.studioeaglestone.freelift.core.WorkoutEngine
 import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.core.WorkoutOutcome
@@ -213,7 +212,7 @@ fun WorkoutScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (active == null) {
-                WeekStrip(data = data, strings = strings, now = now)
+                WeekStrip(data = data, program = program, strings = strings, now = now)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -318,10 +317,6 @@ fun WorkoutScreen(
                         strings = strings,
                     )
                 }
-                WeeklySummaryCard(
-                    summary = WeeklySummary.build(data, program, nextDate, now),
-                    strings = strings,
-                )
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

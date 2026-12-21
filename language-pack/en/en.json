@@ -648,8 +648,6 @@
       "day_today_a11y": "{weekday} {day}, today",
       "day_in_progress_a11y": "{weekday} {day}, workout in progress",
       "this_week_days": "{done}/{target} · {remaining}",
-      "summary_title": "This week's workouts",
-      "summary_progress": "{done}/{target} done",
       "status_done": "Done",
       "status_failed": "Failed",
       "status_over": "Extra",
