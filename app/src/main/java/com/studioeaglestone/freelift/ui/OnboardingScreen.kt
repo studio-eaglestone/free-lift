@@ -98,7 +98,6 @@ fun OnboardingScreen(
     var suggestions by remember { mutableStateOf<Map<String, StartingWeightCalculator.Suggestion>>(emptyMap()) }
     var editedTexts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var showRoadmap by rememberSaveable { mutableStateOf(false) }
-    var showStageInfo by rememberSaveable { mutableStateOf(false) }
     var onboardingTermId by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = step > STEP_WELCOME) {
@@ -376,7 +375,6 @@ fun OnboardingScreen(
                         OnboardingStageCard(
                             settings = viewModel.settings,
                             strings = strings,
-                            onLearnMore = { showStageInfo = true },
                             onRoadmap = { showRoadmap = true },
                             onTermClick = { onboardingTermId = it },
                         )
@@ -462,14 +460,6 @@ fun OnboardingScreen(
             settings = viewModel.settings,
             strings = strings,
             onDismiss = { showRoadmap = false },
-        )
-    }
-    if (showStageInfo) {
-        StageDetailDialog(
-            stage = RoadmapStage.BEGINNER,
-            settings = viewModel.settings,
-            strings = strings,
-            onDismiss = { showStageInfo = false },
         )
     }
     onboardingTermId?.let { id ->
@@ -864,7 +854,6 @@ private fun resultReason(
 private fun OnboardingStageCard(
     settings: UserSettings,
     strings: AppStrings,
-    onLearnMore: () -> Unit,
     onRoadmap: () -> Unit,
     onTermClick: (String) -> Unit,
 ) {
@@ -890,19 +879,11 @@ private fun OnboardingStageCard(
                 onTermClick = onTermClick,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(
-                    onClick = onLearnMore,
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) {
-                    Text(strings.format("onboarding.stage_learn_more", "stage" to stageLabel))
-                }
-                TextButton(
-                    onClick = onRoadmap,
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) {
-                    Text(strings["onboarding.stage_roadmap"])
-                }
+            TextButton(
+                onClick = onRoadmap,
+                contentPadding = PaddingValues(horizontal = 4.dp),
+            ) {
+                Text(strings["onboarding.stage_roadmap"])
             }
         }
     }

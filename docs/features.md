@@ -33,7 +33,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - The **5×5 roadmap** has three stages based on how often weight goes up: Beginner 5×5 (every workout), Intermediate 5×5 (Madcow, planned), and Advanced 5×5 Cycle (5/3/1-style, planned). Stages are not derived from the training style.
 - The active stage is stored in app data and backups (`roadmapStage`, `highestStage`). New users start on Beginner 5×5. Changing training style does not change the stage.
-- A roadmap card appears on the Workout tab (before a workout) and on the Programs tab when the active program is Base 5×5. It shows the current stage, its goal, and the planned next step.
+- A one-line roadmap row appears on the Workout tab (before a workout) and on the Programs tab when the active program is Base 5×5. It shows only the current stage and **Roadmap ›**; the goal, next step, and stage list are in the roadmap dialog.
 - **Roadmap ›** opens a full-screen, scrollable roadmap with all three stages. Intermediate and Advanced show a **Planned** label and no start button until their programs ship.
 - Keywords in roadmap and style help text are clickable terms. Tapping one opens a plain-language definition dialog.
 
@@ -79,7 +79,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - Welcome screen with a language choice.
 - Starting weight suggestions based on body weight, age, sex, experience, and optional recent 10-rep weights.
-- The result screen shows the Beginner 5×5 route with plain-language rules, clickable terms, **What is Beginner 5×5?**, and **See full roadmap**. Regular lifters also see a roadmap link on the experience step.
+- The result screen shows the Beginner 5×5 route with plain-language rules, clickable terms, and **See full roadmap**. Regular lifters also see a roadmap link on the experience step.
 - You can skip onboarding and start with default weights.
 - Your profile and starting weights stay on the device.
 

@@ -148,13 +148,16 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
                     }
                 },
                 actions = {
-                    TextButton(
-                        onClick = {
-                            pendingEditProgram = true
-                            tab = AppTab.Programs
-                        },
-                    ) {
-                        Text(strings["programs.edit"])
+                    // The Programs tab already has its own Edit / Copy and edit actions.
+                    if (tab != AppTab.Programs) {
+                        TextButton(
+                            onClick = {
+                                pendingEditProgram = true
+                                tab = AppTab.Programs
+                            },
+                        ) {
+                            Text(strings["programs.edit"])
+                        }
                     }
                 },
             )

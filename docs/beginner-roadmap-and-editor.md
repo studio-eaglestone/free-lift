@@ -20,6 +20,15 @@ Revision 4: **the program can be edited from anywhere.** Every main tab has an
 **Edit program** action in the top bar. It opens the editor for the active program
 from any tab (section 3.9). This is part of Phase 1.
 
+Revision 5: **UI review after Phase 1 removed repeated content.** The roadmap on the
+Workout and Programs tabs is now a one-line row (title, current stage, **Roadmap ›**).
+The goal, next step, and stage list appear only in the roadmap dialog. The dialog
+keeps one **You are here** label (the current stage badge) and no longer repeats the
+stage name above the list. Onboarding has one roadmap link; the separate short stage
+dialog was removed because it repeated the Beginner card. The style help dialog
+states once that styles are not roadmap stages. The top-bar **Edit** action is hidden on
+the Programs tab, where editing controls are already on the screen.
+
 This note plans two related pieces of work:
 
 1. A beginner-to-advanced **5×5 Strength roadmap**. A complete beginner follows the
@@ -46,7 +55,7 @@ No app code is changed by this document.
 | Planned deload | A **recovery tool**, not a stage definition and not a rest week. It can be used in any stage. Programs also have their own deload or reset rules (StrongLifts reduces 10% after three failed sessions; 5/3/1 has a planned deload week in each cycle; Madcow resets when the lifter stalls). |
 | Current three styles | The existing chips are **training styles**, not stages. Labels become **Linear 5×5**, **5×5 + planned deload**, and **5×5 + wave cycle** (English source copy; localized in packs). Remove `Beginner` from the current first chip name. Do not map a stage from `UserSettings.trainingPreset()`. |
 | Stage state | Store the user's stage in `AppData.roadmapStage` (default `BEGINNER`) and `AppData.highestStage` for earned stage badges. Changing a training style does not change the stage. Stage changes only happen through a confirmed stage transition that activates the stage's program and rules. |
-| Phase 1 scope | Shippable without a new workout engine: glossary terms, clickable term links, the three-stage roadmap text (with Intermediate and Advanced marked as planned until their programs ship), onboarding beginner route, workout roadmap card showing Beginner and its next goal, programs roadmap summary, relabeled training-style chips and help text, and a top-bar **Edit program** action on every main tab. |
+| Phase 1 scope | Shippable without a new workout engine: glossary terms, clickable term links, the three-stage roadmap text (with Intermediate and Advanced marked as planned until their programs ship), onboarding beginner route, one-line roadmap row on the Workout and Programs tabs, relabeled training-style chips and help text, and a top-bar **Edit program** action on every main tab. |
 | Phase 2 scope | Implement Madcow 5×5 (weekly top-set progression, ramping sets, heavy/light/medium days), add stall detection based on history, and allow a confirmed Beginner → Intermediate transition with data preserved and Undo. |
 | Phase 3 scope | Implement the 5/3/1-style advanced cycle (training max, percentage waves, AMRAP set, deload week, per-cycle increase) and allow Intermediate → Advanced. No second advanced program. |
 | Phase 4 scope | Editor clipboard: copy text, copy portable text, paste, add from text, size limits, confirmations, rules preview and rules block syntax, applied to the existing style settings on save. |
@@ -355,8 +364,8 @@ Change `OnboardingScreen`:
 - In `STEP_RESULT`, above the weight list, add `OnboardingStageCard`:
   - Title: `onboarding.stage_route` with `{stage}` = `roadmap.stage_beginner`.
   - Body: `roadmap.beginner_how` with the same values as the roadmap.
-  - Text link: `onboarding.stage_learn_more` opens the Beginner stage explanation;
-    `onboarding.stage_roadmap` opens `RoadmapDialog`.
+  - Text link: `onboarding.stage_roadmap` opens `RoadmapDialog`. Do not add a second
+    short stage dialog; the Beginner card in the roadmap already has the same text.
   - Every new user, including a complete beginner, starts on the Beginner route.
 - The experience answer still changes starting weights. It does not change the starting
   stage in v1.
@@ -377,20 +386,21 @@ Add `ui/RoadmapCard.kt` and render it in `WorkoutScreen.kt` inside the pre-start
 column right after `WeekStrip`, before `CycleCard` and `PeriodizationCard`. It is shown
 only when `data.activeWorkout == null`.
 
-Fields:
+Fields (one compact row, same on both tabs):
 
-| Line | Source | Notes |
+| Part | Source | Notes |
 | --- | --- | --- |
-| Header left | `roadmap.card_title` ("5×5 roadmap") small label | Muted. |
-| Header right | Current stage name | Primary color. Phase 1: Beginner 5×5. |
-| Goal line | `roadmap.<stage>_goal` | Body text. Uses `GlossaryText` so stage names and terms link. |
-| Hint / next step | `roadmap.card_next_step` | Phase 1 for Beginner: "Next step: Intermediate 5×5 (planned)." Hidden when the stage has no planned next stage yet. |
+| Left label | `roadmap.card_title` ("5×5 roadmap") | Muted, followed by " · ". |
+| Current stage | Current stage name | Primary color. Phase 1: Beginner 5×5. |
 | Action | `roadmap.open` ("Roadmap ›") | Opens `RoadmapDialog`. |
 
 Rules:
 
+- The row shows no goal, no next-step line, and no stage list. Those live in
+  `RoadmapDialog` only, so the main screens do not repeat the roadmap text or the
+  cycle card's 12-week goal.
 - Show only for roadmap programs (`base-5x5` in Phase 1; Madcow and the advanced
-  program when added). For other programs, hide the card.
+  program when added). For other programs, hide the row.
 - The card does not duplicate the `CycleCard`/`PeriodizationCard` countdown and does
   not show full rules.
 - The card is independent of training style: a Beginner-stage user with "5×5 +
@@ -430,7 +440,6 @@ Layout top to bottom:
 Close (X)                     5×5 Strength roadmap
 
 [intro paragraph]
-[Current stage line: "You are here: Beginner 5×5"]
 
 ● Beginner 5×5                        You are here
   For whom ...
@@ -449,7 +458,9 @@ Close (X)                     5×5 Strength roadmap
 
 Behavior:
 
-- The current stage card has a primary outline and the `roadmap.current_stage` label.
+- The current stage card has a primary outline and the `roadmap.you_are_here` badge.
+  That badge is the only "you are here" marker; do not repeat the stage name above
+  the list.
 - In Phase 1, Intermediate and Advanced show `roadmap.planned` and no start action.
   Phase 2 enables Intermediate; Phase 3 enables Advanced.
 - A non-current implemented stage shows **Start this stage**
@@ -463,16 +474,17 @@ Behavior:
 
 | Location | Component | Content |
 | --- | --- | --- |
-| Onboarding result | `OnboardingStageCard` inside `STEP_RESULT` | Route name, Beginner rule line, **What is Beginner 5×5?**, **See full roadmap**. |
-| Workout tab, before a workout | `RoadmapCard` under `WeekStrip` | Current stage, next goal, next-step line, **Roadmap ›**. |
-| Programs tab top | `RoadmapCard` (wide variant) above **Current program** | Current stage, three stage names with the current one highlighted, **Roadmap ›**. |
+| Onboarding result | `OnboardingStageCard` inside `STEP_RESULT` | Route name, Beginner rule line, **See full roadmap**. |
+| Workout tab, before a workout | `RoadmapCard` under `WeekStrip` | One line: **5×5 roadmap · Beginner 5×5**, **Roadmap ›**. |
+| Programs tab top | `RoadmapCard` above **Current program** | One line: **5×5 roadmap · Beginner 5×5**, **Roadmap ›**. |
 | Programs › Training style | Existing `PeriodizationProgramSection` | Style chips use style names (not stages); help dialog explains styles and links terms. |
 
 ### 3.9 Edit program from any tab (Phase 1)
 
 The user asked that the program can be changed from anywhere. Add an **Edit program**
-text action (`programs.edit`) to the top app bar on every main tab: Workout, Programs,
-History, and Settings.
+text action (`programs.edit`) to the top app bar on Workout, History, and Settings.
+On the Programs tab the action is hidden because that screen already has its own
+**Edit** / **Copy and edit** and **New program** actions.
 
 - Tapping it switches to the Programs tab and opens `ProgramEditor` for the current
   active program.
@@ -757,8 +769,8 @@ New language pack keys (add to `en`, `ko`, `vi` together; names may be grouped m
 before implementation, but keep one key per visible string):
 
 ```text
-roadmap.title, roadmap.intro, roadmap.current_stage, roadmap.you_are_here,
-roadmap.card_title, roadmap.card_next_step, roadmap.open, roadmap.outside_program,
+roadmap.title, roadmap.intro, roadmap.you_are_here,
+roadmap.card_title, roadmap.open, roadmap.outside_program,
 roadmap.planned, roadmap.planned_note,
 roadmap.stage_beginner, roadmap.stage_intermediate, roadmap.stage_advanced,
 roadmap.beginner_who, roadmap.beginner_how, roadmap.beginner_goal, roadmap.beginner_next,
@@ -769,7 +781,7 @@ roadmap.start_stage, roadmap.locked_active_workout, roadmap.undo_stage_change,
 roadmap.stage_changed, roadmap.stall_hint, roadmap.advanced_stall_title,
 roadmap.advanced_stall_body, roadmap.move_title, roadmap.move_changes,
 roadmap.move_stays, roadmap.keep_current, roadmap.move_confirm,
-onboarding.stage_route, onboarding.stage_learn_more, onboarding.stage_roadmap,
+onboarding.stage_route, onboarding.stage_roadmap,
 onboarding.stage_regular_hint,
 glossary.<id>.term, glossary.<id>.short, glossary.<id>.body, glossary.related, glossary.close,
 history.badge_first_reactive_deload_title/desc,

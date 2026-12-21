@@ -3,9 +3,6 @@ package com.studioeaglestone.freelift.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -81,10 +77,10 @@ internal fun stageHowText(
 }
 
 /**
- * Compact roadmap card for the Workout and Programs tabs.
+ * One-line roadmap row for the Workout and Programs tabs. The full goal and stage
+ * details live in [RoadmapDialog], so nothing is repeated on the main screens.
  * Shown only when the active program belongs to the 5×5 roadmap.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RoadmapCard(
     programId: String,
@@ -92,31 +88,27 @@ fun RoadmapCard(
     settings: UserSettings,
     strings: AppStrings,
     modifier: Modifier = Modifier,
-    wide: Boolean = false,
 ) {
     if (!isRoadmapProgram(programId)) return
     var showRoadmap by rememberSaveable { mutableStateOf(false) }
-    var termId by rememberSaveable { mutableStateOf<String?>(null) }
-    val unit = settings.unit
 
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = strings["roadmap.card_title"],
-                    style = MaterialTheme.typography.labelMedium,
+                    text = strings["roadmap.card_title"] + " · ",
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
@@ -126,55 +118,12 @@ fun RoadmapCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (wide) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    RoadmapStage.entries.forEach { stage ->
-                        val current = stage == currentStage
-                        Text(
-                            text = stageName(stage, strings),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (current) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                }
-            }
-            GlossaryText(
-                text = stageGoalText(currentStage, strings),
-                strings = strings,
-                onTermClick = { termId = it },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            currentStage.next()?.let { next ->
-                Text(
-                    text = strings.format(
-                        "roadmap.card_next_step",
-                        "stage" to stageName(next, strings),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(
-                onClick = { showRoadmap = true },
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-            ) {
+            TextButton(onClick = { showRoadmap = true }) {
                 Text(strings["roadmap.open"])
             }
         }
     }
 
-    termId?.let { id ->
-        GlossaryDialog(termId = id, strings = strings, onDismiss = { termId = null })
-    }
     if (showRoadmap) {
         RoadmapDialog(
             currentStage = currentStage,
@@ -236,15 +185,6 @@ fun RoadmapDialog(
                         strings = strings,
                         onTermClick = { termId = it },
                         style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        text = strings.format(
-                            "roadmap.current_stage",
-                            "stage" to stageName(currentStage, strings),
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
                     )
                     RoadmapStage.entries.forEach { stage ->
                         RoadmapStageCard(
@@ -339,41 +279,3 @@ private fun StageSection(
     )
 }
 
-/** Short explanation of the Beginner stage, opened from the onboarding result. */
-@Composable
-fun StageDetailDialog(
-    stage: RoadmapStage,
-    settings: UserSettings,
-    strings: AppStrings,
-    onDismiss: () -> Unit,
-) {
-    var termId by rememberSaveable { mutableStateOf<String?>(null) }
-    val prefix = stagePrefix(stage)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stageName(stage, strings)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StageSection(text = strings["roadmap.${prefix}_who"], strings = strings, onTermClick = { termId = it })
-                StageSection(
-                    text = stageHowText(stage, strings, settings, settings.unit),
-                    strings = strings,
-                    onTermClick = { termId = it },
-                )
-                StageSection(text = strings["roadmap.${prefix}_goal"], strings = strings, onTermClick = { termId = it })
-                StageSection(text = strings["roadmap.${prefix}_next"], strings = strings, onTermClick = { termId = it })
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings["glossary.close"])
-            }
-        },
-    )
-    termId?.let { id ->
-        GlossaryDialog(termId = id, strings = strings, onDismiss = { termId = null })
-    }
-}

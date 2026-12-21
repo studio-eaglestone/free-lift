@@ -476,7 +476,6 @@ private fun ProgramActive(
             currentStage = data.roadmapStage,
             settings = settings,
             strings = strings,
-            wide = true,
         )
         Text(
             text = strings["programs.current"],
