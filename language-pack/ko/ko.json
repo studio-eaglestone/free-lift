@@ -337,7 +337,7 @@
       "rest_timer_sound": "휴식 종료 알림음",
       "rest_timer_sound_description": "휴식이 끝나면 복싱벨 소리를 재생합니다.",
       "celebration_animation": "운동 완료 축포 효과",
-      "celebration_animation_description": "모든 세트를 성공하면 축포와 짧은 \"빠밤\" 소리가 나요. 목표를 넘기면 더 크게 축하해요.",
+      "celebration_animation_description": "모든 세트를 성공하면 축포와 완료 효과음이 나와요. 목표를 넘기면 더 크게 축하해요.",
       "periodization": "계획된 디로드",
       "periodization_description": "훈련 후 가벼운 디로드 주를 넣어요.",
       "periodization_enabled": "디로드 주 사용",

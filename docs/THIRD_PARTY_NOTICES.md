@@ -30,10 +30,9 @@ These libraries are licensed under the Apache License, Version 2.0: https://www.
 
 ## Audio
 
-FreeLift bundles two short sound effects, both released under CC0 1.0:
+FreeLift bundles one short third-party sound effect, released under CC0 1.0:
 
 - **Rest timer bell** (`res/raw/rest_timer_bell.ogg`): CC0 boxing-bell sound effect.
-- **Workout completion chime** (`res/raw/celebration_chime.ogg`): "Maximize 007" from Interface Sounds by Kenney, https://kenney.nl/assets/interface-sounds, CC0 1.0.
 
 ## Test dependencies
 

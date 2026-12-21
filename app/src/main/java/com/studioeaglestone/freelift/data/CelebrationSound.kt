@@ -5,15 +5,12 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import com.studioeaglestone.freelift.R
 
-/**
- * Plays the short two-note completion chime that goes with the workout celebration.
- * The bundled clip is "Maximize 007" from Kenney's Interface Sounds pack (CC0 1.0).
- */
+/** Plays the bundled workout completion sound (`res/raw/celebration.mp3`). */
 object CelebrationSound {
     fun play(context: Context) {
         runCatching {
             val appContext = context.applicationContext
-            val descriptor = appContext.resources.openRawResourceFd(R.raw.celebration_chime)
+            val descriptor = appContext.resources.openRawResourceFd(R.raw.celebration)
             try {
                 val player = MediaPlayer()
                 player.setAudioAttributes(

@@ -337,7 +337,7 @@
       "rest_timer_sound": "Âm báo hết nghỉ",
       "rest_timer_sound_description": "Phát tiếng chuông khi hết thời gian nghỉ.",
       "celebration_animation": "Hiệu ứng chúc mừng khi xong buổi",
-      "celebration_animation_description": "Hoàn thành mọi hiệp không trượt sẽ có pháo giấy và tiếng chuông ngắn hai nốt. Vượt mục tiêu thì hiệu ứng lớn hơn.",
+      "celebration_animation_description": "Hoàn thành mọi hiệp không trượt sẽ có pháo giấy và âm thanh hoàn thành. Vượt mục tiêu thì hiệu ứng lớn hơn.",
       "periodization": "Tuần deload theo kế hoạch",
       "periodization_description": "Thêm tuần deload nhẹ sau một chu kỳ tập.",
       "periodization_enabled": "Dùng tuần deload",
