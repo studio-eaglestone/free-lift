@@ -553,7 +553,8 @@
       "fit_base": "초급자 · 바벨 운동이 처음이거나 오랜만에 다시 시작하는 사람",
       "fit_madcow": "중급자 · 매 운동 증량이 막히기 시작한 사람",
       "fit_advanced": "상급자 · 4주 주기로 천천히 무게를 올리고 싶은 사람",
-      "cycle_line": "추천 주기: {weeks}주"
+      "cycle_line": "추천 주기: {weeks}주",
+      "extra_programs": "추가 5×5 프로그램"
     },
     "history": {
       "empty": "아직 기록이 없습니다.",
@@ -1032,6 +1033,13 @@
       "manual_title": "현재 1RM 입력",
       "manual_hint": "현재 최대 1회 무게를 입력하세요. 빈 칸은 유지되고 user_input으로 저장돼요.",
       "manual_save": "1RM 저장"
+    },
+    "content": {
+      "update_title": "새 콘텐츠가 있어요",
+      "update_body": "GitHub에서 새 콘텐츠를 내려받을 수 있어요. 도전과제 {achievements}개, 운동 프로그램 {programs}개 ({size}).",
+      "update_download": "다운로드",
+      "update_later": "나중에",
+      "update_failed": "콘텐츠를 저장하지 못했어요. 다시 시도해 주세요."
     }
   }
 }

@@ -227,14 +227,14 @@ class HistoryStatsTest {
             goalWeightsKg = mapOf("squat" to 25.0),
         )
 
-        val achievements = HistoryStats.achievements(data, now).associateBy { it.id }
+        val achievements = HistoryStats.achievements(data, now, TestContentCatalog.definitions, "en").associateBy { it.id }
 
         assertTrue(achievements.getValue("first_workout").unlocked)
         assertFalse(achievements.containsKey("pr_first"))
         assertFalse(achievements.containsKey("pr_10"))
         assertEquals(2, achievements.getValue("sessions_10").progress)
         assertTrue(achievements.getValue("goal_reached").unlocked)
-        assertTrue(HistoryStats.unlockedAchievementIds(data, now).containsAll(setOf("first_workout", "goal_reached")))
+        assertTrue(HistoryStats.unlockedAchievementIds(data, now, TestContentCatalog.definitions).containsAll(setOf("first_workout", "goal_reached")))
     }
 
     @Test
@@ -249,13 +249,13 @@ class HistoryStatsTest {
             highestStage = RoadmapStage.ADVANCED,
         )
 
-        val achievements = HistoryStats.achievements(data, now).associateBy { it.id }
+        val achievements = HistoryStats.achievements(data, now, TestContentCatalog.definitions, "en").associateBy { it.id }
 
         assertTrue(achievements.getValue("first_reactive_deload").unlocked)
         assertTrue(achievements.getValue("first_planned_deload").unlocked)
         assertTrue(achievements.getValue("stage_intermediate").unlocked)
         assertTrue(achievements.getValue("stage_advanced").unlocked)
-        val beginner = HistoryStats.achievements(AppData(history = data.history), now).associateBy { it.id }
+        val beginner = HistoryStats.achievements(AppData(history = data.history), now, TestContentCatalog.definitions, "en").associateBy { it.id }
         assertFalse(beginner.getValue("stage_intermediate").unlocked)
     }
 
@@ -372,6 +372,52 @@ class HistoryStatsTest {
         nextWeightKg = weightKg,
         exerciseNameKey = "exercise.$id",
     )
+
+    @Test
+    fun `big three total achievements use best successful working sets`() {
+        val now = at(2026, Calendar.DECEMBER, 19, 12)
+        fun big3Session(time: Long, squat: Double, bench: Double, deadlift: Double): WorkoutSession =
+            WorkoutSession(
+                id = time,
+                dayIndex = 0,
+                dayTitle = "Big 3",
+                startedAt = time - 30 * 60_000L,
+                finishedAt = time,
+                entries = listOf(
+                    SessionEntry(
+                        exerciseId = "squat", weightKg = squat, completedSets = 5, targetSets = 5,
+                        targetReps = 5, failed = false, nextWeightKg = squat, exerciseNameKey = "exercise.squat",
+                    ),
+                    SessionEntry(
+                        exerciseId = "bench", weightKg = bench, completedSets = 5, targetSets = 5,
+                        targetReps = 5, failed = false, nextWeightKg = bench, exerciseNameKey = "exercise.bench",
+                    ),
+                    SessionEntry(
+                        exerciseId = "deadlift", weightKg = deadlift, completedSets = 1, targetSets = 1,
+                        targetReps = 5, failed = false, nextWeightKg = deadlift, exerciseNameKey = "exercise.deadlift",
+                    ),
+                ),
+            )
+        val data = AppData(
+            history = listOf(
+                big3Session(at(2026, Calendar.DECEMBER, 1, 10), 100.0, 80.0, 120.0),
+                big3Session(at(2026, Calendar.DECEMBER, 8, 10), 120.0, 90.0, 140.0).let { session ->
+                    session.copy(entries = session.entries.map { it.copy(failed = true) })
+                },
+            ),
+        )
+
+        val achievements = HistoryStats.achievements(data, now, TestContentCatalog.definitions, "en").associateBy { it.id }
+
+        assertEquals(20, achievements.size)
+        assertTrue(achievements.getValue("big3_200").unlocked)
+        assertTrue(achievements.getValue("big3_300").unlocked)
+        assertFalse(achievements.getValue("big3_400").unlocked)
+        assertEquals(300, achievements.getValue("big3_400").progress)
+        assertFalse(achievements.getValue("big3_500").unlocked)
+        assertEquals("3대 300kg", HistoryStats.achievements(data, now, TestContentCatalog.definitions, "ko")
+            .first { it.id == "big3_300" }.title)
+    }
 
     private fun session(
         finishedAt: Long,

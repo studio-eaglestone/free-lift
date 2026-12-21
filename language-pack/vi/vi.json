@@ -553,7 +553,8 @@
       "fit_base": "Người mới · Mới tập tạ đòn hoặc quay lại sau thời gian nghỉ",
       "fit_madcow": "Trung cấp · Đã sẵn sàng tăng tạ chậm hơn mỗi tuần",
       "fit_advanced": "Nâng cao · Muốn chu kỳ 4 tuần có tuần giảm tải theo kế hoạch",
-      "cycle_line": "Chu kỳ đề xuất: {weeks} tuần"
+      "cycle_line": "Chu kỳ đề xuất: {weeks} tuần",
+      "extra_programs": "Chương trình 5×5 thêm"
     },
     "history": {
       "empty": "Chưa có buổi tập nào.",
@@ -1032,6 +1033,13 @@
       "manual_title": "Nhập 1RM hiện tại",
       "manual_hint": "Nhập 1RM hiện tại. Ô trống giữ nguyên và được đánh dấu user_input.",
       "manual_save": "Lưu 1RM"
+    },
+    "content": {
+      "update_title": "Có nội dung mới",
+      "update_body": "Có thể tải nội dung mới từ GitHub: {achievements} thành tích và {programs} chương trình ({size}).",
+      "update_download": "Tải xuống",
+      "update_later": "Để sau",
+      "update_failed": "Không thể lưu nội dung. Hãy thử lại."
     }
   }
 }

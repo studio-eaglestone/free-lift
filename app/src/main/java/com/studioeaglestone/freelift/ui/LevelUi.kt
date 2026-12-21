@@ -476,7 +476,7 @@ fun BadgesDialog(
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(
-                                    text = strings[achievement.titleKey],
+                                    text = achievement.title,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (achievement.unlocked) {
@@ -486,7 +486,7 @@ fun BadgesDialog(
                                     },
                                 )
                                 Text(
-                                    text = strings[achievement.descriptionKey],
+                                    text = achievement.description,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

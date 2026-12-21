@@ -554,7 +554,8 @@
       "fit_base": "Beginner · New to barbell training or coming back after a break",
       "fit_madcow": "Intermediate · Ready for slower weekly weight increases",
       "fit_advanced": "Advanced · Wants a 4-week cycle with planned light weeks",
-      "cycle_line": "Recommended cycle: {weeks} weeks"
+      "cycle_line": "Recommended cycle: {weeks} weeks",
+      "extra_programs": "More 5×5 programs"
     },
     "history": {
       "empty": "No workouts yet.",
@@ -1033,6 +1034,13 @@
       "manual_title": "Enter current 1RM",
       "manual_hint": "Enter your current 1RM. Empty fields stay unchanged and are marked user_input.",
       "manual_save": "Save 1RM"
+    },
+    "content": {
+      "update_title": "New content is available",
+      "update_body": "New content can be downloaded from GitHub: {achievements} achievements and {programs} programs ({size}).",
+      "update_download": "Download",
+      "update_later": "Later",
+      "update_failed": "Could not save the content. Try again."
     }
   }
 }

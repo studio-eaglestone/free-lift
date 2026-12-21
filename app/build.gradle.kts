@@ -36,6 +36,15 @@ val syncBundledLanguageAssets = tasks.register<Sync>("syncBundledLanguageAssets"
     }
 }
 
+val bundledContentAssetsDir = layout.buildDirectory.dir("generated/contentAssets").get().asFile
+val syncBundledContentAssets = tasks.register<Sync>("syncBundledContentAssets") {
+    description = "Copies the bundled content catalogue into generated assets."
+    into(bundledContentAssetsDir)
+    from(rootProject.file("content/catalog.json")) {
+        into("content")
+    }
+}
+
 android {
     namespace = "com.studioeaglestone.freelift"
     compileSdk = 36
@@ -52,6 +61,7 @@ android {
         getByName("main") {
             // Bundle only the default English and Korean packs with their templates.
             assets.srcDir(bundledLanguageAssetsDir)
+            assets.srcDir(bundledContentAssetsDir)
         }
     }
 
@@ -102,10 +112,11 @@ kotlin {
     }
 }
 
-tasks.named("preBuild").configure { dependsOn(syncBundledLanguageAssets) }
+tasks.named("preBuild").configure { dependsOn(syncBundledLanguageAssets, syncBundledContentAssets) }
 
 tasks.withType<Test>().configureEach {
     systemProperty("languagePackDir", rootProject.file("language-pack").absolutePath)
+    systemProperty("contentDir", rootProject.file("content").absolutePath)
     systemProperty("releaseNotesDir", rootProject.file(".change-log").absolutePath)
     systemProperty("appVersionName", appVersionName)
     systemProperty("cucumber.publish.quiet", "true")

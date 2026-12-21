@@ -1,6 +1,6 @@
 # Architecture
 
-FreeLift is a single-module Android app written in Kotlin with Jetpack Compose and Material 3. It has no backend or external services. Its only network use is the opt-in language pack client for GitHub.
+FreeLift is a single-module Android app written in Kotlin with Jetpack Compose and Material 3. It has no backend or external services. Its only network use is GitHub: the opt-in language pack client and the throttled content catalogue check.
 
 ## Overview
 
@@ -52,7 +52,8 @@ Older versions stored `AppData` as JSON in `workout_data` SharedPreferences. `Ap
 ## Network and permission rules
 
 - The manifest declares `VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `INTERNET`, and `ACCESS_NETWORK_STATE`. The release workflow checks a strict allowlist; any unexpected permission fails the build.
-- No network request happens on startup, in the background, or while browsing the language picker. The picker reads local state only. Online search and download/update each require a user confirmation dialog.
+- The only request at startup is the content catalogue check after onboarding. It runs on a validated, unmetered connection, is throttled to once every 6 hours, sends no user data, and uses one fixed `raw.githubusercontent.com` URL. A failed check is silent. While browsing the language picker, no network request happens; the picker reads local state only. Online search and download/update each require a user confirmation dialog.
+- `ContentRepository` loads the bundled `content/catalog.json` asset and stores the installed version, last check time, and declined version in `content_prefs`. `ContentCatalog` validates schema, version, unique achievement IDs, known metrics, positive targets, localized text, and parses each programme template in all three languages against the English template. `installUpdate` writes the already-fetched catalogue only after consent.
 - Before a network action, `AndroidNetworkMonitor` checks `ConnectivityManager` and `NetworkCapabilities` for `NET_CAPABILITY_INTERNET` and `NET_CAPABILITY_VALIDATED`. A missing `NET_CAPABILITY_NOT_METERED` marks the connection as metered and adds a mobile-data warning to the dialog.
 - The GitHub client uses one fixed Git Trees API URL on `api.github.com` (`git/trees/main?recursive=1`) for the listing and fixed raw URLs on `raw.githubusercontent.com` for `<locale>.json` and all five `workout-template/*.txt` files. Automatic redirects are disabled; each redirect target is checked against the HTTPS GitHub host allowlist before the next request. No user-supplied URL, token, cookie, or login exists. Requests use `HttpURLConnection` with timeouts and byte caps; there is no GitHub token and no retry loop. A 403 is treated as rate limited only with `x-ratelimit-remaining: 0` or `retry-after`; rate-limit responses expose `x-ratelimit-reset` or `retry-after` to the error message.
 - Downloaded packs are data only. The app never executes downloaded code, loads HTML, or opens a WebView for pack content.

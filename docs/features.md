@@ -1,10 +1,12 @@
 # Features
 
-FreeLift is a local-first strength training log for Android. Every feature is free. There are no accounts, ads, or paid tiers. The app works offline and contacts GitHub only when you ask it to search for or download a language pack.
+FreeLift is a local-first strength training log for Android. Every feature is free. There are no accounts, ads, or paid tiers. The app works offline. It contacts GitHub for one throttled Wi-Fi content check at start, and for downloads only after you confirm.
 
 ## Programs
 
 - 3 built-in programs: Base 5×5, Madcow 5×5, and Advanced 5×5 Cycle 5/3/1. Split and duplicate starter programs were removed; users can still create their own program in the editor. All built-in and user programs are listed in **Find a program**, and each built-in program shows a one-line fit note (required level and who it suits).
+- 5 extra 5×5 programs come from the content catalogue (`content/catalog.json`) in Korean, English, and Vietnamese: StrongLifts 5×5 and Ice Cream Fitness 5×5 (beginner), Texas Method and Bill Starr 5×5 (intermediate), and Bill Starr Advanced 5×5 (advanced, 3 weeks of 5×5 volume and 3 weeks of 3×3 intensity). They appear under **More 5×5 programs** and work like built-in programs for copy, edit, and progression.
+- Content updates: on a validated Wi-Fi connection, the app checks GitHub at start for a newer catalogue (at most once every 6 hours). If one exists, a dialog shows how many achievements and programs it adds and how large the file is. Nothing is downloaded until you tap **Download**. Declining hides that version until a newer one appears.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Madcow 5×5 is the intermediate program: three days a week with heavy Monday, light Wednesday (squat at 72.5% in 4×5), and medium Friday. A successful week adds about 2.5% to each lift's top-set weight on its last training day of the week; a missed lift holds the same weight and drops 10% after 3 failures in a row.
 - Advanced 5×5 Cycle 5/3/1 is the advanced program: a four-week, 16-workout cycle of 85%, 90%, 95%, and 60% deload weights for squat, bench press, deadlift, and overhead press (weeks of 3×5, 3×3, 3×1, and a 3×5 deload). Each lift's weight goes up after its last week of the cycle (5 kg lower lifts, 2.5 kg upper lifts).
@@ -93,7 +95,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Big 3 total (squat, bench press, and deadlift), plus the best Big 3 total with the first date it was reached.
 - Weekly report with sessions, volume, and comparison with last week.
 - Attendance calendar with workout, rest day, scheduled, today, and in-progress markers. Recovery-week workout days use a separate color and are grouped together per week, with the recovery count in the month summary.
-- Weekly streak, total workouts, total volume, badges, and goal weights. Badges also cover the first reactive deload, the first planned deload workout, reaching Intermediate 5×5, and reaching Advanced 5×5 Cycle.
+- Weekly streak, total workouts, total volume, badges, and goal weights. The 20 badges cover sessions, weekly streaks, total volume, goals, deloads, stages, and Big 3 totals of 200, 300, 400, and 500 kg (sum of best successful working sets). Badge definitions and text come from the content catalogue.
 - Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order. Sessions with actual reps that differ from the target or with extra sets show the reps recorded per set, and volume uses the recorded reps.
 - Export your history as JSON.
 

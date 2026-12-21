@@ -104,12 +104,13 @@ fun PeriodizationProgramSection(
     onCycleWeightMode: (CycleWeightMode) -> Unit,
     onCycleIncreaseKg: (Double) -> Unit,
     onPreset: (TrainingPreset) -> Unit,
+    recommendedWeeksOverride: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val unit = settings.unit
     val cycleWeeks = settings.cycleWeeksFor(data.activeProgramId)
     val equipment = if (unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
-    val recommendedWeeks = ProgramCycleDefaults.recommendedWeeks(data.activeProgramId)
+    val recommendedWeeks = recommendedWeeksOverride ?: ProgramCycleDefaults.recommendedWeeks(data.activeProgramId)
     val status = PeriodizationCalculator.status(
         data = data,
         periodicDeloadEnabled = settings.periodicDeloadEnabled,

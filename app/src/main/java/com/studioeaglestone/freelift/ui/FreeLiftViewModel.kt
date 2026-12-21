@@ -6,6 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.studioeaglestone.freelift.content.ContentCatalog
+import com.studioeaglestone.freelift.content.ContentCheckResult
+import com.studioeaglestone.freelift.content.ContentProgression
+import com.studioeaglestone.freelift.content.ContentRepository
+import com.studioeaglestone.freelift.content.PendingContentUpdate
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.CycleMath
@@ -94,6 +99,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private val settingsStore = SettingsStore(application)
     private val templateRepository = ProgramTemplateRepository()
     private val languageRepository = LanguageRepository.getInstance(application)
+    private val contentRepository = ContentRepository.getInstance(application)
     private val exerciseCatalog: ExerciseCatalog
         get() = languageRepository.state.value.exerciseCatalog
     private val restNotifier = RestNotifier(application)
@@ -101,6 +107,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private var activeLocale: String = LocaleTags.FALLBACK
 
+    var contentCatalog: ContentCatalog by mutableStateOf(contentRepository.state.value)
+        private set
     var data: AppData by mutableStateOf(loadData())
         private set
     var settings: UserSettings by mutableStateOf(settingsStore.load())
@@ -125,6 +133,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     init {
         restoreRestTimer()
         syncReminder()
+        viewModelScope.launch {
+            contentRepository.state.collect { catalog -> contentCatalog = catalog }
+        }
     }
 
     fun setLocale(locale: String) {
@@ -138,7 +149,21 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             exerciseCatalog,
             languageRepository.builtInTemplatesFor(locale),
             languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK),
+            contentCatalog.programs,
         )
+
+    fun achievements(locale: String, now: Long): List<Achievement> =
+        HistoryStats.achievements(data, now, contentCatalog.achievements, locale)
+
+    suspend fun checkContentUpdate(force: Boolean = false): ContentCheckResult =
+        contentRepository.checkForUpdate(force)
+
+    suspend fun installContentUpdate(pending: PendingContentUpdate): Boolean =
+        contentRepository.installUpdate(pending)
+
+    fun declineContentUpdate(pending: PendingContentUpdate) {
+        contentRepository.declineUpdate(pending)
+    }
 
     fun program(id: String, locale: String): WorkoutProgram? {
         val custom = data.customPrograms[id]
@@ -158,7 +183,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         program(id, locale) ?: activeProgram(locale)
 
     fun templateText(id: String, locale: String): String? =
-        data.customPrograms[id] ?: languageRepository.builtInTemplatesFor(locale)[id]
+        data.customPrograms[id]
+            ?: languageRepository.builtInTemplatesFor(locale)[id]
+            ?: contentCatalog.programs.firstOrNull { it.id == id }?.template(locale, exerciseCatalog)?.text
 
     /** Template text with built-in exercise names replaced by stable IDs for sharing. */
     fun portableTemplateText(id: String, locale: String): String? =
@@ -404,9 +431,15 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     /** True when the active program is weekly or 4-week cycle progression, including copies. */
     private fun usesWeeklyProgression(): Boolean {
         val activeId = data.activeProgramId
+        val weeklyContentIds = contentCatalog.programs
+            .filter { it.progression == ContentProgression.WEEKLY }
+            .map { it.id }
+            .toSet()
         return activeId == MADCOW_PROGRAM_ID ||
             data.customProgramOrigins[activeId] == MADCOW_PROGRAM_ID ||
-            isAdvancedProgram(activeId, data.customProgramOrigins)
+            isAdvancedProgram(activeId, data.customProgramOrigins) ||
+            activeId in weeklyContentIds ||
+            data.customProgramOrigins[activeId] in weeklyContentIds
     }
 
     /** First stalled weighted exercise in the active program, for the roadmap hint. */
@@ -566,6 +599,8 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         settingsStore.clear()
         settings = UserSettings()
         languageRepository.resetAll()
+        contentRepository.resetAll()
+        contentCatalog = contentRepository.state.value
         activeLocale = languageRepository.systemLocale()
         update(AppData())
         syncReminder()
@@ -820,8 +855,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         stopRestTimer()
         update(progressed)
         lastFinishedSession = progressed.history.first()
-        newlyUnlockedAchievements = HistoryStats.achievements(finished, finishedAt)
-            .filter { it.unlocked && it.id !in finished.seenAchievements }
+        newlyUnlockedAchievements = HistoryStats.achievements(
+            finished,
+            finishedAt,
+            contentCatalog.achievements,
+            activeLocale,
+        ).filter { it.unlocked && it.id !in finished.seenAchievements }
         syncReminder()
     }
 
@@ -1228,7 +1267,13 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         }
         val migrated = normalizeActiveProgram(CycleMath.ensureCycle(withOnboarding, now()))
         val normalized = if (migrated.seenAchievements.isEmpty() && migrated.history.isNotEmpty()) {
-            migrated.copy(seenAchievements = HistoryStats.unlockedAchievementIds(migrated, now()))
+            migrated.copy(
+                seenAchievements = HistoryStats.unlockedAchievementIds(
+                    migrated,
+                    now(),
+                    contentCatalog.achievements,
+                ),
+            )
         } else {
             migrated
         }
@@ -1269,9 +1314,20 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
 
     private fun parseBuiltInProgram(id: String, locale: String): WorkoutProgram? {
         val englishTemplates = languageRepository.builtInTemplatesFor(LocaleTags.FALLBACK)
-        val canonicalText = englishTemplates[id] ?: return null
-        val text = languageRepository.builtInTemplatesFor(locale)[id] ?: canonicalText
-        return templateRepository.parseBuiltIn(id, text, locale, exerciseCatalog, canonicalText).program
+        val canonicalText = englishTemplates[id]
+        if (canonicalText != null) {
+            val text = languageRepository.builtInTemplatesFor(locale)[id] ?: canonicalText
+            return templateRepository.parseBuiltIn(id, text, locale, exerciseCatalog, canonicalText).program
+        }
+        val contentProgram = contentCatalog.programs.firstOrNull { it.id == id } ?: return null
+        val template = contentProgram.template(locale, exerciseCatalog) ?: return null
+        return templateRepository.parseBuiltIn(
+            id,
+            template.text,
+            locale,
+            exerciseCatalog,
+            template.canonicalEnglishText,
+        ).program
     }
 
     private fun now(): Long = System.currentTimeMillis()

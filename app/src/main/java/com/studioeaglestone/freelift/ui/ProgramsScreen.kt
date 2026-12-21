@@ -80,6 +80,16 @@ internal fun programCycleLine(programId: String, strings: AppStrings): String? =
         strings.format("programs.cycle_line", "weeks" to weeks.toString())
     }
 
+/** Fit line for built-in and extra content programs. */
+private fun summaryFitLine(summary: ProgramSummary, strings: AppStrings): String? =
+    summary.fit ?: programFitLine(summary.id, strings)
+
+/** Recommended cycle line for built-in and extra content programs. */
+private fun summaryCycleLine(summary: ProgramSummary, strings: AppStrings): String? =
+    (summary.recommendedWeeks ?: ProgramCycleDefaults.recommendedWeeks(summary.id))?.let { weeks ->
+        strings.format("programs.cycle_line", "weeks" to weeks.toString())
+    }
+
 private const val MODE_ACTIVE = "active"
 private const val MODE_BROWSE = "browse"
 private const val MODE_DETAIL = "detail"
@@ -650,7 +660,7 @@ private fun ProgramActive(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                programFitLine(data.activeProgramId, strings)?.let { fit ->
+                (activeSummary?.let { summaryFitLine(it, strings) } ?: programFitLine(data.activeProgramId, strings))?.let { fit ->
                     Text(
                         text = fit,
                         style = MaterialTheme.typography.bodySmall,
@@ -658,7 +668,7 @@ private fun ProgramActive(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                programCycleLine(data.activeProgramId, strings)?.let { cycle ->
+                (activeSummary?.let { summaryCycleLine(it, strings) } ?: programCycleLine(data.activeProgramId, strings))?.let { cycle ->
                     Text(
                         text = cycle,
                         style = MaterialTheme.typography.bodySmall,
@@ -724,6 +734,7 @@ private fun ProgramActive(
             onCycleWeightMode = onCycleWeightMode,
             onCycleIncreaseKg = onCycleIncreaseKg,
             onPreset = onPreset,
+            recommendedWeeksOverride = activeSummary?.recommendedWeeks,
         )
 
         OneRepMaxSection(
@@ -961,7 +972,8 @@ private fun ProgramBrowse(
                     day.exercises.any { it.name.contains(needle, ignoreCase = true) || it.nameKey?.let { strings[it] }?.contains(needle, ignoreCase = true) == true }
             }
     }
-    val builtIn = filtered.filter { it.builtIn }
+    val builtIn = filtered.filter { it.builtIn && !it.content }
+    val extra = filtered.filter { it.builtIn && it.content }
     val custom = filtered.filter { !it.builtIn }
 
     Column(
@@ -1011,6 +1023,16 @@ private fun ProgramBrowse(
                 ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
             }
         }
+        if (extra.isNotEmpty()) {
+            Text(
+                text = strings["programs.extra_programs"],
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            extra.forEach { summary ->
+                ProgramSummaryCard(summary, activeProgramId == summary.id, strings, onSelect)
+            }
+        }
         if (custom.isNotEmpty()) {
             Text(
                 text = strings["programs.my_programs"],
@@ -1055,7 +1077,7 @@ private fun ProgramSummaryCard(
                     )
                 }
             }
-            programFitLine(summary.id, strings)?.let { fit ->
+            summaryFitLine(summary, strings)?.let { fit ->
                 Text(
                     text = fit,
                     style = MaterialTheme.typography.bodySmall,
@@ -1063,7 +1085,7 @@ private fun ProgramSummaryCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            programCycleLine(summary.id, strings)?.let { cycle ->
+            summaryCycleLine(summary, strings)?.let { cycle ->
                 Text(
                     text = cycle,
                     style = MaterialTheme.typography.bodySmall,
@@ -1120,7 +1142,7 @@ private fun ProgramDetail(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
-        programFitLine(summary.id, strings)?.let { fit ->
+        summaryFitLine(summary, strings)?.let { fit ->
             Text(
                 text = fit,
                 style = MaterialTheme.typography.bodyMedium,
@@ -1128,7 +1150,7 @@ private fun ProgramDetail(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        programCycleLine(summary.id, strings)?.let { cycle ->
+        summaryCycleLine(summary, strings)?.let { cycle ->
             Text(
                 text = cycle,
                 style = MaterialTheme.typography.bodySmall,
@@ -1142,7 +1164,13 @@ private fun ProgramDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (!summary.builtIn) {
+        if (summary.content) {
+            Text(
+                text = strings["programs.extra_programs"],
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else if (!summary.builtIn) {
             Text(
                 text = strings["programs.my_programs"],
                 style = MaterialTheme.typography.labelMedium,

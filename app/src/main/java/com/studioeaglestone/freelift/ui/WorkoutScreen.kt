@@ -1738,7 +1738,7 @@ fun WorkoutSummaryDialog(
                         )
                         newAchievements.forEach { achievement ->
                             Text(
-                                text = "· ${strings[achievement.titleKey]}",
+                                text = "· ${achievement.title}",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

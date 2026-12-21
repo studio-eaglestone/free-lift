@@ -109,7 +109,7 @@ fun HistoryScreen(
     val unit = viewModel.settings.unit
     val localeCode = strings.current.locale
     val now = remember(data) { System.currentTimeMillis() }
-    val program = remember(data.activeProgramId, localeCode, data.customPrograms) {
+    val program = remember(data.activeProgramId, localeCode, data.customPrograms, viewModel.contentCatalog.version) {
         viewModel.activeProgram(localeCode)
     }
 
@@ -184,7 +184,9 @@ fun HistoryScreen(
             point.valueFor(chartMetric)?.let { value -> point to value }
         }
     }
-    val achievements = remember(data, now) { HistoryStats.achievements(data, now) }
+    val achievements = remember(data, now, localeCode, viewModel.contentCatalog.version) {
+        viewModel.achievements(localeCode, now)
+    }
     val goalIds = remember(data, program) {
         orderedGoalIds(data.goalWeightsKg.keys, program, data.history)
             .filter { id -> HistoryStats.exerciseType(data, id, program) == ExerciseType.WEIGHT_REPS }

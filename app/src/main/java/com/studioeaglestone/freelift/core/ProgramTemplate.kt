@@ -18,6 +18,12 @@ data class ProgramSummary(
     val program: WorkoutProgram?,
     val builtIn: Boolean,
     val errors: List<TemplateError>,
+    /** True for extra programs loaded from the content catalogue. */
+    val content: Boolean = false,
+    /** Localized one-line fit note for extra programs. */
+    val fit: String? = null,
+    /** Recommended cycle length for extra programs. */
+    val recommendedWeeks: Int? = null,
 ) {
     val name: String get() = program?.name ?: id
     val description: String get() = program?.description.orEmpty()
