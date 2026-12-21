@@ -20,8 +20,10 @@ accessibility support in the app, known limits, and how to report a barrier.
   icons are decorative and are paired with visible text labels.
 - **Workout feedback controls:** the rest timer bell and the workout celebration
   (confetti and cheer sound) can be turned off in **Settings > Workout feedback**.
-  Vibration stays on. When system animations are off, confetti does not move and
-  the completion summary still works.
+  Vibration stays on. When system animations are off, confetti and sparkles do not
+  move and the completion summary, including the Above plan card, still works.
+  The Above plan celebration is short, non-blocking, uses the same single cheer
+  sound, and twinkles slowly without rapid flashes.
 - **Text and controls:** screens use Android Compose text that follows system
   font scaling, and standard Material 3 buttons, switches, chips, and text
   fields follow Android touch target guidance.

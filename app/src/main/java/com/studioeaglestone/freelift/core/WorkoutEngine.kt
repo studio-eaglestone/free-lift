@@ -86,6 +86,23 @@ class WorkoutEngine {
         )
     }
 
+    /** Removes one added set that is not completed yet. Planned sets cannot be removed. */
+    fun removeExtraSet(data: AppData, exerciseId: String, now: Long, program: WorkoutProgram): AppData {
+        val active = data.activeWorkout ?: return data
+        val exercise = currentExercise(program, active, exerciseId) ?: return data
+        val extra = active.extraSets[exerciseId] ?: 0
+        if (extra <= 0) return data
+        val done = active.completedSets[exerciseId] ?: 0
+        if (done >= active.totalSets(exercise)) return data
+        val newExtra = extra - 1
+        val newExtraSets = if (newExtra == 0) {
+            active.extraSets - exerciseId
+        } else {
+            active.extraSets + (exerciseId to newExtra)
+        }
+        return data.copy(activeWorkout = active.copy(extraSets = newExtraSets))
+    }
+
     fun completeWarmupSet(
         data: AppData,
         exerciseId: String,

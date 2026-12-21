@@ -65,6 +65,7 @@ import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.HistoryStats
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
+import com.studioeaglestone.freelift.core.SessionBonus
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WarmupSet
@@ -72,6 +73,7 @@ import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
 import com.studioeaglestone.freelift.core.WorkoutInsights
+import com.studioeaglestone.freelift.core.WorkoutOutcome
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.dayAnchorMillis
@@ -102,6 +104,7 @@ fun WorkoutScreen(
     val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
     val showStarterCycle = showCycle && !viewModel.settings.periodicDeloadEnabled
     val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
+    val failureIncreases = viewModel.settings.failureMode() == FailureMode.INCREASE
 
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var returnPlateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -330,6 +333,7 @@ fun WorkoutScreen(
                             repsDialogSetIndex = index
                         },
                         onAddExtraSet = { viewModel.addExtraSet(exercise.id) },
+                        onRemoveExtraSet = { viewModel.removeExtraSet(exercise.id) },
                         onCompleteWarmup = { viewModel.completeWarmupSet(exercise.id) },
                         onToggleFailed = { viewModel.toggleFailed(exercise.id) },
                         onAdjustWeight = { direction -> viewModel.adjustWeight(exercise.id, direction) },
@@ -523,6 +527,7 @@ fun WorkoutScreen(
                 target = target,
                 isTime = exercise.type == ExerciseType.TIME,
                 isEdit = isEdit,
+                increasesOnFailure = failureIncreases,
                 strings = strings,
                 onConfirm = { value ->
                     if (isEdit) {
@@ -567,7 +572,17 @@ fun WorkoutScreen(
         AlertDialog(
             onDismissRequest = { showFinishConfirm = false },
             title = { Text(strings["workout.finish_confirm_title"]) },
-            text = { Text(strings["workout.finish_incomplete"]) },
+            text = {
+                Text(
+                    strings[
+                        if (failureIncreases) {
+                            "workout.finish_incomplete_increase"
+                        } else {
+                            "workout.finish_incomplete"
+                        }
+                    ],
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -805,6 +820,7 @@ private fun ExerciseCard(
     onCompleteSet: () -> Unit,
     onEditSetReps: (Int) -> Unit,
     onAddExtraSet: () -> Unit,
+    onRemoveExtraSet: () -> Unit,
     onCompleteWarmup: () -> Unit,
     onToggleFailed: () -> Unit,
     onAdjustWeight: (Int) -> Unit,
@@ -929,6 +945,17 @@ private fun ExerciseCard(
                 }
             }
 
+            val hasUncompletedExtraSet = totalSets > exercise.sets && completedSets < totalSets
+            if (hasUncompletedExtraSet) {
+                TextButton(
+                    onClick = onRemoveExtraSet,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings["workout.remove_extra_set"])
+                }
+            }
             if (completedSets >= totalSets) {
                 TextButton(
                     onClick = onAddExtraSet,
@@ -1181,6 +1208,7 @@ private fun RepsInputDialog(
     target: Int,
     isTime: Boolean,
     isEdit: Boolean,
+    increasesOnFailure: Boolean = false,
     strings: AppStrings,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
@@ -1245,7 +1273,12 @@ private fun RepsInputDialog(
                 when {
                     diff < 0 -> Text(
                         text = strings.format(
-                            if (isTime) "workout.time_below_target" else "workout.reps_below_target",
+                            when {
+                                isTime && increasesOnFailure -> "workout.time_below_target_increase"
+                                isTime -> "workout.time_below_target"
+                                increasesOnFailure -> "workout.reps_below_target_increase"
+                                else -> "workout.reps_below_target"
+                            },
                             "count" to (-diff).toString(),
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -1417,6 +1450,9 @@ fun WorkoutSummaryDialog(
         }
     }
     val stats = remember(session) { WorkoutInsights.summaryStats(session) }
+    val sessionBonus = remember(session) { WorkoutInsights.sessionBonus(session) }
+    val abovePlan = sessionBonus.hasBonus
+    val bonusDetail = if (abovePlan) sessionBonusDetail(sessionBonus, strings, unit) else null
     val statsLine = if (stats.volumeKg > 0.0) {
         strings.format(
             "workout.summary_stats_time_volume",
@@ -1448,6 +1484,7 @@ fun WorkoutSummaryDialog(
             CelebrationOverlay(
                 visible = celebrationVisible,
                 enabled = celebrationEnabled,
+                tier = if (abovePlan) CelebrationTier.ABOVE_PLAN else CelebrationTier.STANDARD,
                 onFinished = { celebrationVisible = false },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -1478,6 +1515,30 @@ fun WorkoutSummaryDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (abovePlan && bonusDetail != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = strings["workout.summary_above_plan"],
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = bonusDetail,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
                     session.entries.forEach { entry ->
                         SummaryEntryRow(
                             entry = entry,
@@ -1549,6 +1610,26 @@ fun WorkoutSummaryDialog(
 private fun formatSummaryVolume(kg: Double, unit: WeightUnit): String =
     "${String.format(Locale.US, "%.0f", WeightMath.toDisplay(kg, unit))} ${unit.code}"
 
+private fun sessionBonusDetail(bonus: SessionBonus, strings: AppStrings, unit: WeightUnit): String {
+    val parts = buildList {
+        if (bonus.bonusReps > 0) {
+            add(strings.format("workout.summary_bonus_reps", "count" to bonus.bonusReps.toString()))
+        }
+        if (bonus.bonusSeconds > 0) {
+            add(strings.format("workout.summary_bonus_seconds", "count" to bonus.bonusSeconds.toString()))
+        }
+        if (bonus.bonusVolumeKg > 0.0) {
+            add(
+                strings.format(
+                    "workout.summary_bonus_volume",
+                    "volume" to WeightMath.formatPrecise(bonus.bonusVolumeKg, unit),
+                ),
+            )
+        }
+    }
+    return parts.joinToString(" · ")
+}
+
 @Composable
 private fun SummaryEntryRow(
     entry: SessionEntry,
@@ -1558,12 +1639,20 @@ private fun SummaryEntryRow(
     recoveryWeek: Boolean = false,
 ) {
     val exerciseName = entry.displayName(strings)
+    val result = remember(entry) { WorkoutInsights.entryOutcome(entry) }
+    val failedOutcome = result.outcome == WorkoutOutcome.INCOMPLETE ||
+        result.outcome == WorkoutOutcome.MISSED_REPS ||
+        result.outcome == WorkoutOutcome.MARKED_FAILED
     val failedIncreased = entry.failed && !recoveryWeek &&
         entry.exerciseType == ExerciseType.WEIGHT_REPS && entry.nextWeightKg > entry.weightKg
     val statusKey = when {
         recoveryWeek -> "workout.summary_recovery"
         entry.deloaded -> "workout.summary_deloaded"
         failedIncreased -> "workout.summary_failed_increased"
+        result.outcome == WorkoutOutcome.INCOMPLETE -> "workout.summary_incomplete"
+        result.outcome == WorkoutOutcome.MISSED_REPS -> "workout.summary_missed_target"
+        result.outcome == WorkoutOutcome.MARKED_FAILED -> "workout.summary_marked_failed"
+        result.outcome == WorkoutOutcome.ABOVE_PLAN -> "workout.summary_above_plan"
         entry.exerciseType != ExerciseType.WEIGHT_REPS && !entry.failed -> "history.record_success"
         entry.failed -> "workout.summary_failed"
         else -> "workout.summary_increased"
@@ -1571,7 +1660,7 @@ private fun SummaryEntryRow(
     val statusColor = when {
         entry.deloaded -> MaterialTheme.colorScheme.error
         failedIncreased -> MaterialTheme.colorScheme.primary
-        entry.failed -> MaterialTheme.colorScheme.onSurfaceVariant
+        entry.failed || failedOutcome -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.primary
     }
     Column {
@@ -1607,6 +1696,43 @@ private fun SummaryEntryRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (!recoveryWeek && result.outcome == WorkoutOutcome.MISSED_REPS) {
+            Text(
+                text = strings.format(
+                    if (entry.exerciseType == ExerciseType.TIME) {
+                        "workout.summary_planned_actual_seconds"
+                    } else {
+                        "workout.summary_planned_actual_reps"
+                    },
+                    "actual" to result.actualValue.toString(),
+                    "planned" to result.plannedValue.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!recoveryWeek && result.outcome == WorkoutOutcome.INCOMPLETE) {
+            Text(
+                text = strings.format(
+                    "workout.summary_incomplete_sets",
+                    "actual" to entry.completedSets.coerceAtLeast(0).toString(),
+                    "planned" to entry.targetSets.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!recoveryWeek && result.completedExtraSets > 0) {
+            Text(
+                text = strings.format(
+                    "workout.summary_extra_sets",
+                    "sets" to entry.completedSets.toString(),
+                    "extra" to result.completedExtraSets.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (HistoryStats.hasCustomReps(entry)) {
             val perSet = HistoryStats.repsPerSet(entry).joinToString(" · ")
             Text(
@@ -1619,7 +1745,7 @@ private fun SummaryEntryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (entry.failed && !entry.deloaded && !recoveryWeek && failureCount > 0) {
+        if ((entry.failed || failedOutcome) && !entry.deloaded && !recoveryWeek && failureCount > 0) {
             Text(
                 text = failureHint(failureCount, strings),
                 style = MaterialTheme.typography.bodySmall,

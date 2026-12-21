@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Implemented** (custom Compose Canvas confetti, no new dependency; CC0 cheer sound `res/raw/celebration_cheer.ogg`; vibration switch deferred).
+Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; CC0 cheer sound `res/raw/celebration_cheer.ogg`; vibration switch deferred).
 
 Status date: 2026-12-20
 
@@ -67,7 +67,11 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
 - The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when a
   successful summary opens (no failed or incomplete sets). The sound is played by `CelebrationSound` with media usage, so it follows media
   volume and mute. It plays even when system animations are off, because only the confetti motion is
-  skipped then.
+  skipped then. Both celebration tiers play this same cheer once; no extra sound asset is added.
+- Above plan tier: when the session is clean and extra reps or seconds exceed the plan, the
+  overlay uses 180 paper pieces, 48 slowly twinkling gold/white sparkles, 2.4 seconds, and top
+  plus side bursts. The summary also shows an **Above plan** card with the exact bonus reps
+  or seconds and volume. The card stays visible with animations off. All gates above still apply.
 - Sound source: "Cheers" by Nocturnal_Vanguard (AuraVoice) on OpenGameArt
   (https://opengameart.org/content/cheers-0), CC0 1.0, 2.0 s OGG Vorbis.
 

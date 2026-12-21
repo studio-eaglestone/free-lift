@@ -260,9 +260,19 @@ class WorkoutInsightsTest {
             entries = listOf(entry("squat", completedSets = 4, targetSets = 5)),
         )
 
+        val missed = session(
+            id = 4,
+            finishedAt = 4_000L,
+            entries = listOf(
+                entry("squat", completedSets = 5, targetSets = 5)
+                    .copy(repsPerSet = listOf(5, 5, 5, 5, 3)),
+            ),
+        )
+
         assertFalse(WorkoutInsights.hasFailure(success))
         assertTrue(WorkoutInsights.hasFailure(markedFailed))
         assertTrue(WorkoutInsights.hasFailure(incomplete))
+        assertTrue(WorkoutInsights.hasFailure(missed))
     }
 
     @Test
@@ -291,5 +301,156 @@ class WorkoutInsightsTest {
         assertEquals(10L, bodyweightStats.minutes)
         assertEquals(0.0, bodyweightStats.volumeKg, 0.001)
         assertEquals(3, bodyweightStats.sets)
+    }
+
+    private fun outcomeEntry(
+        id: String = "squat",
+        weightKg: Double = 60.0,
+        targetSets: Int = 5,
+        targetReps: Int = 5,
+        completedSets: Int = 5,
+        repsPerSet: List<Int> = listOf(5, 5, 5, 5, 5),
+        failed: Boolean = false,
+        type: ExerciseType = ExerciseType.WEIGHT_REPS,
+    ) = SessionEntry(
+        exerciseId = id,
+        weightKg = weightKg,
+        completedSets = completedSets,
+        targetSets = targetSets,
+        targetReps = targetReps,
+        failed = failed,
+        nextWeightKg = weightKg,
+        exerciseType = type,
+        repsPerSet = repsPerSet,
+        extraSets = (completedSets - targetSets).coerceAtLeast(0),
+    )
+
+    @Test
+    fun `entry outcomes cover met above missed incomplete and marked failed`() {
+        val met = WorkoutInsights.entryOutcome(outcomeEntry())
+        assertEquals(WorkoutOutcome.MET_PLAN, met.outcome)
+        assertEquals(25, met.plannedValue)
+        assertEquals(25, met.actualValue)
+        assertEquals(0, met.bonusValue)
+        assertEquals(0.0, met.bonusVolumeKg, 0.001)
+
+        val above = WorkoutInsights.entryOutcome(outcomeEntry(repsPerSet = listOf(7, 5, 5, 5, 5)))
+        assertEquals(WorkoutOutcome.ABOVE_PLAN, above.outcome)
+        assertEquals(27, above.actualValue)
+        assertEquals(2, above.bonusValue)
+        assertEquals(120.0, above.bonusVolumeKg, 0.001)
+
+        val missed = WorkoutInsights.entryOutcome(outcomeEntry(repsPerSet = listOf(5, 5, 5, 5, 3)))
+        assertEquals(WorkoutOutcome.MISSED_REPS, missed.outcome)
+        assertEquals(23, missed.actualValue)
+        assertEquals(0, missed.bonusValue)
+
+        val missedWithEqualTotal = WorkoutInsights.entryOutcome(
+            outcomeEntry(repsPerSet = listOf(7, 5, 5, 5, 3)),
+        )
+        assertEquals(WorkoutOutcome.MISSED_REPS, missedWithEqualTotal.outcome)
+        assertEquals(25, missedWithEqualTotal.actualValue)
+        assertEquals(0, missedWithEqualTotal.bonusValue)
+
+        val incomplete = WorkoutInsights.entryOutcome(
+            outcomeEntry(completedSets = 4, repsPerSet = listOf(5, 5, 5, 5)),
+        )
+        assertEquals(WorkoutOutcome.INCOMPLETE, incomplete.outcome)
+        assertEquals(0, incomplete.bonusValue)
+
+        val marked = WorkoutInsights.entryOutcome(outcomeEntry(failed = true))
+        assertEquals(WorkoutOutcome.MARKED_FAILED, marked.outcome)
+        assertEquals(0, marked.bonusValue)
+
+        val extraShortSet = WorkoutInsights.entryOutcome(
+            outcomeEntry(completedSets = 6, repsPerSet = listOf(5, 5, 5, 5, 5, 3)),
+        )
+        assertEquals(WorkoutOutcome.ABOVE_PLAN, extraShortSet.outcome)
+        assertEquals(1, extraShortSet.completedExtraSets)
+        assertEquals(3, extraShortSet.bonusValue)
+        assertEquals(180.0, extraShortSet.bonusVolumeKg, 0.001)
+    }
+
+    @Test
+    fun `session bonus totals reps seconds volume and ignores failed sessions`() {
+        val weighted = session(
+            id = 1,
+            finishedAt = 1_000L,
+            entries = listOf(
+                outcomeEntry("squat", weightKg = 60.0, repsPerSet = listOf(7, 5, 5, 5, 5)),
+                outcomeEntry("bench", weightKg = 50.0, repsPerSet = listOf(5, 5, 5, 5, 6)),
+            ),
+        )
+        val weightedBonus = WorkoutInsights.sessionBonus(weighted)
+        assertEquals(WorkoutOutcome.ABOVE_PLAN, weightedBonus.outcome)
+        assertTrue(weightedBonus.hasBonus)
+        assertEquals(3, weightedBonus.bonusReps)
+        assertEquals(0, weightedBonus.bonusSeconds)
+        assertEquals(170.0, weightedBonus.bonusVolumeKg, 0.001)
+
+        val mixedFailure = session(
+            id = 2,
+            finishedAt = 2_000L,
+            entries = listOf(
+                outcomeEntry("squat", repsPerSet = listOf(7, 5, 5, 5, 5)),
+                outcomeEntry("bench", repsPerSet = listOf(5, 5, 5, 5, 3), failed = true),
+            ),
+        )
+        val failedBonus = WorkoutInsights.sessionBonus(mixedFailure)
+        assertNull(failedBonus.outcome)
+        assertFalse(failedBonus.hasBonus)
+        assertEquals(0, failedBonus.bonusReps)
+        assertEquals(0.0, failedBonus.bonusVolumeKg, 0.001)
+
+        val timed = session(
+            id = 3,
+            finishedAt = 3_000L,
+            entries = listOf(
+                outcomeEntry(
+                    "plank",
+                    weightKg = 0.0,
+                    targetSets = 3,
+                    targetReps = 60,
+                    completedSets = 3,
+                    repsPerSet = listOf(60, 60, 70),
+                    type = ExerciseType.TIME,
+                ),
+            ),
+        )
+        val timedBonus = WorkoutInsights.sessionBonus(timed)
+        assertEquals(WorkoutOutcome.ABOVE_PLAN, timedBonus.outcome)
+        assertEquals(0, timedBonus.bonusReps)
+        assertEquals(10, timedBonus.bonusSeconds)
+        assertEquals(0.0, timedBonus.bonusVolumeKg, 0.001)
+
+        val bodyweight = session(
+            id = 4,
+            finishedAt = 4_000L,
+            entries = listOf(
+                outcomeEntry(
+                    "pullup",
+                    weightKg = 0.0,
+                    targetSets = 3,
+                    targetReps = 8,
+                    completedSets = 3,
+                    repsPerSet = listOf(8, 8, 10),
+                    type = ExerciseType.REPS,
+                ),
+            ),
+        )
+        val bodyweightBonus = WorkoutInsights.sessionBonus(bodyweight)
+        assertEquals(WorkoutOutcome.ABOVE_PLAN, bodyweightBonus.outcome)
+        assertEquals(2, bodyweightBonus.bonusReps)
+        assertEquals(0.0, bodyweightBonus.bonusVolumeKg, 0.001)
+
+        val legacy = session(
+            id = 5,
+            finishedAt = 5_000L,
+            entries = listOf(outcomeEntry(repsPerSet = emptyList())),
+        )
+        val legacyBonus = WorkoutInsights.sessionBonus(legacy)
+        assertEquals(WorkoutOutcome.MET_PLAN, legacyBonus.outcome)
+        assertFalse(legacyBonus.hasBonus)
+        assertEquals(0, legacyBonus.bonusReps)
     }
 }

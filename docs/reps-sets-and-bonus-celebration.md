@@ -1,6 +1,6 @@
 # Reps, Sets, Missed Reps, and Bonus Celebration
 
-Status: **Design proposal** (per-set reps and extra sets are implemented; outcome labels, bonus line, and bonus celebration are not implemented)
+Status: **Implemented** (outcome labels, bonus line, two-tier celebration, and uncompleted extra-set removal)
 
 Status date: 2026-12-20
 
@@ -14,7 +14,7 @@ design for a later implementation:
 3. If I do more than the planned volume, how can the app celebrate it, for example with
    more paper confetti and a sparkle effect?
 
-No app code is changed by this document.
+This document records the research and design, and the decisions adopted for the implementation.
 
 ## Direct answers
 
@@ -313,15 +313,34 @@ Add pure functions in core for the derived values so UI and tests share one sour
 - TalkBack reads the summary text; the overlay is not focusable and does not block **Done**.
 - No APK size change (no new library or sound).
 
-## Open decisions
+## Resolved decisions
 
-1. Confirm that **missed reps still count as a failure for progression** (weight repeats,
-   failure streak grows, 3-failure deload applies). Recommended: yes, with the softer
-   **Missed reps** label.
-2. Choose one bonus tier (recommended) or also add a rarer **Big day** tier.
-3. Confirm that the bonus celebration uses the existing cheer sound only (recommended) or
-   needs an additional sound.
-4. Optional: add a remove action for an uncompleted extra set.
+1. **Missed reps still count as a failure for progression.** Weight repeats, the failure
+   streak grows, and the 3-failure deload applies. The summary shows **Missed target**
+   instead of the harsher **Failed** for derived outcomes.
+2. **Two celebration tiers: Met plan and Above plan.** Above plan uses 180 paper pieces,
+   48 sparkles, 2.4 seconds, top and side bursts, gold/white accents, and an **Above plan**
+   card with the exact bonus. No rare **Big day** tier was added.
+3. **Existing cheer sound only.** Both tiers play the same CC0 cheer once. No new sound
+   asset or louder fanfare is used; research favors restraint in repeated gym feedback and
+   the existing celebration switch already turns both motion and sound off. The settings
+   description now states that extra reps show a larger burst with sparkles.
+4. **Remove an uncompleted extra set.** When an added set is not completed, the exercise
+   card shows **Remove extra set**. Planned sets and completed extra sets cannot be removed.
+   No confirmation dialog is needed because **+ Add set** restores it in one tap.
+
+## Implementation notes
+
+- `WorkoutInsights.entryOutcome` and `sessionBonus` derive `MET_PLAN`, `ABOVE_PLAN`,
+  `MISSED_REPS`, `INCOMPLETE`, and `MARKED_FAILED` from stored reps and sets. Progression
+  and stored `failed` flags are unchanged.
+- `WorkoutEngine.removeExtraSet` removes only an added, uncompleted set.
+- `WorkoutSummaryDialog` shows the **Above plan** card with bonus reps or seconds and
+  bonus volume. `SummaryEntryRow` shows outcome labels, planned vs actual reps or sets,
+  and the completed extra-set count.
+- `CelebrationOverlay` takes a `CelebrationTier`. Every tier keeps the celebration-switch,
+  failure, and system-animator gates. The bonus card stays visible when motion is off.
+- New strings are in English, Korean, and Vietnamese with matching placeholders.
 
 ## Sources
 

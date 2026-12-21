@@ -368,4 +368,33 @@ class WorkoutEngineTest {
         assertFalse(entry.failed)
         assertEquals(62.5, finished.progress.getValue("squat").weightKg, 0.001)
     }
+
+    @Test
+    fun `remove extra set removes only an uncompleted added set`() {
+        val squat = program.exercisesFor(0).first { it.id == "squat" }
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        assertEquals(data, engine.removeExtraSet(data, "squat", now = 100L, program = program))
+
+        repeat(5) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        assertEquals(1, data.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(6, data.activeWorkout?.totalSets(squat))
+
+        val removed = engine.removeExtraSet(data, "squat", now = 100L, program = program)
+        assertNull(removed.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(5, removed.activeWorkout?.totalSets(squat))
+        assertEquals(removed, engine.removeExtraSet(removed, "squat", now = 100L, program = program))
+
+        var completedExtra = engine.addExtraSet(removed, "squat", now = 100L, program = program)
+        completedExtra = engine.completeSet(completedExtra, "squat", now = 100L, program = program, reps = 7)
+        assertEquals(6, completedExtra.activeWorkout?.completedSets?.get("squat"))
+        assertEquals(completedExtra, engine.removeExtraSet(completedExtra, "squat", now = 100L, program = program))
+
+        val finished = engine.finishWorkout(removed, now = 200L, unit = WeightUnit.KG, program = program)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(0, entry.extraSets)
+        assertEquals(5, entry.completedSets)
+        assertFalse(entry.failed)
+    }
 }
