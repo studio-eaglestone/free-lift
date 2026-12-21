@@ -190,7 +190,12 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             .padding(innerPadding)
 
         when (tab) {
-            AppTab.Workout -> WorkoutScreen(viewModel, strings, contentModifier, onOpenRoadmap = openRoadmap)
+            AppTab.Workout -> WorkoutScreen(
+                viewModel = viewModel,
+                strings = strings,
+                modifier = contentModifier,
+                onOpenPrograms = { tab = AppTab.Programs },
+            )
             AppTab.Programs -> ProgramsScreen(
                 viewModel = viewModel,
                 strings = strings,

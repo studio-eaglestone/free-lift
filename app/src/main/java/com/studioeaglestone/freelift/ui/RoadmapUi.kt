@@ -103,6 +103,7 @@ fun RoadmapCard(
     customProgramOrigins: Map<String, String> = emptyMap(),
     stallExerciseName: String? = null,
     progress: RoadmapProgress? = null,
+    compact: Boolean = false,
     canUndoStageChange: Boolean = false,
     onOpenRoadmap: (RoadmapStage?) -> Unit = {},
     onUndoStageChange: () -> Unit = {},
@@ -138,36 +139,40 @@ fun RoadmapCard(
                     )
                 }
                 TextButton(onClick = { onOpenRoadmap(null) }) {
-                    Text(strings["roadmap.open"])
+                    Text(strings[if (compact) "roadmap.details" else "roadmap.open"])
                 }
             }
-            progress?.let { RoadmapProgressBlock(progress = it, strings = strings, unit = settings.unit) }
-            if (stallExerciseName != null && suggestedStage != null) {
-                TextButton(
-                    onClick = { onOpenRoadmap(suggestedStage) },
-                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
-                ) {
-                    Text(
-                        text = strings.format("roadmap.stall_hint", "exercise" to stallExerciseName),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+            if (compact) {
+                progress?.let { RoadmapProgressBar(progress = it) }
+            } else {
+                progress?.let { RoadmapProgressBlock(progress = it, strings = strings, unit = settings.unit) }
+                if (stallExerciseName != null && suggestedStage != null) {
+                    TextButton(
+                        onClick = { onOpenRoadmap(suggestedStage) },
+                        modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                    ) {
+                        Text(
+                            text = strings.format("roadmap.stall_hint", "exercise" to stallExerciseName),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
-            }
-            if (canUndoStageChange) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 14.dp, end = 4.dp, bottom = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = strings.format("roadmap.stage_changed", "stage" to stageName(currentStage, strings)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onUndoStageChange) {
-                        Text(strings["roadmap.undo"])
+                if (canUndoStageChange) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 4.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = strings.format("roadmap.stage_changed", "stage" to stageName(currentStage, strings)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onUndoStageChange) {
+                            Text(strings["roadmap.undo"])
+                        }
                     }
                 }
             }
@@ -407,6 +412,28 @@ private fun RoadmapStageCard(
 }
 
 @Composable
+private fun RoadmapProgressBar(
+    progress: RoadmapProgress,
+    modifier: Modifier = Modifier,
+) {
+    // Drawn from the left edge with a plain fill, without the Material stop dot.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(progress.fraction)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.primary),
+        )
+    }
+}
+
+@Composable
 private fun RoadmapProgressBlock(
     progress: RoadmapProgress,
     strings: AppStrings,
@@ -432,21 +459,7 @@ private fun RoadmapProgressBlock(
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        // Drawn from the left edge with a plain fill, without the Material stop dot.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(progress.fraction)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.primary),
-            )
-        }
+        RoadmapProgressBar(progress = progress)
         if (weights.isNotEmpty()) {
             Text(
                 text = strings.format("roadmap.progress_weights", "weights" to weights),
