@@ -4,17 +4,24 @@ Status: **Design proposal** (not implemented)
 
 Status date: 2026-12-21
 
-This note is the implementation plan for two related pieces of work:
+Revision 2: the stage mapping is corrected to match the research. Earlier drafts
+mapped the app's three existing rule bundles to Beginner, Intermediate, and Advanced
+and called planned deload the definition of Intermediate. That was wrong. This
+revision separates **stages** (how weight goes up) from **training styles** (the app's
+rule bundles), separates **planned deload** (a recovery tool) from stages, cites
+sources, and restarts the implementation plan from a shippable Phase 1.
 
-1. A beginner-to-advanced **5×5 Strength roadmap** built into the app. A complete
-   beginner follows the app's route, understands it in plain language, and receives a
-   clear next step when progress stalls.
-2. **ProgramEditor and clipboard changes** so advanced users can change their setup in
-   text and move that text between users with copy and paste only.
+This note plans two related pieces of work:
+
+1. A beginner-to-advanced **5×5 Strength roadmap**. A complete beginner follows the
+   app's route, understands it in plain language, and receives a clear next step when
+   the current stage stops working.
+2. **ProgramEditor and clipboard changes** so advanced users can change setup in text
+   and move that text between users with copy and paste only.
 
 All user-facing text lives in the language packs under
 `language-pack/<locale>/<locale>.json`. No user-facing sentence is added to Kotlin
-code. Adding a language must stay a translation-only task.
+code. Adding a language stays a translation-only task.
 
 No app code is changed by this document.
 
@@ -22,177 +29,186 @@ No app code is changed by this document.
 
 | Area | Decision |
 | --- | --- |
-| Product identity | **5×5 Strength from first bar to advanced cycle.** The roadmap has three stages: **초보 5×5**, **중급 5×5**, **상급 5×5** (English: Beginner 5×5, Intermediate 5×5, Advanced 5×5). |
-| Stage meaning | A stage is the rule set for how weight goes up and when a lighter week comes. It is not a strength grade. The app says this in plain words wherever stages are introduced. |
-| v1 stage mapping | **Beginner 5×5** = current beginner preset (no planned deload). **Intermediate 5×5** = current 5×5 + planned deload preset. **Advanced 5×5** = current wave preset (planned deload + cycle start reset + cycle increase). A custom rule set shows as **Custom** (사용자 설정). |
-| Stage honesty limit | In v1 all three stages still increase weight every workout. The roadmap copy must not claim that Intermediate raises weight weekly. The text describes what each stage really does in v1 and names the later upgrade (weekly increase) as a future plan. See "Stage content" below. |
-| Onboarding | After onboarding, every user starts on **Beginner 5×5**. The result step shows the route and a link to the full roadmap before **Start with these weights**. Skipping onboarding also uses Beginner 5×5. |
-| Workout tab | Before a workout, one compact **roadmap card** under the week strip shows the current stage, the next goal of that stage, and a link to the roadmap. It is hidden while a workout is active, matching the existing workout UX rule that the active screen stays focused. |
-| Clickable terms | Any user-facing sentence can mark a term as `{term_<id>}`. The renderer draws it as a primary-colored underlined link. Tapping it opens a scrollable term dialog with a short definition and a longer body. All term text lives in `strings.glossary.<id>`. |
-| Stall signal | Pure logic reads workout history. An exercise is stalled when its current working weight repeats in 3 or more consecutive non-deload sessions and at least one of those sessions failed. The roadmap card shows one inline hint and opens a next-stage dialog. There is no separate dismiss state and no new network or account. |
-| Stage change | A stage change applies only the rule bundle through the existing `withPreset` path. Workout history, current weights, progress, goals, increments, and custom programs stay unchanged. The change is blocked during an active workout. After the change, a snackbar offers **Undo**. |
-| Badges | Add history-derived badges **First deload** and **First new cycle**, plus stage-reached badges **Intermediate 5×5** and **Advanced 5×5**. The reached stage is stored in `AppData` so a badge stays earned after the user goes back to an earlier stage. |
-| Editor copy | Program detail and editor get **Copy text**, **Paste**, and **Copy portable text**. Copy puts plain text on the clipboard. Paste fills the editor text after confirmation and validates it. Clipboard is read or written only on an explicit tap. |
-| Paste-new entry | The program browse screen gets **Add from text**. It opens the editor with clipboard text, shows the existing error list and a rules preview, and never activates a program automatically. |
-| Text rules block | Optional header lines before the first day: `format`, `unit`, `increase`, `failure`, `deload`, `cycle`. Saving a valid rules block applies its rules to the training style after the preview. Templates without a rules block behave exactly as today. |
+| Product identity | **5×5 Strength from first bar to advanced cycle.** The route has three stages based on how often weight goes up: **Beginner 5×5** (every workout), **Intermediate 5×5** (Madcow-style weekly progression), **Advanced 5×5 cycle** (5/3/1-style cycle, or the later periodized phase of Texas Method). |
+| Stage definition | A stage is set by **progression frequency** and the program that supports it, not by strength numbers and not by deload settings. Beginner = add weight every workout. Intermediate = add weight once a week. Advanced = add weight once per cycle or month with percentage-based periodization. |
+| Beginner program | StrongLifts-style linear 5×5: three A/B workouts a week, add weight after a successful workout, repeat the weight after a miss, and reduce that lift about 10% after three failed workouts at the same weight. |
+| Intermediate program | Madcow 5×5 (Bill Starr 5×5 linear version for intermediate lifters): three days a week, heavy Monday, light Wednesday, medium Friday, ramping sets to a top set, top set up about 2.5% per week. |
+| Advanced program | Start with a 5/3/1-style four-week cycle: training max at 90% of 1RM, weeks of 3×5, 3×3, 5/3/1 with AMRAP last set, a deload week, and a small increase to the training max after each cycle. Texas Method is the alternate path: weekly volume/recovery/intensity, moving to triples, doubles, and singles with a three-week wave when weekly progression ends. |
+| Planned deload | A **recovery tool**, not a stage definition and not a rest week. It can be used in any stage. Programs also have their own deload or reset rules (StrongLifts reduces 10% after three failed sessions; 5/3/1 has a planned deload week in each cycle; Madcow resets when the lifter stalls). |
+| Current three styles | The existing chips are **training styles**, not stages. Labels become **Linear 5×5**, **5×5 + planned deload**, and **5×5 + wave cycle** (English source copy; localized in packs). Remove `Beginner` from the current first chip name. Do not map a stage from `UserSettings.trainingPreset()`. |
+| Stage state | Store the user's stage in `AppData.roadmapStage` (default `BEGINNER`) and `AppData.highestStage` for earned stage badges. Changing a training style does not change the stage. Stage changes only happen through a confirmed stage transition that activates the stage's program and rules. |
+| Phase 1 scope | Shippable without a new workout engine: glossary terms, clickable term links, the three-stage roadmap text (with Intermediate and Advanced marked as planned until their programs ship), onboarding beginner route, workout roadmap card showing Beginner and its next goal, programs roadmap summary, and relabeled training-style chips and help text. |
+| Phase 2 scope | Implement Madcow 5×5 (weekly top-set progression, ramping sets, heavy/light/medium days), add stall detection based on history, and allow a confirmed Beginner → Intermediate transition with data preserved and Undo. |
+| Phase 3 scope | Implement a 5/3/1-style advanced cycle (training max, percentage waves, AMRAP set, deload week, per-cycle increase) and allow Intermediate → Advanced. Texas Method is an alternate weekly program that can share the weekly engine; the document records its rules and sources. |
+| Phase 4 scope | Editor clipboard: copy text, copy portable text, paste, add from text, size limits, confirmations, rules preview and rules block syntax, applied to the existing style settings on save. |
 | Share scope | Clipboard copy and paste only. No share links, QR codes, accounts, cloud sync, or analytics. |
-| New persistence | One new `AppData` field: `highestStage`. It is written to the existing app-data JSON and backup codec with a default so old data and backups load unchanged. No database migration is needed. |
+| New persistence | `AppData.roadmapStage` and `AppData.highestStage` only. Both are optional fields in the existing app-data JSON and backup codec with defaults, so old data and backups load unchanged. No database migration. |
 
-## Research and prior decisions
+## Research and sources
 
-The research is in `docs/periodization.md` and the earlier review notes in this
-repository. The points that drive this plan are:
+### Evidence standard
 
-- A beginner can add weight every workout. An intermediate lifter usually adds weight
-  weekly (Madcow 5×5, Texas Method), and an advanced lifter adds weight per cycle or
-  month with planned deloads (for example, 5/3/1). The stage is defined by progression
-  speed, not by an absolute weight.
-- A deload week is a lighter training week, not a rest week. The app already uses
-  "deload" and explains it in plain language.
-- "Wave 5×5" is not a single official program name. Bill Starr and Madcow 5×5 use
-  heavy, light, and medium days with wave loading. The app's current wave preset is an
-  app-defined combination (planned deload plus cycle start reset). Labeling the stages
-  as Beginner, Intermediate, and Advanced removes the program-name conflict. The help
-  dialog must still say that the app's Advanced 5×5 is an app combination.
-- The existing planned-deload logic covers a lighter week at 90% weight and 3 sets, a
-  cycle start reset, and a cycle increase. The existing failure logic covers repeat,
-  stop after three failures and drop 10%, or increase anyway.
-- Existing custom program text already supports names, descriptions, schedules, days,
-  exercises, sets by reps, bodyweight and timed fields, increments, rest, and built-in
-  exercise IDs across languages. The editor already shows line-numbered errors and
-  **Save** / **Save and start**.
+The program rules below come from the original program articles or official program
+pages wherever possible. These are coach and community standards, not controlled
+trials that prove one program is best. This document does not claim that a stage
+program is superior to another. Where research is peer-reviewed or consensus-based
+(for example, deload frequency and meaning), the source is marked as such. The deload
+evidence itself is mixed (see 1.4).
 
-## Current code map
+All sources were checked on 2026-12-21. "Read in full or targeted section" means the
+page was opened and the cited section was read. "Search result" means only a search
+excerpt was available; use it only as supporting context.
 
-| Area | File and symbols | Current behavior |
-| --- | --- | --- |
-| Stages | `data/SettingsStore.kt`: `TrainingPreset`, `UserSettings`, `trainingPreset()`, `withPreset()` | Three presets plus `CUSTOM`. `BEGINNER_5X5`, `DELOAD_8_1`, `WAVE_5X5`. UI labels are `periodization.preset_*`. |
-| Onboarding | `ui/OnboardingScreen.kt`: `STEP_EXPERIENCE`, `STEP_RESULT`, `createProfile()`, `showResult()`; `ui/FreeLiftViewModel.kt`: `completeOnboarding()`, `skipOnboarding()` | Experience sets starting weights only. Result step shows exercise weights and **Start with these weights**. No stage copy. |
-| Training style UI | `ui/PeriodizationUi.kt`: `PeriodizationProgramSection`, `trainingRuleLines`, `presetLabel`; strings `periodization.style_*`, `periodization.style_help_*`, `periodization.glossary_*` | Preset chips, rule summary, details, and a help dialog with plain language and a small glossary. |
-| Workout tab | `ui/WorkoutScreen.kt`: pre-start column (`WeekStrip`, `CycleCard`, `PeriodizationCard`, next workout, preview cards); `ui/CycleUi.kt`: `WeekStrip`, `CycleCard`; `ui/WorkoutPeriodizationCard.kt`: `PeriodizationCard` | Week strip, starter cycle card (default program, deload off), deload strip (deload on), then the workout. |
-| Inline links | `ui/WorkoutPeriodizationCard.kt`: `linkedDeloadTitle`, `LinkAnnotation.Clickable`; `settings.periodization_intro_*` dialog | One hardcoded deload word link in the strip title. |
-| Achievements | `core/HistoryStats.kt`: `achievements(data, now)`; `ui/HistoryScreen.kt`: `BadgesCard`; `MainActivity.kt`: `newlyUnlockedAchievements`; `ui/WorkoutScreen.kt`: summary badge count | Ten badges derived from sessions, streak, volume, and goals. |
-| Workout data | `core/WorkoutState.kt`: `AppData`, `ExerciseProgress(consecutiveFailures)`, `SessionEntry(weightKg, failed, deloaded, nextWeightKg)`, `WorkoutSession(recoveryWeek)`; `core/WorkoutEngine.kt`: `advance()` | Failure streak and history are already stored. A planned deload session is marked `recoveryWeek`. |
-| Backup | `core/AppDataCodec.kt`: app-data JSON; `data/BackupSettingsCodec.kt`: settings JSON | App data and settings are saved and restored. Optional fields use defaults. |
-| Template parser | `core/ProgramTemplate.kt`: `ProgramTemplateParser.parse`, `parseBuiltIn`, `TemplateError`, `BUILT_IN_TEMPLATE_IDS` | Header keys `name`, `description`, `schedule`; days with `##`; exercise lines. No rules block, no format version, no default unit. |
-| Editor | `ui/ProgramsScreen.kt`: `MODE_BROWSE`, `MODE_DETAIL`, `MODE_EDITOR`, `ProgramEditor`, `openEditor`, save handlers; `ui/FreeLiftViewModel.kt`: `saveCustomProgram`, `activateProgram`, `templateText` | Name field, monospace text field, help dialog, errors, save, save and start. Custom program text is stored raw. No clipboard actions. |
-| Script import | `core/ProgramScriptImport.kt` | Converts a simple `Squat / 5x5 / 67.5kg` script into a FreeLift template. Keep unchanged. |
-| Language packs | `i18n/LanguagePack.kt`: flatten `strings` to dot keys, `AppStrings.get`, `format`; `i18n/RemoteLanguagePack.kt`: `PLACEHOLDER = Regex("\\{([A-Za-z0-9_]+)\\}")`; `LanguagePackTest` | Bundled packs must have equal keys and non-empty values. Remote packs must match English placeholder sets. Missing keys fall back to English. |
+### Sources checked directly
 
-## 1. Roadmap model
+| # | Source | Type | What it supports |
+| --- | --- | --- | --- |
+| S1 | StrongLifts, [5×5 Workout Program: Quick Start Guide](https://stronglifts.com/stronglifts-5x5/workout-program) | Official program page | A/B workouts three times a week; add weight after completing all sets and reps; repeat the weight after a failed exercise. |
+| S2 | StrongLifts, [How to Progress on StrongLifts 5×5](https://stronglifts.com/stronglifts-5x5/progress) | Official program page | Add weight when all sets are completed; add weight every workout at the start, later smaller or less often. |
+| S3 | StrongLifts, [How to Overcome Failure](https://stronglifts.com/stronglifts-5x5/failure) | Official program page | Repeat the weight after a miss; after three failed workouts at the same weight, reduce about 10% and build back up. |
+| S4 | StrongLifts Support, [How do I change my increments and deload settings?](https://support.stronglifts.com/article/71-increments) | Official support article | Default increment every workout; default deload 10% after three failed sessions in a row. |
+| S5 | Madcow 5×5, [Bill Starr 5x5: Linear Version for Intermediate Lifters](http://violentzen.com/MadCow/5x5_Program/Linear_5x5.htm) (mirror of the original write-up) | Original program write-up (mirror) | "Designed with the intermediate lifter in mind"; weekly linear progress; ramping to a top set of 5; heavy Monday, light Wednesday, medium/PR Friday; Friday triple at 2.5% above Monday top set becomes next Monday's top set; hold weight on a miss; reset when stalled; explicitly not a beginner program. Also links to an Advanced Periodized 5x5. |
+| S6 | StrongLifts, [Madcow 5×5 Workout Guide](https://stronglifts.com/madcow-5x5/workout-guide) | Program guide | Heavy, light, medium days; three days a week; compound 5×5 lifts. |
+| S7 | Lift5x5, [Madcow 5x5 program](https://lift5x5.app/programs/madcow-5x5) | Program reference | Explicit weekly 2.5% increase; ramp percentages; Monday heavy, Wednesday light, Friday PR day; for lifters who ran out of session-to-session progress. |
+| S8 | Lift5x5, [Texas Method](https://lift5x5.app/programs/texas-method) | Program reference | Three days: Monday volume 5×5 at 90%, Wednesday recovery, Friday intensity 1×5; presses alternate; Friday success adds one increment; miss rules; for lifters who can no longer add weight every session; when weekly progression ends, slower programs such as 5/3/1 are the next step. |
+| S9 | RPE Training, [Texas Method Calculator](https://rpetraining.com/texas-method) | Coaching tool page | Volume/recovery/intensity weights; the later move to triples, doubles, singles, and the three-week wave. |
+| S10 | Jim Wendler, [5/3/1: How to Build Pure Strength](https://t-nation.com/t/5-3-1-how-to-build-pure-strength/281694), T-Nation, 2009 | Original program article by the author | Each cycle is four weeks: week 1 3×5, week 2 3×3, week 3 3×5/3/1, week 4 deload; percentages of 90% of 1RM; last set taken for max reps (5+, 3+, 1+); deload week is 40/50/60%; after a cycle add 5 lb to upper-body lifts and 10 lb to squat and deadlift; slow monthly progression. |
+| S11 | Sports Medicine - Open, [Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach](https://sportsmedicine-open.springeropen.com/articles/10.1186/s40798-023-00633-0), 2023 | Peer-reviewed consensus | Deloading is "a period of reduced training stress designed to mitigate physiological and psychological fatigue, promote recovery, and enhance preparedness for subsequent training"; commonly every 4–6 weeks for about 7 days, with wide variation. |
+| S12 | NSCA Strength and Conditioning Journal, [A Practical Approach to Deloading: Recommendations and Practical Applications](https://journals.lww.com/nsca-scj/abstract/9900/a_practical_approach_to_deloading__recommendations.203.aspx), 2025 | Peer-reviewed practical guide | Deloading reduces training demand to manage fatigue and recovery; commonly planned every 4–8 weeks; also used reactively. |
+| S13 | Sports Medicine - Open, [Deloading Practices in Strength and Physique Sports: A Cross-sectional Survey](https://sportsmedicine-open.springeropen.com/articles/10.1186/s40798-024-00691-y), 2024 | Peer-reviewed survey (n=246) | Typical deload 6.4 ± 1.7 days, every 5.6 ± 2.3 weeks; mostly proactive/pre-planned or combined with autoregulation; used when performance stalls. |
+| S14 | Frontiers in Sports and Active Living, [Coaches' perceptions, practices and experiences of deloading](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.1073223/full), 2022 | Peer-reviewed qualitative study | Deloading is a periodic, intentional reduction for fatigue management and recovery; typically 5–7 days every 4–6 weeks, highly variable; not universally considered necessary for progress. |
+| S15 | Cleveland Clinic, [Why You Should Have a Deload Week](https://health.clevelandclinic.org/deload-week), 2024 | Clinical patient education | A deload week is not a rest week; training continues with reduced intensity or volume. |
+| S16 | PeerJ, [Gaining more from doing less? The effects of a one-week deload period during supervised resistance training](https://peerj.com/articles/16777), 2024 | Peer-reviewed trial | A one-week deload produced no appreciable differences in lower-body muscle size, local endurance, and power; the traditional continuing group showed greater isometric and dynamic lower-body strength. Evidence for deload benefit is mixed. |
+| S17 | Lift5x5, [When to stop 5x5 and switch programs](https://lift5x5.app/blog/when-to-stop-5x5) | Program blog (secondary) | Intermediate means you can no longer add weight every session; the right time is after deloads stop working; switch one step at a time. |
 
-### 1.1 Stage enum and mapping
+### Supporting sources from search results (context only)
 
-Add a pure Kotlin enum in `core` (for example `core/Roadmap.kt`):
+| Source | Context |
+| --- | --- |
+| [5×5 program variants overview](https://ironcoaching.app/blog/5x5-workout-program) | Describes StrongLifts 5×5 and Bill Starr/Madcow 5×5 heavy/light/medium wave loading. |
+| [Bill Starr and the 5×5 training template](http://optimumsportsperformance.com/blog/bill-starr-and-the-5x5-training-template) | Original Bill Starr 5×5: three days, heavy/light/medium intensity schemes, ramping sets. |
+| [After 5×5: Texas Method vs Madcow vs 5/3/1](https://easyreps.app/blog-posts/after-5x5-intermediate-programs-texas-method-madcow) | Compares intermediate choices; run a program 8–12 weeks before switching. |
+| [StrongLifts Madcow FAQ](https://stronglifts.com/madcow-5x5/faq) | Heavy/light/medium and double progression description for Madcow. |
+| ACSM, [Progression Models in Resistance Training for Healthy Adults](https://journals.lww.com/acsm-msse/Fulltext/2009/03000/Progression_Models_in_Resistance_Training_for.26.aspx), 2009 | Position stand excerpt: intermediate roughly 6 months of consistent training, advanced years; periodized loading for trained lifters. Used only as general background, not for a specific app rule. |
+
+### Evidence limits
+
+- The stage programs are coach-authored standards (StrongLifts, Bill Starr/Madcow,
+  Texas Method, 5/3/1). There is no controlled trial proving that Madcow is the best
+  intermediate 5×5 or 5/3/1 is the best advanced cycle. The app ships the documented
+  rules faithfully and does not claim superiority.
+- Deload research is mostly expert consensus and survey data, with one trial showing
+  mixed strength outcomes. The app presents deload as a fatigue-management tool and
+  says so in plain language. It does not claim a deload always increases strength.
+- The "when to move up" rule is a practical guideline. The app gives a suggestion, not
+  an automatic switch.
+
+## 1. Stages and training styles
+
+### 1.1 Stages (progression frequency)
+
+| Stage | UI name (English source / Korean) | Definition | Program and source | How weight goes up | What ends the stage |
+| --- | --- | --- | --- | --- | --- |
+| Beginner | Beginner 5×5 / 초보 5×5 | Can add weight every workout | StrongLifts-style linear 5×5 (S1–S4), already close to the app's default | After each successful workout by the set increment; repeat on a miss; −10% after three failed workouts in a row on that lift | Same lift stalls repeatedly even after the reactive deload and sleep, food, and technique are handled (S3, S17) |
+| Intermediate | Intermediate 5×5 / 중급 5×5 | Weekly progression | Madcow 5×5 (S5–S7) | Top set up about 2.5% each week; Friday triple becomes Monday top set; hold on a miss; reset when stalled | Weekly progression stalls across resets; move to a cycle-based program (S8, S10) |
+| Advanced | Advanced 5×5 Cycle / 상급 5×5 주기 | Cycle or monthly progression with percentages | 5/3/1-style four-week cycle (S10); alternate: Texas Method later periodized phase (S8, S9) | Training max up a small fixed amount after each cycle; weeks change reps and percentage; deload week included in the cycle | No automatic next stage. Keep running full cycles and review recovery and technique |
+
+Stage copy rule: the app says once, in the roadmap intro, that stages are not strength
+grades. They describe how often weight goes up.
+
+v1 note for Intermediate and Advanced: the app does not yet contain these programs.
+Until Phase 2 and Phase 3 ship, their roadmap cards show the source-based description
+and a "Planned" label (`roadmap.planned`) with no start button. Do not give the
+existing planned-deload or wave-cycle styles these stage names. Do not derive a stage
+from `UserSettings.trainingPreset()`.
+
+### 1.2 Current training styles (kept separate from stages)
+
+The three existing presets are rule bundles that change failure, planned deload, and
+cycle start weight. They are not stages. UI labels change to remove stage names:
+
+| Existing preset / internal enum | Current label (ko) | New style label (en source) | What it actually does | Stage? |
+| --- | --- | --- | --- | --- |
+| `TrainingPreset.BEGINNER_5X5` | 초보 5×5 | **Linear 5×5** | Every-workout increase, repeat on miss, −10% after 3 failures, no planned deload | No. This rules bundle matches the Beginner stage's rule defaults, but it is still a style choice. |
+| `TrainingPreset.DELOAD_8_1` | 5×5 + 디로드 주 | **5×5 + planned deload** | Same linear increase plus a planned lighter week (8 weeks + 1, 90% weight, 3 sets); next cycle continues from pre-deload weight | No. Planned deload is a recovery tool. |
+| `TrainingPreset.WAVE_5X5` | 웨이브 5×5 | **5×5 + wave cycle** | Planned deload plus next cycle starts from cycle start weight plus the cycle increase | No. This is an app-defined cycle-reset option. |
+| `TrainingPreset.CUSTOM` | 사용자 설정 | **Custom** | Any hand-changed rule combination | No |
+
+- Keep internal enum names and stored settings fields unchanged for backup and data
+  compatibility.
+- Change `periodization.preset_beginner`, `preset_deload`, `preset_wave`, the style
+  description, the style help dialog, and the wording that calls these styles
+  "Beginner/Intermediate/Advanced". The Intermediate and Advanced names belong to the
+  roadmap stages and their real programs only.
+- The style help dialog gains a line: "Training styles change how your current
+  program handles failures, deloads, and cycles. They are not the roadmap stages."
+  (`periodization.style_not_stage`).
+- Planned deload is explained as a recovery tool in its own help text and in the
+  glossary: lighter training week, not a rest week, used at any stage (S11–S16).
+
+Why the styles are separate: a user on the Intermediate stage could choose "5×5 +
+planned deload" as their style or leave it off; a 5/3/1 cycle has its own week-4 deload
+built into the program; StrongLifts has a reactive 10% deload rather than a planned
+week. Mixing these into one "stage = deload setting" rule is incorrect.
+
+### 1.3 Stage state and program ownership
+
+Add a pure Kotlin enum in `core/Roadmap.kt`:
 
 ```kotlin
 enum class RoadmapStage(val rank: Int) {
     BEGINNER(1),
     INTERMEDIATE(2),
     ADVANCED(3),
-    CUSTOM(0),
 }
 ```
 
-Derive the current stage from settings:
+Add to `AppData`:
 
-| `UserSettings.trainingPreset()` | `RoadmapStage` | UI label key |
-| --- | --- | --- |
-| `BEGINNER_5X5` | `BEGINNER` | `roadmap.stage_beginner` |
-| `DELOAD_8_1` | `INTERMEDIATE` | `roadmap.stage_intermediate` |
-| `WAVE_5X5` | `ADVANCED` | `roadmap.stage_advanced` |
-| `CUSTOM` | `CUSTOM` | `periodization.preset_custom` |
-
-`CUSTOM` means the user changed one rule by hand. The roadmap card shows the custom
-label and still links to the roadmap. A custom user can return to a stage at any time.
-
-### 1.2 Stage content (v1)
-
-The stage pages use text only. Each stage card has these parts, all from language
-pack keys:
-
-1. **Name** (`roadmap.stage_*`).
-2. **For whom** (`roadmap.<stage>_who`): a one-line description of the lifter it fits.
-3. **How it works** (`roadmap.<stage>_how`): a plain-language rule summary using the
-   current rule values where useful (`{increase}`, `{count}`, `{percent}`,
-   `{training}`, `{deload}`, `{load}`, `{sets}`).
-4. **Next goal** (`roadmap.<stage>_goal`): what the user is working toward in this
-   stage. This same string is used on the Workout tab card.
-5. **When to move up** (`roadmap.<stage>_next`): the plain-language stall rule. For
-   Advanced, `roadmap.advanced_next` says to keep the cycle going and check recovery,
-   sleep, and technique instead of pushing to a fourth stage.
-6. **Link to terms**: stage names and rule words are term markers.
-
-English source copy (all keys are translated in the packs):
-
-| Stage | For whom | How it works (v1 truth) | Next goal | When to move up |
-| --- | --- | --- | --- | --- |
-| Beginner 5×5 | Someone new to barbell training, or returning after a long break. | Train A/B three times a week. Add {increase} after each successful workout. If a set fails, repeat the same weight. After {count} failures in a row, that exercise drops {percent}%. | Finish 12 weeks without a long break and keep adding weight. | When an exercise stays at the same weight for 3 or more workouts and you have failed at that weight, a planned deload week is the next step. |
-| Intermediate 5×5 | Someone who adds weight every workout but wants a planned lighter week and a new cycle. | Same 5×5 progression, plus a planned deload. Train {training} weeks, then {deload} week at {load}% weight and {sets} sets. After the deload, the next cycle starts. | Finish a training cycle, complete the first planned deload, and start the next cycle cleanly. | When stalling repeats across cycles even with planned deloads. In this version Advanced 5×5 adds a cycle start weight and a cycle increase. A weekly-increase program is planned for a later version. |
-| Advanced 5×5 | Someone who wants each cycle to build and reset in a wave. | Planned deload plus a wave reset. Train {training} weeks, deload for {deload} week at {load}% weight and {sets} sets, then start the next cycle at the cycle start weight plus {increase}. | Complete one full wave and start the next wave with a higher base weight. | No fourth stage in this version. If progress stalls, check sleep, food, rest, and technique, and keep running full cycles. |
-
-The Intermediate and Advanced cards include one extra line, `roadmap.v1_note`:
-"This version changes the deload and cycle rules. A weekly-increase program is planned
-for a later version." This avoids a false claim that Intermediate already adds weight
-weekly. Remove that line when weekly progression is implemented.
-
-The app does not have a fixed strength number (kg or lb) for any stage. Say this once in
-the roadmap intro (`roadmap.intro`):
-
-"Stages are not strength grades. They describe how weight goes up and when a lighter
-week comes."
-
-### 1.3 Roadmap detail screen
-
-A full-screen scrollable dialog (`RoadmapDialog`) is opened from the Workout roadmap
-card and from the Programs roadmap card. It works from both tabs and has a state that
-survives configuration changes. No new navigation framework is needed; use the existing
-dialog pattern or a full-screen `Dialog`.
-
-Layout top to bottom:
-
-```text
-Close (X)                     5×5 Strength roadmap
-
-[intro paragraph]
-[Current stage line: "You are here: Beginner 5×5 · 5th week"]
-
-● Beginner 5×5                        You are here
-  For whom ...
-  How it works ...
-  Next goal ...
-  When to move up ...
-  [Start this stage]              (hidden for the current stage)
-
-○ Intermediate 5×5
-  ... same parts ...
-
-○ Advanced 5×5
-  ... same parts ...
+```kotlin
+val roadmapStage: RoadmapStage = RoadmapStage.BEGINNER,
+val highestStage: RoadmapStage = RoadmapStage.BEGINNER,
 ```
 
-Behavior:
+- `roadmapStage` is the user's current place on the route. It changes only through a
+  confirmed stage transition (Phase 2 onward). Changing training style, program,
+  schedule, or weights does not change it.
+- `highestStage` is the highest stage the user has entered. It never decreases. It
+  drives stage-reached badges.
+- Phase 1 has no stage transition action. New and existing users start at `BEGINNER`
+  with `roadmapStage = BEGINNER`. Existing users keep their data and see themselves
+  on the Beginner route until Phase 2 adds real transitions.
+- Stage program ownership:
+  - Beginner stage program: the default built-in `기본 5×5` (Base 5×5) with a
+    StrongLifts-style rule set. No new template is needed for Phase 1.
+  - Intermediate stage program: new built-in Madcow 5×5 template (Phase 2). Every
+    locale must provide the new template file before the built-in list changes; the
+    language-pack rules require all locales to carry the same built-in template set.
+    To avoid blocking Phase 1, ship the program in the same release as its translated
+    templates.
+  - Advanced stage program: new 5/3/1-style program with percentage/training-max data
+    (Phase 3). It is not a plain fixed-weight template; its program definition needs
+    the extended engine described in Phase 3.
+- A user can still select any program and any style from the existing screens. The
+  roadmap card is shown only when the active program belongs to the roadmap
+  (`base-5x5`, later `madcow-5x5`, later the advanced program). For other programs,
+  show a muted note in Programs: "This program is outside the 5×5 roadmap. Your stage
+  stays as it is." (`roadmap.outside_program`).
 
-- The current stage card has a primary outline and the `roadmap.current_stage` label.
-- Non-current stage cards show **Start this stage** (`roadmap.start_stage`). It is
-  disabled while a workout is active, with `programs.locked_active_workout` shown.
-- Tapping **Start this stage** opens a confirmation dialog (section 3.3).
-- Terms inside every paragraph are clickable and open the term dialog (section 2).
-- The dialog is text-first. No illustrations are needed. Long text scrolls; title bar
-  stays reachable.
+### 1.4 Planned deload as a recovery tool
 
-### 1.4 Where the roadmap appears
+Planned deload is not a stage. The app already has a planned-deload style
+(`periodicDeloadEnabled`, training/deload weeks, 90% load, reduced sets). Keep it as
+an optional tool available on every stage. The roadmap and style copy must say:
 
-| Location | Component | Content |
-| --- | --- | --- |
-| Onboarding result | `OnboardingStageCard` inside `STEP_RESULT` | Route name (`onboarding.stage_route`: "Your route: Beginner 5×5"), one-line rule (`roadmap.beginner_how`), two text buttons: **What is Beginner 5×5?** (term/stage dialog) and **See full roadmap**. |
-| Workout tab, before a workout | `RoadmapCard` under `WeekStrip` | Current stage, next goal, one inline stall hint when present, and **Roadmap ›** link. |
-| Programs tab top | `RoadmapCard` (wide variant) above **Current program** | Current stage, three small stage names with the current one highlighted, and **Roadmap ›**. |
-| Programs › Training style | Existing `PeriodizationProgramSection` | Preset chip labels use stage names. The help dialog becomes the same plain-language text as the stage cards plus terms. |
-
-`RoadmapCard` does not duplicate the existing `CycleCard` or `PeriodizationCard`
-countdown, and it does not show full rules. It is shown only when
-`data.activeWorkout == null`.
+- A deload is a lighter training week, not a rest week (S15).
+- Typical use is about a week every 4–6 weeks (consensus) or 4–8 weeks (NSCA guide);
+  the app's default 8 + 1 is a practical setting, not a proven optimum (S11–S14).
+- StrongLifts uses a reactive 10% reduction after three failed workouts (S3, S4);
+  Madcow holds the weight on a miss and resets when stalled (S5); 5/3/1 has a planned
+  deload week inside every four-week cycle (S10). Each program keeps its own rule.
+- Evidence for a deload improving strength is mixed (S16). Do not promise gains from a
+  deload; describe it as fatigue management and recovery.
 
 ## 2. Clickable terms (glossary)
 
@@ -218,7 +234,7 @@ Add glossary entries under `strings.glossary.<id>`:
 Required keys per glossary id: `term`, `short`, `body`. Optional: `related` (a
 comma-separated list of glossary ids, rendered as links in the dialog).
 
-Initial v1 ids:
+Initial ids:
 
 | id | English term | Used by |
 | --- | --- | --- |
@@ -226,17 +242,18 @@ Initial v1 ids:
 | `set` | Set | style help, roadmap |
 | `rep` | Rep | style help, roadmap |
 | `increase` | Increase | stage rules |
-| `deload` | Deload | stage rules, strip |
-| `planned_deload` | Planned deload | stage rules |
-| `cycle` | Cycle | stage rules, roadmap |
-| `cycle_start` | Cycle start weight | Advanced rules |
-| `wave` | Wave | Advanced rules, style help |
+| `deload` | Deload | stage rules, strip, every stage |
+| `planned_deload` | Planned deload | style labels, recovery tool text |
+| `reactive_deload` | Reactive deload | Beginner rules |
+| `cycle` | Cycle | cycle rules, roadmap |
+| `cycle_start` | Cycle start weight | wave style rules |
+| `wave` | Wave | wave style, advanced roadmap |
+| `training_max` | Training max | advanced roadmap, editor help |
+| `amrap` | AMRAP (last set as many reps as possible) | advanced roadmap |
+| `ramp` | Ramp sets | intermediate roadmap, editor help |
+| `top_set` | Top set | intermediate roadmap, editor help |
 | `stall` | Stall | stall hint |
-| `ramp` | Ramp sets (future syntax) | editor help |
-| `top_set` | Top set (future syntax) | editor help |
-
-`ramp` and `top_set` may be added when the future syntax lands; keep the list in sync
-with the syntax that ships.
+| `stage` | Stage | roadmap intro |
 
 ### 2.2 Term markers in sentences
 
@@ -247,18 +264,18 @@ Inside any `strings` value, write `{term_<id>}` where the term should link:
 ```
 
 - The marker is matched by the existing remote placeholder regex
-  `\{([A-Za-z0-9_]+)\}`. Remote language packs must use the same marker set as English,
-  so a new language cannot silently drop a term link.
+  `\{([A-Za-z0-9_]+)\}`. Remote language packs must use the same marker set as
+  English, so a new language cannot silently drop a term link.
 - At render time the marker is replaced with `glossary.<id>.term`. The renderer does
   not use raw text from Kotlin.
-- Use markers only for glossary words, not for formatting or variables. Variables keep
-  the existing `{increase}` style and are filled by `AppStrings.format` first.
+- Variables keep the existing `{increase}` style and are filled by
+  `AppStrings.format` first.
 - Test rule: for every `{term_<id>}` found in any bundled pack, English must have
   `glossary.<id>.term`, `glossary.<id>.short`, and `glossary.<id>.body`, all non-blank.
 
 ### 2.3 Rendering and interaction
 
-Add a `ui/GlossaryText.kt` with:
+Add `ui/GlossaryText.kt` with:
 
 - `GlossaryText(text, strings, onTermClick, ...)`: parses the already-formatted text,
   builds an `AnnotatedString`, and applies `LinkAnnotation.Clickable` with the primary
@@ -266,13 +283,10 @@ Add a `ui/GlossaryText.kt` with:
   `WorkoutPeriodizationCard.kt`. One text can contain several links.
 - `GlossaryDialog(termId, strings, onDismiss, onRelatedClick)`: shows `term` as the
   title, `short` as the first paragraph, `body` as the second, optional related terms
-  as links, and one **Got it** button. It scrolls when the text is long. This matches
-  the existing style help dialog style.
-- Touch target: the link itself is text-sized, so add at least 8 dp vertical spacing
-  around paragraph lines that contain links, and keep full-width rows tappable where a
-  term is the only action. Do not use links for the only path to critical actions; every
-  link also has a button or card path to the same place.
-- TalkBack: the link is announced as a link. The dialog opens with the term title.
+  as links, and one **Got it** button. It scrolls when the text is long.
+- Touch target: keep at least 8 dp vertical spacing around lines with links. Do not
+  make a link the only path to a critical action.
+- TalkBack: the link is announced as a link; the dialog opens with the term title.
 - Back closes the dialog and returns to the same scroll position.
 - Replace the custom `linkedDeloadTitle` call with `GlossaryText` where practical. The
   existing deload intro dialog (`settings.periodization_intro_*`) keeps its calculated
@@ -285,14 +299,16 @@ templates. This plan keeps that rule:
 
 - Add new keys to `en`, `ko`, and `vi` together. `LanguagePackTest` enforces equal key
   sets, non-empty values, and placeholder parity for remote packs.
-- Never hardcode labels, inline link positions, or glossary definitions in Kotlin.
-  Kotlin knows only stable ids (`deload`, `cycle`, ...) and key names.
+- Never hardcode labels, link positions, or glossary definitions in Kotlin. Kotlin
+  knows only stable ids (`deload`, `cycle`, ...) and key names.
 - Adding a term to a new sentence means adding `{term_<id>}` to the sentence and the
   `glossary.<id>.*` keys to the pack. No UI code change is needed.
+- New built-in program templates need one file per locale. For roadmap stage text
+  use strings only; do not put the stage rules into templates.
 
 ## 3. Beginner guidance features
 
-### 3.1 Onboarding stage recommendation
+### 3.1 Onboarding beginner route
 
 Change `OnboardingScreen`:
 
@@ -300,194 +316,222 @@ Change `OnboardingScreen`:
 - In `STEP_RESULT`, above the weight list, add `OnboardingStageCard`:
   - Title: `onboarding.stage_route` with `{stage}` = `roadmap.stage_beginner`.
   - Body: `roadmap.beginner_how` with the same values as the roadmap.
-  - Text link: `onboarding.stage_learn_more` opens the Beginner glossary/roadmap
-    explanation; `onboarding.stage_roadmap` opens `RoadmapDialog`.
-  - The goal is clear: every user, including a complete beginner, starts on
-    Beginner 5×5.
+  - Text link: `onboarding.stage_learn_more` opens the Beginner stage explanation;
+    `onboarding.stage_roadmap` opens `RoadmapDialog`.
+  - Every new user, including a complete beginner, starts on the Beginner route.
 - The experience answer still changes starting weights. It does not change the starting
-  stage in v1. Add one muted line for `Experience.REGULAR`:
-  `onboarding.stage_regular_hint`: "Already training regularly? You can switch stage
-  later in Programs › Roadmap." with a link to the roadmap.
-- In `FreeLiftViewModel.completeOnboarding`, explicitly apply
-  `settings.withPreset(TrainingPreset.BEGINNER_5X5)` and save settings so the first
-  session is always the beginner rule set, even if settings came from an older install
-  or backup. Keep `activeProgramId = DEFAULT_PROGRAM_ID`, progress, and cycle creation
-  as they are.
-- `skipOnboarding` also applies the beginner preset and saves it, so a skipped
-  onboarding matches the normal path.
-- Skip for existing users: `onboardingDone == true` must not reset their stage.
-  This only runs while onboarding is not yet done.
+  stage in v1.
+- Add a muted line for `Experience.REGULAR`:
+  `onboarding.stage_regular_hint`: "Already training regularly? The roadmap shows when
+  a weekly program fits." with a link to the roadmap.
+- `FreeLiftViewModel.completeOnboarding`: set `roadmapStage = BEGINNER`,
+  `highestStage = BEGINNER`, and apply the default program with the
+  `BEGINNER_5X5` rule bundle (`settings.withPreset(TrainingPreset.BEGINNER_5X5)`,
+  saved), as today's default. Keep progress and cycle creation unchanged.
+- `skipOnboarding` does the same, so a skipped onboarding matches the normal path.
+- If `onboardingDone == true`, do not reset the user's stage. This only runs while
+  onboarding is not yet done.
 
 ### 3.2 Workout tab roadmap card
 
-Add `ui/RoadmapCard.kt` and render it in `WorkoutScreen.kt` inside the pre-start column
-right after `WeekStrip`, before `CycleCard` and `PeriodizationCard`.
+Add `ui/RoadmapCard.kt` and render it in `WorkoutScreen.kt` inside the pre-start
+column right after `WeekStrip`, before `CycleCard` and `PeriodizationCard`. It is shown
+only when `data.activeWorkout == null`.
 
 Fields:
 
 | Line | Source | Notes |
 | --- | --- | --- |
 | Header left | `roadmap.card_title` ("5×5 roadmap") small label | Muted. |
-| Header right | `roadmap.card_stage` with `{stage}` | Primary color. Current stage label. |
-| Goal line | Stage next-goal key | Body text. Uses `GlossaryText` so stage names and terms link. |
-| Stall hint | `roadmap.stall_hint` when detected | One line, primary/error-tinted text, tappable; hidden otherwise. |
-| Action | `roadmap.open` ("Roadmap ›") | Opens `RoadmapDialog`. Full card also opens it, except when the stall hint is tapped. |
+| Header right | Current stage name | Primary color. Phase 1: Beginner 5×5. |
+| Goal line | `roadmap.<stage>_goal` | Body text. Uses `GlossaryText` so stage names and terms link. |
+| Hint / next step | `roadmap.card_next_step` | Phase 1 for Beginner: "Next step: Intermediate 5×5 (planned)." Hidden when the stage has no planned next stage yet. |
+| Action | `roadmap.open` ("Roadmap ›") | Opens `RoadmapDialog`. |
 
 Rules:
 
-- Show only when `active == null` (before a workout). Do not show during an active
-  workout, rest, or the summary.
-- For `RoadmapStage.CUSTOM`: header shows `periodization.preset_custom`, goal line
-  shows `roadmap.custom_goal` ("You changed a rule by hand. Open the roadmap to see the
-  stages again."), no stall hint.
-- Works for all programs. The stage rules are app-wide; the card does not claim the
-  current program is a 5×5 program.
-- Keep the existing `CycleCard`/`PeriodizationCard` beneath it. The roadmap card adds
-  stage and next goal, not cycle counts.
+- Show only for roadmap programs (`base-5x5` in Phase 1; Madcow and the advanced
+  program when added). For other programs, hide the card.
+- The card does not duplicate the `CycleCard`/`PeriodizationCard` countdown and does
+  not show full rules.
+- The card is independent of training style: a Beginner-stage user with "5×5 +
+  planned deload" still sees Beginner 5×5 and its stage next goal. The style card
+  shows the recovery tool separately.
+- Phase 2 adds one inline stall hint line when the transition signal is present
+  (section 3.3).
 
-### 3.3 Stall detection and next-stage proposal
+### 3.3 Beginner stage content
+
+All text comes from language pack keys. Rule values are formatted from the current
+settings where they can change (`{increase}`, `{count}`, `{percent}`); stage text
+must not claim rules the active program does not use.
+
+| Stage | Who | How it works | Next goal | When to move up |
+| --- | --- | --- | --- | --- |
+| Beginner 5×5 | Someone new to barbell training, or returning after a long break (S1, S17). | Train A/B three times a week. Add {increase} after each successful workout. If a set fails, repeat the same weight. After {count} failed workouts in a row at that weight, that exercise drops {percent}% (S1–S4). | Complete the 12-week starter cycle without long breaks and keep adding weight. | When the same lift keeps stalling even after the reactive deload, with sleep, food, and technique handled, weekly progression is the next step (S5, S17). |
+| Intermediate 5×5 | Someone who can no longer add weight every workout (S5, S7). | Madcow 5×5: heavy Monday, light Wednesday, medium Friday. Ramp sets up to one top set; the top set goes up about {percent}% each week; Friday's triple becomes next Monday's top set (S5–S7). | Complete 8–12 weeks of weekly top-set progress with resets only when needed (S5, S7). | When weekly progression runs out across resets, a cycle-based program is next (S8, S10). |
+| Advanced 5×5 Cycle | Someone whose weekly progress has stalled and who wants a longer cycle (S8, S10). | 5/3/1-style four-week cycle from a training max of about 90% of 1RM: 3×5, 3×3, 5/3/1 with an AMRAP last set, then a deload week; add a small amount to the training max after each cycle (S10). | Complete full cycles with clean AMRAP sets and a small training-max increase each cycle. | No automatic next stage. Keep running full cycles and review recovery and technique. |
+
+Roadmap intro (`roadmap.intro`): "Stages are not strength grades. They describe how
+often weight goes up: every workout, every week, or every cycle."
+
+v1 note on Intermediate and Advanced (`roadmap.planned_note`): "This program is
+planned for a later update. The current training styles change failures, deloads, and
+cycles; they are not this stage."
+
+### 3.4 Roadmap detail screen
+
+A full-screen scrollable dialog (`RoadmapDialog`) opens from the Workout roadmap card
+and the Programs roadmap card. It works from both tabs and survives configuration
+changes. Use the existing dialog pattern or a full-screen `Dialog`.
+
+Layout top to bottom:
+
+```text
+Close (X)                     5×5 Strength roadmap
+
+[intro paragraph]
+[Current stage line: "You are here: Beginner 5×5"]
+
+● Beginner 5×5                        You are here
+  For whom ...
+  How it works ...
+  Next goal ...
+  When to move up ...
+  [Start this stage]              (hidden for the current stage or a planned stage)
+
+○ Intermediate 5×5                   Planned
+  ... same parts ...
+  [Planned for a later update]    (disabled label, Phase 2 adds Start)
+
+○ Advanced 5×5 Cycle                 Planned
+  ... same parts ...
+```
+
+Behavior:
+
+- The current stage card has a primary outline and the `roadmap.current_stage` label.
+- In Phase 1, Intermediate and Advanced show `roadmap.planned` and no start action.
+  Phase 2 enables Intermediate; Phase 3 enables Advanced.
+- A non-current implemented stage shows **Start this stage**
+  (`roadmap.start_stage`), disabled while a workout is active with the existing
+  `programs.locked_active_workout` text.
+- Tapping **Start this stage** opens the confirmation dialog (section 3.6).
+- Terms inside every paragraph are clickable and open the term dialog (section 2).
+- The dialog is text-first. No illustrations. Long text scrolls.
+
+### 3.5 Where the roadmap appears
+
+| Location | Component | Content |
+| --- | --- | --- |
+| Onboarding result | `OnboardingStageCard` inside `STEP_RESULT` | Route name, Beginner rule line, **What is Beginner 5×5?**, **See full roadmap**. |
+| Workout tab, before a workout | `RoadmapCard` under `WeekStrip` | Current stage, next goal, next-step line, **Roadmap ›**. |
+| Programs tab top | `RoadmapCard` (wide variant) above **Current program** | Current stage, three stage names with the current one highlighted, **Roadmap ›**. |
+| Programs › Training style | Existing `PeriodizationProgramSection` | Style chips use style names (not stages); help dialog explains styles and links terms. |
+
+### 3.6 Stall detection and stage transition (Phase 2 and Phase 3)
 
 Add pure logic and tests in `core/Roadmap.kt` (or `RoadmapAdvisor.kt`).
 
-Data inputs: `AppData.history` (newest first), `AppData.progress`, the active
+**History-based stall detection**
+
+Inputs: `AppData.history` (newest first), `AppData.progress`, the active
 `WorkoutProgram`, `UserSettings`, `now`.
 
-Definition for one weighted exercise:
+Definition for one weighted exercise (applies to both Beginner and Intermediate):
 
-1. Consider only sessions where `recoveryWeek == false`.
-2. Consider only entries for a weighted exercise (`WEIGHT_REPS`) that belongs to the
-   current active program.
-3. Take the exercise's current working weight (`data.weightFor(exercise)` for the
-   active program's exercise id, normalized to the current unit when comparing —
-   weights in history are stored in kg).
-4. Walk the newest sessions backwards. Count consecutive entries whose `weightKg`
-   equals the current working weight (within 0.001 kg). Stop at the first entry with a
-   different weight.
-5. A **stall** is true when that count is 3 or more, and at least one of those counted
-   entries has `failed == true`.
+1. Consider only sessions where `recoveryWeek == false` and entries for a weighted
+   exercise (`WEIGHT_REPS`) that belongs to the current active program.
+2. Take the exercise's current working weight (`data.weightFor(exercise)`, stored in
+   kg; compare with 0.001 kg tolerance after unit normalization).
+3. Walk the newest sessions backwards. Count consecutive entries whose `weightKg`
+   equals the current working weight. Stop at the first entry with a different weight.
+4. A **stall signal** is true when that count is 3 or more and at least one counted
+   entry has `failed == true`.
 
-Stage proposal:
+This follows the practical rule in S3 and S17: repeat the weight, then consider moving
+on after deloads stop working. It is a suggestion; the app never switches automatically.
 
-| Current stage | Stall found | Proposal |
+| Current stage | Stall found | Action |
 | --- | --- | --- |
-| `BEGINNER` | yes | Suggest `INTERMEDIATE`. Dialog explains the planned deload week and that records stay. |
-| `INTERMEDIATE` | yes | Suggest `ADVANCED`. Dialog explains the cycle start reset and cycle increase, and the weekly-increase note. |
-| `ADVANCED` | yes | No stage change. Dialog gives `roadmap.advanced_stall_title` / `roadmap.advanced_stall_body` advice: keep full cycles, check sleep/food/rest/technique. |
-| `CUSTOM` | any | No stall hint. |
+| `BEGINNER` | yes (Phase 2) | Show inline hint for the first stalled exercise in program order: `roadmap.stall_hint` with `{exercise}`. Opening it shows `StageChangeDialog` to Intermediate 5×5. |
+| `INTERMEDIATE` | yes (Phase 3) | Same hint, proposing Advanced 5×5 Cycle. |
+| `ADVANCED` | yes | No next stage. `roadmap.advanced_stall_title/body`: keep running full cycles and check sleep, food, rest, and technique. |
+| Before Phase 2/3 programs ship | yes | No hint. Do not suggest a program that is not available. |
 
-- Only show the hint for the first stalled exercise in program day order, and mention
-  its display name: `roadmap.stall_hint` with `{exercise}`. Example: "Squat stalled:
-  same weight for 3 workouts. See the next step ›".
-- No new dismiss state is stored. The hint is data-driven and goes away when the
-  exercise's weight changes or a deload resets the block. A user who ignores it sees the
-  same useful status, not a popup.
-- Tapping the hint or opening the road map's locked next stage opens
-  `StageChangeDialog`:
+**Stage change dialog**
 
 ```text
 Move to Intermediate 5×5?
 You are here: Beginner 5×5
 [What changes] [What stays the same]
-- Rules: planned deload 8 weeks + 1 week, 90% weight, 3 sets
+- Program: Madcow 5×5 (heavy / light / medium days, ramping sets)
+- Rules: weekly top-set increase, hold on a miss, reset after a stall
 - Records, current weights, goals, increments: stay the same
 - You can move back at any time
 [Keep current stage]   [Move to Intermediate 5×5]
 ```
 
-- **What changes** is built from the target preset's rules using the existing
-  `trainingRuleLines` phrasing, not a second hand-written list.
-- **Move** calls `applyTrainingPreset(target)` and shows a confirmation snackbar with
-  **Undo** (`roadmap.undo_stage_change`, action `common.undo` or `roadmap.undo`).
-  Undo restores the previous `UserSettings` style fields. `highestStage` and badges are
-  not reduced on undo.
+- **What changes** is built from the target stage's program and rules, not a second
+  hand-written list.
+- **Move** activates the stage program and its rule bundle, sets
+  `roadmapStage = target`, updates `highestStage = max(...)`, and shows a snackbar
+  with **Undo** (`roadmap.undo_stage_change`, action `common.undo` or `roadmap.undo`).
+  Undo restores the previous program, style settings, and `roadmapStage`.
+  `highestStage` and badges are not reduced on Undo.
 - Blocked while `data.activeWorkout` has completed sets or failed marks, with the
   existing `programs.locked_active_workout` text.
-- Preserve everything else: `AppData.progress`, `history`, `goalWeightsKg`,
-  `incrementOverridesKg`, `customPrograms`, active program id, schedule, and
-  `deloadBlock`.
+- Preserve everything else: `history`, `goalWeightsKg`, `incrementOverridesKg`,
+  `customPrograms`, schedule, equipment, and `deloadBlock`. Current working weights
+  are not reset; the new program reuses the same exercise IDs where possible. Any
+  exercise without saved progress uses the template default.
 
-### 3.4 Stage change and settings behavior
+### 3.7 Safety and reversibility checklist
 
-`applyTrainingPreset` already writes the preset through `settingsStore.save` and
-`update(reconciled(data))`. Extend it:
+- Stage change changes the active program, the stage rule bundle, and
+  `roadmapStage`/`highestStage`. It does not touch history, goals, increments, custom
+  programs, schedule, or equipment.
+- Blocked during an active workout with recorded sets or failures.
+- Confirmation states what changes and what stays.
+- Snackbar Undo restores previous program, rules, and stage.
+- Moving back to an earlier stage is always possible from the roadmap.
+- Backups: `roadmapStage` and `highestStage` are written in app-data JSON. Decoding
+  missing or unknown values falls back to `BEGINNER`. No SQLite schema change.
+- No network, no account, no analytics.
 
-```kotlin
-fun applyTrainingPreset(preset: TrainingPreset) {
-    if (preset == TrainingPreset.CUSTOM) return
-    val updated = settings.withPreset(preset)
-    settingsStore.save(updated)
-    settings = updated
-    val stage = preset.toRoadmapStage()
-    val newHighest = maxOf(data.highestStage.rank, stage.rank)
-    update(reconciled(data.copy(highestStage = RoadmapStage.fromRank(newHighest))))
-}
-```
+### 3.8 Badges and celebration
 
-- Changing one rule in the detailed style controls (`setTrainingWeeks`, failure mode,
-  cycle mode, etc.) already turns the derived preset into `CUSTOM`. That behavior
-  stays.
-- The Training style card chips are relabeled to stage names via language pack keys:
-  `periodization.preset_beginner` = Beginner 5×5, `periodization.preset_deload` =
-  Intermediate 5×5, `periodization.preset_wave` = Advanced 5×5. The style description
-  and help dialog are updated to match the roadmap copy. Internal enum names and
-  stored settings keys do not change.
-- Programs roadmap card at top of the active program screen opens the same
-  `RoadmapDialog`.
-
-### 3.5 Badges and celebration
-
-Extend `HistoryStats.achievements` with these ids (keep existing order and add the new
-ones after the existing group, or group them before the volume badges consistently):
+Extend `HistoryStats.achievements` with these ids:
 
 | id | Title / description keys | Unlocked when |
 | --- | --- | --- |
-| `first_deload` | `history.badge_first_deload_title/desc` | History has at least one session with `recoveryWeek == true`. |
-| `first_new_cycle` | `history.badge_first_new_cycle_title/desc` | History has a normal (non-recovery) session older than at least one recovery-week session. This means the user finished a deload and trained in the next cycle. |
-| `stage_intermediate` | `history.badge_stage_intermediate_title/desc` | `data.highestStage.rank >= RoadmapStage.INTERMEDIATE.rank`. |
-| `stage_advanced` | `history.badge_stage_advanced_title/desc` | `data.highestStage.rank >= RoadmapStage.ADVANCED.rank`. |
+| `first_reactive_deload` | `history.badge_first_reactive_deload_title/desc` | First session entry with `deloaded == true` (the reactive 10% drop) |
+| `first_planned_deload` | `history.badge_first_planned_deload_title/desc` | At least one session with `recoveryWeek == true` |
+| `stage_intermediate` | `history.badge_stage_intermediate_title/desc` | `highestStage.rank >= INTERMEDIATE.rank` |
+| `stage_advanced` | `history.badge_stage_advanced_title/desc` | `highestStage.rank >= ADVANCED.rank` |
 
-- The IDs are stable ASCII identifiers.
-- Achievements are derived live for display; `seenAchievements` continues to control the
-  "new badge" summary and existing celebration behavior.
-- `highestStage` is set in `applyTrainingPreset` (and in onboarding to `BEGINNER`). It
-  never goes down when the user moves back or undoes a change. That keeps earned stage
-  badges.
-- Stage-up feedback: after a successful stage change, show a brief snackbar
-  (`roadmap.stage_changed` with `{stage}`). Badge unlock is reported in the next workout
-  summary through the existing `newlyUnlockedAchievements` flow. Do not add confetti to
-  the settings action; keep the existing confetti rule for workout completion.
-- Existing badge UI in `HistoryScreen` renders the new items with no layout change;
-  long titles wrap or ellipsize per the existing badge cell rules.
-
-### 3.6 Safety and reversibility checklist
-
-- Stage change touches only `UserSettings` rule fields and `AppData.highestStage`.
-- History, weights, goals, increments, active program, schedule, equipment, and custom
-  programs are unchanged.
-- Blocked during an active workout with recorded sets or failures.
-- Confirmation states what changes and what stays.
-- Snackbar Undo restores previous rules.
-- Moving back to Beginner/Intermediate is always possible from the roadmap or the
-  style chips.
-- Backups: `highestStage` is written in app-data JSON. Decoding missing or unknown values
-  falls back to `BEGINNER`. No SQLite schema change.
-- No network, no account, no analytics.
+- IDs are stable ASCII identifiers.
+- Achievements are derived live; `seenAchievements` continues to control the new-badge
+  summary and existing celebration behavior.
+- Stage-up feedback is a brief snackbar (`roadmap.stage_changed` with `{stage}`), not
+  confetti. Badge unlock appears in the next workout summary through the existing
+  `newlyUnlockedAchievements` flow.
 
 ## 4. ProgramEditor and clipboard changes
 
 ### 4.1 Scope and language
 
-These changes are for all users, not only advanced users. The editor remains a text
-field with a name field, help, errors, **Save**, and **Save and start**. Syntax tokens
-are fixed English identifiers in every language (`kg`, `lb`, `bw`, `mon`, `increase`,
-`deload`, ...). Only labels, help text, previews, errors, and confirmations are in language
+These changes are for all users. The editor remains a text field with a name field,
+help, line-numbered errors, **Save**, and **Save and start**. Syntax tokens are fixed
+English identifiers in every language (`kg`, `lb`, `bw`, `mon`, `increase`, `deload`,
+...). Only labels, help text, previews, errors, and confirmations are in language
 packs. Program text is user content and is never translated or modified by a language
 change.
 
 ### 4.2 Clipboard copy and paste
 
 Use Android clipboard through Compose's `LocalClipboardManager` (or
-`ClipboardManager` with `ClipData.newPlainText`). Only read or write in response to a
+`ClipboardManager` with `ClipData.newPlainText`). Read or write only after an explicit
 tap. Never read the clipboard on screen open.
 
 Copy sources:
@@ -515,8 +559,6 @@ Paste sources:
 - Size and line limits: 32 KiB (32,768 UTF-8 bytes) and 400 lines. Both paste and
   editor save enforce the same limit with `editor.too_large`. The limit matches the
   built-in template cap and prevents accidental giant pastes.
-- If the pasted text is a simple script that `ProgramScriptImport` understands, keep
-  the existing import behavior on save. No new auto-detection UI.
 
 ### 4.3 Portable copy
 
@@ -526,12 +568,10 @@ Portable text makes cross-language sharing work:
   (`squat`, `bench`, `row`, `ohp`, `deadlift`) when the parsed exercise is a built-in
   exercise. Keep the line's sets, reps, weight, increment, rest, and comments.
 - Keep custom exercise names as written. They are user content.
-- Keep the name, description, schedule, and rules lines. If a custom exercise name is in
-  one language, the receiving user still gets that custom exercise; built-in lifts
-  connect in every language.
+- Keep the name, description, schedule, and rules lines.
 - Keep the template parseable by `ProgramTemplateParser` after rewriting.
 - Add a hint line in the editor help: for cross-language sharing, copy portable text.
-  The normal `Copy text` stays friendly names for same-language sharing.
+  Normal **Copy text** stays friendly names for same-language sharing.
 
 ### 4.4 Editor UI changes
 
@@ -544,7 +584,7 @@ Portable text makes cross-language sharing work:
 
 ┌──────────────────────────────────────────────────────┐
 │ format: freelift-1                                   │
-│ name: My Wave 5×5                                    │
+│ name: My Intermediate 5×5                            │
 │ ...                                                  │
 └──────────────────────────────────────────────────────┘
 
@@ -563,25 +603,23 @@ Rules in this text
   capitalization so tokens such as `kg`, `bw`, `mon`, and `increase` are not changed.
 - The rules preview appears only when the parsed text has a rules block and no errors.
   If there is no rules block, show a muted line `editor.no_rules_line`: "No rules lines
-  found. Save uses your current training style." This explains precedence without a
-  surprise.
+  found. Save uses your current training style."
 - Errors keep the existing line-numbered error card. Rule-line errors use the same card
   and `template.error_line` wrapper.
 - **Load example** inserts a localized example from the language pack
   (`editor.example_beginner`, `editor.example_intermediate`, `editor.example_advanced`)
-  after replacing confirmation if the body is not empty. The example keys contain full
-  templates and are translated per pack.
-- The name field and `name:` line conflict rule: if the name field is non-blank, it
+  after replacing confirmation if the body is not empty.
+- Name field and `name:` line conflict rule: if the name field is non-blank, it
   overrides the `name:` line on save (existing `overrideTemplateName`). If the name
-  field is blank, keep the `name:` line from the text. A missing name on both returns the
-  existing `editor.name_required` error.
+  field is blank, keep the `name:` line. If both are blank, return the existing
+  `editor.name_required` error.
 - After a successful save, custom program text is stored raw and selected in detail
-  view, as today. **Save and start** stays explicit.
+  view. **Save and start** stays explicit.
 
 ### 4.5 Rules block syntax
 
-Extend `ProgramTemplateParser` (new version, backward compatible). New optional header
-keys are read only before the first `##` day. Unknown keys and bad values produce
+Extend `ProgramTemplateParser` (backward compatible). New optional header keys are
+read only before the first `##` day. Unknown keys and bad values produce
 `TemplateError` with the line number.
 
 ```text
@@ -608,20 +646,19 @@ Grammar decisions:
 
 | Key | Values | Validation | Maps to |
 | --- | --- | --- | --- |
-| `format` | `freelift-1` only | Missing is allowed (legacy). Any other value: `template.error.format`. | Version gate. Unknown future versions fail with a clear error instead of being misread. |
-| `unit` | `kg` or `lb` | `template.error.unit` otherwise. Missing defaults to `kg`, matching today's unitless weight parsing. | Default unit for weight and increment numbers that omit a unit in this text. The app's display unit setting does not change. |
-| `increase` | `each_workout +2.5kg` (or `lb`) | Positive amount, 1 to 10 steps of 2.5 kg / 5 lb in the text unit. Error: `template.error.increase`. | `progressionSteps` after converting to the app unit. v1 accepts only `each_workout`. A future `weekly +2.5%` uses a new error until the engine supports it. |
-| `failure` | `repeat, deload 10% after 3`; `repeat`; `increase` | Count 1–10, percent 1–50. Error: `template.error.failure`. | `failureDeloadEnabled` / `failureIncreaseEnabled`, and the failure count if a future engine supports a custom count (v1 count must be 3; other values show `template.error.failure`). |
-| `deload` | `8w, 1w, 90% weight, 3 sets` | Training 1–24 weeks, deload 1–8 weeks, load 50–100%, sets 1–10. Error: `template.error.deload`. | `periodicDeloadEnabled = true`, `trainingWeeks`, `deloadWeeks`. v1 load is fixed at 90% and sets at the engine's deload set rule; other valid-looking values that the engine cannot apply must return `template.error.deload` rather than being silently ignored. |
+| `format` | `freelift-1` only | Missing is allowed (legacy). Any other value: `template.error.format`. | Version gate. Unknown future versions fail with a clear error. |
+| `unit` | `kg` or `lb` | `template.error.unit` otherwise. Missing defaults to `kg`, matching today's unitless weight parsing. | Default unit for weight and increment numbers that omit a unit in this text. The app display unit setting does not change. |
+| `increase` | `each_workout +2.5kg` (or `lb`) | Positive amount, 1 to 10 steps of 2.5 kg / 5 lb in the text unit. Error: `template.error.increase`. | `progressionSteps` after converting to the app unit. v1 accepts only `each_workout`. A future `weekly +2.5%` uses a new error until the engine supports it (Phase 2/3 define the real syntax). |
+| `failure` | `repeat, deload 10% after 3`; `repeat`; `increase` | Count must be 3 and percent must be 10 in v1 because the engine uses those constants. Error: `template.error.failure`. | `failureDeloadEnabled` / `failureIncreaseEnabled`. |
+| `deload` | `8w, 1w, 90% weight, 3 sets` | Training 1–24 weeks, deload 1–8 weeks, load must be 90 and sets must match the engine's deload set rule in v1. Error: `template.error.deload`. | `periodicDeloadEnabled = true`, `trainingWeeks`, `deloadWeeks`. |
 | `cycle` | `previous`; `reset to start`; `reset to start +2.5kg` | Increase amount follows the increase validation. Error: `template.error.cycle`. | `cycleWeightMode` (`PREVIOUS` / `CYCLE_START`) and `nextCycleIncreaseEnabled` + `cycleIncreaseSteps`. |
 
 - A rules line inside a day block (after `##`) is treated as an exercise line and fails
   with the normal exercise format error. Document this in help.
-- Comments starting with `//` and `#` headings are ignored as today. The `# Rules` and
-  `# Days` headings are comments; keys are what matter.
-- Add `ProgramRules` to `TemplateParseResult` (or as an optional field on the program)
-  plus a parse-only helper for the editor preview. Built-in templates have no rules
-  block and keep the current behavior.
+- Comments starting with `//` and `#` headings are ignored as today.
+- Add `ProgramRules` to `TemplateParseResult` plus a parse-only helper for the editor
+  preview. Built-in templates have no rules block and keep the current behavior.
+- Do not silently ignore values the current engine cannot apply. Return a clear error.
 
 ### 4.6 How text rules affect the app (v1 precedence)
 
@@ -631,26 +668,22 @@ uses an explicit, predictable apply step instead:
 1. Parsing returns the program and the optional `ProgramRules`.
 2. The editor preview shows the parsed rules and states: "Saving applies these rules to
    your training style."
-3. On **Save** or **Save and start** with a valid rules block, apply the parsed rules to
-   `UserSettings` through the same config functions as the UI (`setPeriodicDeloadEnabled`,
+3. On **Save** or **Save and start** with a valid rules block, apply the parsed rules
+   to `UserSettings` through the same config functions as the UI (`setPeriodicDeloadEnabled`,
    `setTrainingWeeks`, `setDeloadWeeks`, `setFailureMode`, `setProgressionSteps`,
    `setCycleWeightMode`, `setNextCycleIncreaseEnabled`, `setCycleIncreaseSteps`), then
    save settings. Normalize unit conversion to the app unit first.
 4. The `Training style` card immediately reflects the new values; it will usually show
-   **Custom** unless the values match a stage preset exactly.
+   **Custom** unless the values match a style preset exactly.
 5. The stored program text is unchanged. Editing the text and saving again applies the
    changed rules. UI changes after that are allowed and are not overwritten until the
    user saves text with a rules block again.
 6. Activating a saved custom program with a rules block applies its rules after a
-   confirmation (`programs.rules_apply_title/body`: "Apply this program's text rules to
-   your training style?"). Built-in programs and custom programs without a rules block
-   do not change settings on activation.
-7. `ProgramRules` is not added to `WorkoutProgram` engine logic in v1; the existing
-   settings-driven engine stays the single source of runtime behavior. This keeps backup
-   and engine behavior stable. A future version may store rules per program if needed.
-
-If the rules block contains values equal to the current settings, saving makes no
-change. If validation fails, nothing is saved and no settings change.
+   confirmation (`programs.rules_apply_title/body`). Built-in programs and custom
+   programs without a rules block do not change settings on activation.
+7. `ProgramRules` is not added to engine logic in v1; the existing settings-driven
+   engine stays the single source of runtime behavior. Phase 2/3 add the new engines
+   for weekly and per-cycle programs.
 
 ### 4.7 Help text and language pack keys
 
@@ -668,19 +701,22 @@ before implementation, but keep one key per visible string):
 
 ```text
 roadmap.title, roadmap.intro, roadmap.current_stage, roadmap.you_are_here,
-roadmap.card_title, roadmap.card_stage, roadmap.open, roadmap.custom_goal,
+roadmap.card_title, roadmap.card_next_step, roadmap.open, roadmap.outside_program,
+roadmap.planned, roadmap.planned_note,
 roadmap.stage_beginner, roadmap.stage_intermediate, roadmap.stage_advanced,
 roadmap.beginner_who, roadmap.beginner_how, roadmap.beginner_goal, roadmap.beginner_next,
-roadmap.intermediate_who, ..., roadmap.advanced_next, roadmap.v1_note,
+roadmap.intermediate_who, roadmap.intermediate_how, roadmap.intermediate_goal,
+roadmap.intermediate_next, roadmap.advanced_who, roadmap.advanced_how,
+roadmap.advanced_goal, roadmap.advanced_next,
 roadmap.start_stage, roadmap.locked_active_workout, roadmap.undo_stage_change,
-roadmap.stage_changed, roadmap.stall_hint, roadmap.stall_title, roadmap.stall_body,
-roadmap.stall_action, roadmap.advanced_stall_title, roadmap.advanced_stall_body,
-roadmap.move_title, roadmap.move_changes, roadmap.move_stays,
-roadmap.keep_current, roadmap.move_confirm,
+roadmap.stage_changed, roadmap.stall_hint, roadmap.advanced_stall_title,
+roadmap.advanced_stall_body, roadmap.move_title, roadmap.move_changes,
+roadmap.move_stays, roadmap.keep_current, roadmap.move_confirm,
 onboarding.stage_route, onboarding.stage_learn_more, onboarding.stage_roadmap,
 onboarding.stage_regular_hint,
 glossary.<id>.term, glossary.<id>.short, glossary.<id>.body, glossary.related, glossary.close,
-history.badge_first_deload_title/desc, history.badge_first_new_cycle_title/desc,
+history.badge_first_reactive_deload_title/desc,
+history.badge_first_planned_deload_title/desc,
 history.badge_stage_intermediate_title/desc, history.badge_stage_advanced_title/desc,
 programs.copy_text, programs.copy_portable, programs.copy_done, programs.paste_new,
 programs.rules_apply_title, programs.rules_apply_body,
@@ -693,11 +729,13 @@ template.error.format, template.error.unit, template.error.increase,
 template.error.failure, template.error.deload, template.error.cycle
 ```
 
-Existing keys to update: `periodization.preset_deload` (Intermediate 5×5),
-`periodization.preset_wave` (Advanced 5×5), `periodization.style_description`,
-`periodization.style_help_*`, `periodization.glossary_*` (fold into `glossary.*` or keep
-the old keys as aliases during migration), `editor.help`, and the `editor.*` strings
-that mention syntax.
+Existing keys to update: `periodization.preset_beginner` (Linear 5×5),
+`periodization.preset_deload` (5×5 + planned deload),
+`periodization.preset_wave` (5×5 + wave cycle),
+`periodization.style_description`, `periodization.style_help_*`,
+`periodization.style_not_stage`, `periodization.glossary_*` (fold into `glossary.*`
+or keep aliases during migration), `editor.help`, and `editor.*` strings that mention
+syntax.
 
 All placeholders must match English exactly in every pack (`{stage}`, `{increase}`,
 `{count}`, `{percent}`, `{training}`, `{deload}`, `{load}`, `{sets}`, `{exercise}`,
@@ -709,12 +747,12 @@ All placeholders must match English exactly in every pack (`{stage}`, `{increase
 
 | File | Coverage |
 | --- | --- |
-| `core/RoadmapTest.kt` (new) | Preset-to-stage mapping; custom stage; stall detection: fewer than 3 repeats, 3 repeats with no failure, 3 repeats with one failure, deload sessions ignored, weight change resets the count, per-exercise selection in day order; beginner→intermediate and intermediate→advanced proposals; advanced has no next stage; stage change keeps settings mapping. |
-| `core/WorkoutStateCodec` / `AppDataCodecTest` | `highestStage` round trip, missing field defaults to `BEGINNER`, invalid value defaults, old backup loads. |
-| `core/HistoryStatsTest` | `first_deload`, `first_new_cycle`, `stage_intermediate`, `stage_advanced` unlock conditions and stability after highest stage is reached. |
-| `core/ProgramTemplateTest` / `ProgramScriptImportTest` | Existing templates still parse; rules block parses each key; invalid values produce the right `TemplateError` line; format version gate; unit default for unitless values; rules after a day line fail; copy-portable rewrite parses again. |
-| `data/BackupSettingsCodecTest` | Applying parsed rules maps to the same `UserSettings` fields as the existing setters and round-trips through backup. |
-| `i18n/LanguagePackTest` | Equal key sets, non-empty values, placeholder parity, every `{term_<id>}` has glossary keys in English and in each bundled pack, no Hangul in non-Korean packs. |
+| `core/RoadmapTest.kt` (new) | Stage rank and highest-stage update; stage is not derived from style preset; `roadmapStage` and `highestStage` codec defaults; stall detection: fewer than 3 repeats, 3 repeats with no failure, 3 repeats with one failure, deload sessions ignored, weight change resets the count, per-exercise selection in day order; beginner→intermediate and intermediate→advanced proposals; advanced has no next stage; transition blocked while active workout has progress. |
+| `AppDataCodecTest` | `roadmapStage` and `highestStage` round trip, missing fields default to `BEGINNER`, invalid values default, old backup loads. |
+| `HistoryStatsTest` | `first_reactive_deload`, `first_planned_deload`, `stage_intermediate`, `stage_advanced` unlock conditions and stability after highest stage is reached. |
+| `ProgramTemplateTest` / `ProgramScriptImportTest` | Existing templates still parse; rules block parses each key; invalid values produce the right `TemplateError` line; format version gate; unit default for unitless values; rules after a day line fail; copy-portable rewrite parses again. Madcow and 5/3/1 program arithmetic tests are added in Phase 2/3. |
+| `BackupSettingsCodecTest` | Applying parsed rules maps to the same `UserSettings` fields as the existing setters and round-trips through backup. |
+| `i18n/LanguagePackTest` | Equal key sets, non-empty values, placeholder parity, every `{term_<id>}` has glossary keys in each bundled pack, no Hangul in non-Korean packs. |
 | `core/ReleaseNotesTest` | Existing release-note validation stays green. |
 
 Clipboard itself is an Android UI concern; test the pure copy/portable text functions
@@ -723,42 +761,80 @@ and manually verify the buttons on the emulator.
 ### Emulator checks (required after implementation)
 
 1. Fresh install → onboarding → result shows the Beginner 5×5 route → **What is
-   Beginner 5×5?** opens a term dialog → **See full roadmap** opens the three stages.
-2. Programs tab shows the road map card; the Training style chips show Beginner /
-   Intermediate / Advanced; the help dialog terms are clickable.
-3. Workout tab shows the roadmap card with the current stage and next goal before a
+   Beginner 5×5?** opens a term dialog → **See full roadmap** opens the three stages
+   with Intermediate and Advanced marked Planned in Phase 1.
+2. Programs tab shows the road map card; the Training style chips show Linear 5×5,
+   5×5 + planned deload, and 5×5 + wave cycle (no stage names); the help dialog terms
+   are clickable.
+3. Workout tab shows the roadmap card with Beginner 5×5 and its next goal before a
    workout; it is hidden during an active workout.
-4. Seed or complete 3 failed sessions at the same weight for one exercise → hint
-   appears → tap → confirmation → move to Intermediate → history, weights, and goals
-   stay → Undo appears and restores the rules.
-5. Copy a built-in program → paste into a new program → save → same days and names.
+4. Phase 2: seed 3 failed sessions at the same weight for one exercise → hint appears →
+   confirmation → move to Intermediate 5×5 → history, weights, and goals stay → Undo
+   restores the previous program and rules.
+5. Phase 2/3: Madcow weekly top set increases by 2.5% and Friday's triple becomes
+   Monday's top set; a missed top set holds the weight. 5/3/1 week percentages and
+   AMRAP set match S10; after the deload week the training max increases by one
+   increment.
+6. Copy a built-in program → paste into a new program → save → same days and names.
    Copy a custom program with a rules block → paste into a new program → preview shows
    rules → save → Training style updates.
-6. Paste an invalid rules line → line-numbered error; nothing saves.
-7. Check Korean and English; verify no Hangul in the Vietnamese pack tests.
+7. Paste an invalid rules line → line-numbered error; nothing saves.
+8. Check Korean and English; verify no Hangul in the Vietnamese pack tests.
 
 ## 6. Implementation order
 
-### Phase 1: Terms, stages, and roadmap UI
+### Phase 1: Terms, honest roadmap text, and Beginner guidance (shippable alone)
 
-- Add `glossary.*` keys and `{term_<id>}` markers to en/ko/vi language packs.
-- Add `GlossaryText` and `GlossaryDialog`, and the glossary/marker validation tests.
-- Add `RoadmapStage` mapping and language keys for the roadmap; add `RoadmapDialog`.
-- Add the onboarding result stage card and apply Beginner 5×5 in
-  `completeOnboarding`/`skipOnboarding`.
-- Add `RoadmapCard` to the Workout tab and Programs tab; relabel the style chips and
-  help dialog; update `docs/features.md` and `docs/periodization.md`.
+No new workout engine and no new built-in program.
 
-### Phase 2: Stall advice, stage changes, badges, and safety
+- Language packs: add `glossary.*` entries and `{term_<id>}` markers; add roadmap,
+  onboarding, and updated style help keys to `en`, `ko`, `vi`; update the style labels
+  so current chips are Linear 5×5 / 5×5 + planned deload / 5×5 + wave cycle, not stage
+  names.
+- UI: add `GlossaryText` and `GlossaryDialog`; add `RoadmapCard` and `RoadmapDialog`;
+  onboarding result stage card; Programs roadmap summary card.
+- Logic: add `RoadmapStage`, `AppData.roadmapStage` and `AppData.highestStage` with
+  defaults and codec support; onboarding sets Beginner; no transition action yet.
+- Roadmap text: Beginner is complete and actionable; Intermediate and Advanced
+  describe the source-based programs and show **Planned** with no start button.
+- Tests: glossary markers, key parity, codec defaults; update `docs/features.md` and
+  `docs/periodization.md`.
 
-- Add `RoadmapAdvisor` stall detection and tests.
-- Add the inline stall hint, `StageChangeDialog`, `applyTrainingPreset` with
-  `highestStage`, and the Undo snackbar.
-- Add `highestStage` to `AppData`, `AppDataCodec`, and backup tests.
-- Add the four badges and copy strings; verify the summary new-badge path and History
-  badge card.
+### Phase 2: Intermediate 5×5 (Madcow) and Beginner → Intermediate transition
 
-### Phase 3: Editor clipboard and paste-new
+- Program model: add Madcow 5×5 built-in program and its weekly/ramping progression
+  rules based on S5–S7. Add the template file in every locale that ships built-in
+  templates.
+- Engine: weekly top-set target, ramping sets, Friday triple to next Monday top set,
+  hold weight on a missed rep, reset rule, heavy/light/medium day structure, and the
+  exercises the app supports. Keep the beginner linear engine unchanged.
+- Stage logic: add stall detection from history; show the inline hint on the roadmap
+  card; add `StageChangeDialog`; set `roadmapStage` and `highestStage`; add Undo and
+  the `stage_intermediate` badge.
+- Roadmap UI: enable Intermediate start; Beginner's "when to move up" starts pointing
+  to the implemented program.
+- Tests: Madcow arithmetic and round trip; stall detection; transition and Undo keep
+  history, weights, goals, increments, and custom programs.
+
+### Phase 3: Advanced cycle (5/3/1-style) and Intermediate → Advanced transition
+
+- Program model: add an advanced cycle program definition: four core lifts, training
+  max (90% of 1RM by default), four-week cycle with the S10 percentages, AMRAP last
+  set (5+, 3+, 1+), week-4 deload (40/50/60%), and per-cycle training-max increase
+  (5 lb upper / 10 lb lower, converted to the app's unit steps).
+- Engine: percentage-of-training-max working weights, AMRAP recording and e1RM, cycle
+  counter, deload week, and training-max updates after the cycle. Store training max
+  in app data with backup codec support.
+- Alternate program: if Texas Method is added, use the weekly engine for volume,
+  recovery, and intensity days (S8) and the later triples/doubles/singles and
+  three-week wave (S9). It can be an alternate Intermediate-to-Advanced bridge, not a
+  different stage definition.
+- Stage logic: Intermediate → Advanced transition, `stage_advanced` badge, Advanced
+  stall advice instead of a next stage.
+- Tests: cycle percentages, AMRAP handling, deload week, training-max increase, codec
+  round trip, stall advice.
+
+### Phase 4: Editor clipboard and paste-new
 
 - Add copy buttons on program detail (normal and portable), editor copy/paste
   toolbar, and the **Add from text** entry on program browse.
@@ -767,30 +843,37 @@ and manually verify the buttons on the emulator.
 - Add portable-text rewriting and tests.
 - Verify on the emulator with built-in and custom programs.
 
-### Phase 4: Rules block in the editor
+### Phase 5: Rules block in the editor
 
 - Extend `ProgramTemplateParser` with `format`, `unit`, and the rules keys; add
   `ProgramRules`, error keys, and tests.
 - Add the editor rules preview, example templates, and save/activate application into
   `UserSettings`; update the help text.
-- Update `docs/languages.md` if any template or pack rule is added (for example, the
-  default-unit header rule); keep the translation-only language workflow.
+- Extend syntax for Phase 2/3 programs (weekly percentage increase, ramp sets,
+  percentage waves, AMRAP) when those engines exist; update `editor.help` and example
+  keys.
+- Update `docs/languages.md` if any template or pack rule changes; keep the
+  translation-only language workflow.
 
 ## 7. Non-goals for this plan
 
 - No share links, QR codes, community feed, server, accounts, or cloud sync.
 - No analytics or remote logging.
-- No new intermediate/advanced workout engine (weekly progression, ramp sets, AMRAP,
-  percentage-based plans) in these phases. The roadmap copy marks it as planned.
-- No new built-in program templates in these phases. Those templates need every locale
-  to provide matching files, so they belong to the separate program work.
-- No change to existing backup format keys, stored preset enum names, or SQLite schema.
+- No new program besides Madcow 5×5 and the advanced cycle in the phases above; no
+  automatic program switching.
+- No change to existing backup format keys or stored style enum names.
 - No redesign of History, Programs search, template import, or the plate calculator.
 
-## 8. Open items to confirm before Phase 4 coding
+## 8. Open items to confirm before Phase 3 coding
 
+- Confirm the advanced stage program choice: 5/3/1-style cycle as the default
+  Advanced program (recommended; S10 is explicit and cycle-based), with Texas Method
+  as an alternate weekly-bridge program. The user asked for "Texas Method or 5/3/1",
+  so the roadmap copy and the built-in list must agree.
 - Confirm the exact rules-block keywords and error wording with the language packs.
 - Confirm whether the `increase: weekly +2.5%` syntax should be rejected with a clear
-  "planned for later" message or reserved silently. The plan recommends a clear error.
+  "planned for later" message until Phase 2. The plan recommends a clear error now,
+  then enabling it with the Madcow engine.
 - Confirm the user-visible stage labels in Korean and English. The plan uses
-  Beginner/Intermediate/Advanced 5×5 and 초보/중급/상급 5×5.
+  Beginner/Intermediate/Advanced 5×5 and 초보/중급/상급 5×5, and keeps the three existing
+  style labels free of stage names.
