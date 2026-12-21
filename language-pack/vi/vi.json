@@ -80,7 +80,14 @@
       "move_confirm": "Chuyển sang {stage}",
       "stage_changed": "Đã chuyển sang {stage}.",
       "undo": "Hoàn tác",
-      "stall_hint": "{exercise} đã chững ở cùng mức tạ. Xem giai đoạn tiếp theo ›"
+      "stall_hint": "{exercise} đã chững ở cùng mức tạ. Xem giai đoạn tiếp theo ›",
+      "references_open": "Xem nguồn ›",
+      "references_title": "Nguồn của lộ trình",
+      "references_intro": "Đây là các tài liệu tham khảo để xây dựng quy tắc lộ trình. Nhấn vào liên kết để mở trong trình duyệt.",
+      "references_programs": "Chương trình",
+      "references_deload": "Giảm tải và hồi phục",
+      "references_popularity": "Độ phổ biến và so sánh chương trình",
+      "references_background": "Tài liệu nền"
     },
     "glossary": {
       "5x5": {

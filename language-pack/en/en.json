@@ -81,7 +81,14 @@
       "move_confirm": "Move to {stage}",
       "stage_changed": "Moved to {stage}.",
       "undo": "Undo",
-      "stall_hint": "{exercise} has stalled at the same weight. See the next stage ›"
+      "stall_hint": "{exercise} has stalled at the same weight. See the next stage ›",
+      "references_open": "View sources ›",
+      "references_title": "Roadmap sources",
+      "references_intro": "These sources informed the roadmap rules. Tap a link to open it in your browser.",
+      "references_programs": "Programs",
+      "references_deload": "Deloading and recovery",
+      "references_popularity": "Popularity and program comparisons",
+      "references_background": "Background reading"
     },
     "glossary": {
       "5x5": {

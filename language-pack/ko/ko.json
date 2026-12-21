@@ -80,7 +80,14 @@
       "move_confirm": "{stage} 단계로 옮기기",
       "stage_changed": "{stage} 단계로 옮겼어요.",
       "undo": "되돌리기",
-      "stall_hint": "{exercise} 종목이 같은 무게에서 막혔어요. 다음 단계 보기 ›"
+      "stall_hint": "{exercise} 종목이 같은 무게에서 막혔어요. 다음 단계 보기 ›",
+      "references_open": "출처 보기 ›",
+      "references_title": "로드맵 출처",
+      "references_intro": "로드맵의 규칙을 만들 때 참고한 자료예요. 링크를 누르면 브라우저에서 열려요.",
+      "references_programs": "프로그램",
+      "references_deload": "디로드와 회복",
+      "references_popularity": "인기와 프로그램 비교",
+      "references_background": "배경 자료"
     },
     "glossary": {
       "5x5": {

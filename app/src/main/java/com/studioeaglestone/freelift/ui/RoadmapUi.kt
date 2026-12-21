@@ -237,7 +237,14 @@ fun RoadmapScreen(
     progress: RoadmapProgress? = null,
 ) {
     var termId by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(onBack = onDismiss)
+    var showReferences by rememberSaveable { mutableStateOf(false) }
+    BackHandler {
+        if (showReferences) showReferences = false else onDismiss()
+    }
+    if (showReferences) {
+        RoadmapReferencesView(strings = strings, onBack = { showReferences = false })
+        return
+    }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface,
@@ -294,6 +301,9 @@ fun RoadmapScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(onClick = { showReferences = true }) {
+                    Text(strings["roadmap.references_open"])
+                }
             }
         }
     }
