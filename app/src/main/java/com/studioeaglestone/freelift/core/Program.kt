@@ -2,6 +2,7 @@ package com.studioeaglestone.freelift.core
 
 const val DEFAULT_PROGRAM_ID = "base-5x5"
 const val MADCOW_PROGRAM_ID = "madcow-5x5"
+const val ADVANCED_PROGRAM_ID = "advanced-531"
 
 /** How an exercise is measured: weight × reps, bodyweight reps, or hold time in seconds. */
 enum class ExerciseType(val code: String) {

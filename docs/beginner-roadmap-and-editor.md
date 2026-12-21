@@ -1,6 +1,6 @@
 # Beginner Roadmap, Clickable Terms, and Text Editor Sharing
 
-Status: **Phase 1 and Phase 2 implemented. Phases 3–5 are planned.**
+Status: **Phases 1–4 implemented. Phase 5 (rules block) is planned.**
 
 Status date: 2026-12-21
 
@@ -48,7 +48,13 @@ each lift's last training day of the week (about 2.5%, at least one increment st
 hold on a miss with a 10% reset after 3 failures in a row, history-based stall detection,
 a confirmed stage-change dialog with Undo, and the new deload and stage badges.
 Intermediate 5×5 can now be started from the roadmap; Advanced remains Planned.
-Phases 3–5 (5/3/1 advanced cycle, editor clipboard, editor rules block) remain.
+Revision 8: **Advanced 5×5 Cycle and editor clipboard.** The Advanced stage now starts the
+built-in `advanced-531` program: a 16-workout, four-week cycle (85%, 90%, 95%, 60%
+deload) for the four main lifts, with the load percent syntax. Each lift's weight goes
+up only after its last week of the cycle (5 kg lower lifts, 2.5 kg upper lifts), and a
+missed lift holds the weight. The roadmap has no Planned stage left. The editor adds
+Copy, Paste, Copy text, Copy portable, and Add from clipboard, with 32 KiB and 400-line
+limits and BOM/CRLF normalization. Phase 5 (rules block syntax) remains.
 
 This note plans two related pieces of work:
 

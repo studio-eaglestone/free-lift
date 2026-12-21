@@ -1,0 +1,54 @@
+// Advanced 5×5 Cycle (5/3/1-style)
+// Format: exercise name / sets x reps / starting weight / increment (optional) / rest (optional) / load percent (optional)
+// Built-in exercises can use their fixed ID (squat, bench, row, ohp, deadlift) or their name in this language.
+name: Advanced 5×5 Cycle 5/3/1
+description: Four-week cycle with changing percentages of your working weight. Week 1 3×5, week 2 3×3, week 3 3×1, week 4 deload at 60%. The weight goes up after each cycle.
+schedule: mon,tue,thu,fri
+
+## Week 1 · Squat
+squat / 3x5 / 20kg / +5kg / 180s / 85%
+
+## Week 1 · Bench Press
+bench / 3x5 / 20kg / +2.5kg / 180s / 85%
+
+## Week 1 · Deadlift
+deadlift / 3x5 / 40kg / +5kg / 240s / 85%
+
+## Week 1 · Overhead Press
+ohp / 3x5 / 20kg / +2.5kg / 180s / 85%
+
+## Week 2 · Squat
+squat / 3x3 / 20kg / +5kg / 180s / 90%
+
+## Week 2 · Bench Press
+bench / 3x3 / 20kg / +2.5kg / 180s / 90%
+
+## Week 2 · Deadlift
+deadlift / 3x3 / 40kg / +5kg / 240s / 90%
+
+## Week 2 · Overhead Press
+ohp / 3x3 / 20kg / +2.5kg / 180s / 90%
+
+## Week 3 · Squat
+squat / 3x1 / 20kg / +5kg / 180s / 95%
+
+## Week 3 · Bench Press
+bench / 3x1 / 20kg / +2.5kg / 180s / 95%
+
+## Week 3 · Deadlift
+deadlift / 3x1 / 40kg / +5kg / 240s / 95%
+
+## Week 3 · Overhead Press
+ohp / 3x1 / 20kg / +2.5kg / 180s / 95%
+
+## Week 4 · Deload · Squat
+squat / 3x5 / 20kg / +5kg / 180s / 60%
+
+## Week 4 · Deload · Bench Press
+bench / 3x5 / 20kg / +2.5kg / 180s / 60%
+
+## Week 4 · Deload · Deadlift
+deadlift / 3x5 / 40kg / +5kg / 240s / 60%
+
+## Week 4 · Deload · Overhead Press
+ohp / 3x5 / 20kg / +2.5kg / 180s / 60%

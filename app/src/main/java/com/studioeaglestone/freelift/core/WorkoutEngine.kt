@@ -204,6 +204,7 @@ class WorkoutEngine {
         deloadOnFailure: Boolean = true,
         recoveryWeek: Boolean = false,
         weeklyProgram: Boolean = false,
+        advancedProgram: Boolean = false,
         barWeightKg: Double = WeightMath.barKg(unit),
     ): AppData {
         val active = data.activeWorkout ?: return data
@@ -229,6 +230,7 @@ class WorkoutEngine {
                         unit = unit,
                         exercise = exercise,
                         isLastDayForExercise = !hasLaterDayWithExercise(program, active.dayIndex, exercise.id),
+                        fixedStepKg = if (advancedProgram) data.incrementFor(exercise, unit) else null,
                         deloadOnFailure = deloadOnFailure,
                         barWeightKg = barWeightKg,
                     )
@@ -302,6 +304,7 @@ class WorkoutEngine {
         unit: WeightUnit,
         exercise: Exercise,
         isLastDayForExercise: Boolean,
+        fixedStepKg: Double?,
         deloadOnFailure: Boolean,
         barWeightKg: Double,
     ): Pair<ExerciseProgress, Boolean> {
@@ -318,7 +321,7 @@ class WorkoutEngine {
         }
         if (!failed) {
             val next = if (isLastDayForExercise && current.weightKg > 0.0) {
-                val increase = max(
+                val increase = fixedStepKg ?: max(
                     WeightMath.incrementKg(unit),
                     current.weightKg * (WEEKLY_INCREASE_FACTOR - 1.0),
                 )
@@ -328,15 +331,15 @@ class WorkoutEngine {
             }
             return ExerciseProgress(next) to false
         }
-        val failures = current.consecutiveFailures + 1
-        if (deloadOnFailure && failures >= MAX_CONSECUTIVE_FAILURES) {
-            val next = WeightMath.roundToIncrement(
-                max(minimumWeightKg(exercise, unit, barWeightKg), current.weightKg * DELOAD_FACTOR),
-                unit,
-            )
-            return ExerciseProgress(next) to true
-        }
-        return ExerciseProgress(current.weightKg, failures) to false
+        return advance(
+            current = current,
+            failed = true,
+            unit = unit,
+            exercise = exercise,
+            stepKg = 0.0,
+            deloadOnFailure = deloadOnFailure,
+            barWeightKg = barWeightKg,
+        )
     }
 
     private fun advance(

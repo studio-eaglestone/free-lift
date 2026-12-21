@@ -10,7 +10,7 @@ enum class RoadmapStage(val rank: Int) {
     /** Add weight once a week (Madcow 5×5). */
     INTERMEDIATE(2),
 
-    /** Add weight once per cycle (5/3/1-style cycle, Phase 3). */
+    /** Add weight once per cycle (5/3/1-style cycle). */
     ADVANCED(3),
     ;
 
@@ -28,20 +28,20 @@ enum class RoadmapStage(val rank: Int) {
 }
 
 /** Built-in program that belongs to each implemented roadmap stage, or null while planned. */
-fun roadMapStageProgramId(stage: RoadmapStage): String? = when (stage) {
+fun roadmapStageProgramId(stage: RoadmapStage): String? = when (stage) {
     RoadmapStage.BEGINNER -> DEFAULT_PROGRAM_ID
     RoadmapStage.INTERMEDIATE -> MADCOW_PROGRAM_ID
-    RoadmapStage.ADVANCED -> null
+    RoadmapStage.ADVANCED -> ADVANCED_PROGRAM_ID
 }
 
-fun isStageAvailable(stage: RoadmapStage): Boolean = roadMapStageProgramId(stage) != null
+fun isStageAvailable(stage: RoadmapStage): Boolean = roadmapStageProgramId(stage) != null
 
 /** Programs that belong to the 5×5 roadmap, including user copies of a roadmap program. */
 fun isRoadmapProgram(
     programId: String,
     customProgramOrigins: Map<String, String> = emptyMap(),
 ): Boolean {
-    val ids = setOf(DEFAULT_PROGRAM_ID, MADCOW_PROGRAM_ID)
+    val ids = setOf(DEFAULT_PROGRAM_ID, MADCOW_PROGRAM_ID, ADVANCED_PROGRAM_ID)
     return programId in ids || customProgramOrigins[programId] in ids
 }
 
@@ -50,6 +50,12 @@ fun isBaseRoadmapProgram(
     programId: String,
     customProgramOrigins: Map<String, String> = emptyMap(),
 ): Boolean = programId == DEFAULT_PROGRAM_ID || customProgramOrigins[programId] == DEFAULT_PROGRAM_ID
+
+/** True for the 4-week cycle program and user copies made from it. */
+fun isAdvancedProgram(
+    programId: String,
+    customProgramOrigins: Map<String, String> = emptyMap(),
+): Boolean = programId == ADVANCED_PROGRAM_ID || customProgramOrigins[programId] == ADVANCED_PROGRAM_ID
 
 /** History-based advice for moving to the next roadmap stage. It only suggests; it never switches. */
 object RoadmapAdvisor {

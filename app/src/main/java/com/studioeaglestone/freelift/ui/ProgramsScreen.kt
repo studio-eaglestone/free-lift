@@ -29,8 +29,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +48,7 @@ import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.RoadmapStage
+import com.studioeaglestone.freelift.core.TemplateClipboard
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -95,6 +100,29 @@ fun ProgramsScreen(
     var swapExerciseIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var swapCustomName by rememberSaveable { mutableStateOf("") }
     var swapErrors by remember { mutableStateOf<List<TemplateError>>(emptyList()) }
+    var pendingPaste by rememberSaveable { mutableStateOf<String?>(null) }
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    fun toast(key: String) {
+        Toast.makeText(context, strings[key], Toast.LENGTH_SHORT).show()
+    }
+    fun normalizeClipboard(): String? {
+        val raw = clipboard.getText()?.text
+        if (raw.isNullOrBlank()) {
+            toast("editor.clipboard_empty")
+            return null
+        }
+        val normalized = TemplateClipboard.normalize(raw)
+        if (!TemplateClipboard.fitsLimits(normalized)) {
+            toast("editor.too_large")
+            return null
+        }
+        return normalized
+    }
+    fun pasteName(text: String): String = text.lineSequence()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("name:", ignoreCase = true) }
+        ?.substringAfter(':')?.trim().orEmpty()
     val incrementExercise = incrementExerciseId?.let { id ->
         viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
     }
@@ -137,6 +165,12 @@ fun ProgramsScreen(
             modifier = modifier,
             onBack = { mode = MODE_ACTIVE; selectedId = null },
             onSelect = { id -> selectedId = id; mode = MODE_DETAIL },
+            onPasteNew = {
+                normalizeClipboard()?.let { pasted ->
+                    openEditor(null, pasted, null)
+                    editorName = pasteName(pasted)
+                }
+            },
         )
 
         MODE_DETAIL -> {
@@ -151,6 +185,7 @@ fun ProgramsScreen(
                     modifier = modifier,
                     onBack = { mode = MODE_ACTIVE; selectedId = null },
                     onSelect = { id -> selectedId = id },
+                    onPasteNew = {},
                 )
                 return
             }
@@ -180,6 +215,14 @@ fun ProgramsScreen(
                     )
                 },
                 onDelete = { pendingDeleteId = summary.id },
+                onCopyText = {
+                    clipboard.setText(AnnotatedString(viewModel.templateText(summary.id, locale).orEmpty()))
+                    Toast.makeText(context, strings["programs.copy_done"], Toast.LENGTH_SHORT).show()
+                },
+                onCopyPortable = {
+                    clipboard.setText(AnnotatedString(viewModel.portableTemplateText(summary.id, locale).orEmpty()))
+                    Toast.makeText(context, strings["programs.copy_done"], Toast.LENGTH_SHORT).show()
+                },
             )
         }
 
@@ -199,6 +242,21 @@ fun ProgramsScreen(
             },
             onBack = { mode = editorReturnMode },
             onShowHelp = { showHelp = true },
+            onCopy = {
+                clipboard.setText(AnnotatedString(editorText))
+                toast("editor.copied")
+            },
+            onPaste = {
+                normalizeClipboard()?.let { pasted ->
+                    if (editorText.isNotBlank()) {
+                        pendingPaste = pasted
+                    } else {
+                        editorText = pasted
+                        editorErrors = emptyList()
+                        toast("editor.pasted")
+                    }
+                }
+            },
             onSave = {
                 val result = viewModel.saveCustomProgram(
                     existingId = editorExistingId,
@@ -281,6 +339,29 @@ fun ProgramsScreen(
             onFailureMode = viewModel::setFailureMode,
             onCycleWeightMode = viewModel::setCycleWeightMode,
             onPreset = viewModel::applyTrainingPreset,
+        )
+    }
+
+    pendingPaste?.let { pasted ->
+        AlertDialog(
+            onDismissRequest = { pendingPaste = null },
+            title = { Text(strings["editor.paste_confirm_title"]) },
+            text = { Text(strings["editor.paste_confirm_body"]) },
+            confirmButton = {
+                TextButton(onClick = {
+                    editorText = pasted
+                    editorErrors = emptyList()
+                    pendingPaste = null
+                    toast("editor.pasted")
+                }) {
+                    Text(strings["editor.paste_replace"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPaste = null }) {
+                    Text(strings["editor.paste_cancel"])
+                }
+            },
         )
     }
 
@@ -823,6 +904,7 @@ private fun ProgramBrowse(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     onSelect: (String) -> Unit,
+    onPasteNew: () -> Unit,
 ) {
     val needle = query.trim()
     val filtered = summaries.filter { summary ->
@@ -860,6 +942,12 @@ private fun ProgramBrowse(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        OutlinedButton(
+            onClick = onPasteNew,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(strings["programs.paste_new"])
+        }
 
         if (filtered.isEmpty()) {
             Text(
@@ -955,6 +1043,8 @@ private fun ProgramDetail(
     onStart: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onCopyText: () -> Unit,
+    onCopyPortable: () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -984,6 +1074,23 @@ private fun ProgramDetail(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onCopyText,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["programs.copy_text"])
+            }
+            OutlinedButton(
+                onClick = onCopyPortable,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["programs.copy_portable"])
+            }
         }
 
         program.days.forEach { day ->
@@ -1076,6 +1183,8 @@ private fun ProgramEditor(
     onTextChange: (String) -> Unit,
     onBack: () -> Unit,
     onShowHelp: () -> Unit,
+    onCopy: () -> Unit,
+    onPaste: () -> Unit,
     onSave: () -> Unit,
     onSaveAndStart: () -> Unit,
 ) {
@@ -1112,6 +1221,24 @@ private fun ProgramEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onCopy,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["editor.copy"])
+            }
+            OutlinedButton(
+                onClick = onPaste,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(strings["editor.paste"])
+            }
+        }
 
         OutlinedTextField(
             value = text,

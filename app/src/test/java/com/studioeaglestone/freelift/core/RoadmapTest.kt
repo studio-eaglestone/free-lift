@@ -1,5 +1,6 @@
 package com.studioeaglestone.freelift.core
 
+import com.studioeaglestone.freelift.core.ADVANCED_PROGRAM_ID
 import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.trainingPreset
 import com.studioeaglestone.freelift.data.withPreset
@@ -67,6 +68,7 @@ class RoadmapTest {
     fun `roadmap programs include base madcow and copies of them`() {
         assertTrue(isRoadmapProgram(DEFAULT_PROGRAM_ID))
         assertTrue(isRoadmapProgram(MADCOW_PROGRAM_ID))
+        assertTrue(isRoadmapProgram(ADVANCED_PROGRAM_ID))
         assertFalse(isRoadmapProgram("base-5x5-plus"))
         assertFalse(isRoadmapProgram("custom-123"))
         assertTrue(isRoadmapProgram("custom-123", mapOf("custom-123" to MADCOW_PROGRAM_ID)))
@@ -74,14 +76,15 @@ class RoadmapTest {
     }
 
     @Test
-    fun `beginner and intermediate stages are available and advanced stays planned`() {
-        assertEquals(DEFAULT_PROGRAM_ID, roadMapStageProgramId(RoadmapStage.BEGINNER))
-        assertEquals(MADCOW_PROGRAM_ID, roadMapStageProgramId(RoadmapStage.INTERMEDIATE))
-        assertNull(roadMapStageProgramId(RoadmapStage.ADVANCED))
+    fun `all three stages are available and suggest the next one`() {
+        assertEquals(DEFAULT_PROGRAM_ID, roadmapStageProgramId(RoadmapStage.BEGINNER))
+        assertEquals(MADCOW_PROGRAM_ID, roadmapStageProgramId(RoadmapStage.INTERMEDIATE))
+        assertEquals(ADVANCED_PROGRAM_ID, roadmapStageProgramId(RoadmapStage.ADVANCED))
         assertTrue(isStageAvailable(RoadmapStage.INTERMEDIATE))
-        assertFalse(isStageAvailable(RoadmapStage.ADVANCED))
+        assertTrue(isStageAvailable(RoadmapStage.ADVANCED))
         assertEquals(RoadmapStage.INTERMEDIATE, RoadmapAdvisor.suggestedNextStage(RoadmapStage.BEGINNER))
-        assertNull(RoadmapAdvisor.suggestedNextStage(RoadmapStage.INTERMEDIATE))
+        assertEquals(RoadmapStage.ADVANCED, RoadmapAdvisor.suggestedNextStage(RoadmapStage.INTERMEDIATE))
+        assertNull(RoadmapAdvisor.suggestedNextStage(RoadmapStage.ADVANCED))
     }
 
     @Test
@@ -226,5 +229,35 @@ class RoadmapTest {
         )
         assertEquals(60.0, finished.progress.getValue("squat").weightKg, 0.001)
         assertEquals(1, finished.progress.getValue("squat").consecutiveFailures)
+    }
+
+    @Test
+    fun `advanced cycle increases the weight only after the last week for that lift`() {
+        val program = TestTemplates.load("advanced-531")
+        val engine = WorkoutEngine()
+        fun finish(dayIndex: Int, weightKg: Double = 100.0): AppData {
+            var data = AppData(nextDayIndex = dayIndex, progress = mapOf("squat" to ExerciseProgress(weightKg)))
+            data = engine.startWorkout(data, now = 1000L)
+            program.exercisesFor(dayIndex).forEach { exercise ->
+                repeat(exercise.sets) { data = engine.completeSet(data, exercise.id, now = 2000L, program = program) }
+            }
+            return engine.finishWorkout(
+                data = data,
+                now = 3000L,
+                unit = WeightUnit.KG,
+                program = program,
+                weightFor = { exercise ->
+                    if (exercise.type == ExerciseType.WEIGHT_REPS) loadAdjustedWeightKg(weightKg, exercise, WeightUnit.KG) else 0.0
+                },
+                weeklyProgram = true,
+                advancedProgram = true,
+            )
+        }
+        val afterWeek1 = finish(0)
+        assertEquals(100.0, afterWeek1.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(85.0, afterWeek1.history.first().entries.first { it.exerciseId == "squat" }.weightKg, 0.001)
+        val afterDeload = finish(12)
+        assertEquals(60.0, afterDeload.history.first().entries.first { it.exerciseId == "squat" }.weightKg, 0.001)
+        assertEquals(105.0, afterDeload.progress.getValue("squat").weightKg, 0.001)
     }
 }

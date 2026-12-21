@@ -29,6 +29,7 @@ val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
     "base-5x5-plus",
     "beginner-linear-5x5",
     "madcow-5x5",
+    "advanced-531",
     "upper-lower-4-day",
     "push-pull-legs",
 )

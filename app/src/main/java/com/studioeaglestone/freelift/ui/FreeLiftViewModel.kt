@@ -31,6 +31,7 @@ import com.studioeaglestone.freelift.core.ProgramTemplateEditor
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
 import com.studioeaglestone.freelift.core.RoadmapAdvisor
+import com.studioeaglestone.freelift.core.TemplateClipboard
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.ScheduleMode
 import com.studioeaglestone.freelift.core.TemplateError
@@ -45,8 +46,9 @@ import com.studioeaglestone.freelift.core.WorkoutProgram
 import com.studioeaglestone.freelift.core.WorkoutScheduleSettings
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.incrementFor
+import com.studioeaglestone.freelift.core.isAdvancedProgram
 import com.studioeaglestone.freelift.core.loadAdjustedWeightKg
-import com.studioeaglestone.freelift.core.roadMapStageProgramId
+import com.studioeaglestone.freelift.core.roadmapStageProgramId
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.AppDataStore
 import com.studioeaglestone.freelift.data.BackupSettingsCodec
@@ -146,6 +148,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun templateText(id: String, locale: String): String? =
         data.customPrograms[id] ?: languageRepository.builtInTemplatesFor(locale)[id]
 
+    /** Template text with built-in exercise names replaced by stable IDs for sharing. */
+    fun portableTemplateText(id: String, locale: String): String? =
+        templateText(id, locale)?.let { TemplateClipboard.toPortable(it, locale, exerciseCatalog) }
+
     fun completeOnboarding(profile: UserProfile, weightsKg: Map<String, Double>) {
         val progress = Exercises.all.associate { exercise ->
             exercise.id to ExerciseProgress(weightsKg[exercise.id] ?: exercise.defaultWeightKg)
@@ -198,19 +204,23 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         programName: String = "",
         originProgramId: String? = null,
     ): ProgramSaveResult {
+        val normalized = TemplateClipboard.normalize(text)
+        if (!TemplateClipboard.fitsLimits(normalized)) {
+            return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.too_large")))
+        }
         val existingCustomId = existingId?.takeIf { data.customPrograms.containsKey(it) }
         val id = existingCustomId ?: "custom-${now()}"
         val title = LegacyBrandCleanup.cleanText(programName.trim())
-        val scriptDays = ProgramScriptImport.parse(text)
+        val scriptDays = ProgramScriptImport.parse(normalized)
         val rawSourceText = if (scriptDays != null) {
             if (title.isEmpty()) {
                 return ProgramSaveResult(id = null, errors = listOf(TemplateError(1, "editor.name_required")))
             }
             ProgramScriptImport.toFreeLiftTemplate(scriptDays, title, "")
         } else if (title.isNotEmpty()) {
-            overrideTemplateName(text, title)
+            overrideTemplateName(normalized, title)
         } else {
-            text
+            normalized
         }
         val sourceText = LegacyBrandCleanup.cleanTemplate(rawSourceText)
         val result = ProgramTemplateParser.parse(id, sourceText, locale, exerciseCatalog)
@@ -331,10 +341,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         return true
     }
 
-    /** True when the active program is Madcow or a user copy of it. */
+    /** True when the active program is weekly or 4-week cycle progression, including copies. */
     private fun usesWeeklyProgression(): Boolean {
         val activeId = data.activeProgramId
-        return activeId == MADCOW_PROGRAM_ID || data.customProgramOrigins[activeId] == MADCOW_PROGRAM_ID
+        return activeId == MADCOW_PROGRAM_ID ||
+            data.customProgramOrigins[activeId] == MADCOW_PROGRAM_ID ||
+            isAdvancedProgram(activeId, data.customProgramOrigins)
     }
 
     /** First stalled weighted exercise in the active program, for the roadmap hint. */
@@ -347,7 +359,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
      * equipment stay. The previous snapshot is kept for Undo.
      */
     fun changeStage(target: RoadmapStage, locale: String): Boolean {
-        val programId = roadMapStageProgramId(target) ?: return false
+        val programId = roadmapStageProgramId(target) ?: return false
         val active = data.activeWorkout
         if (active != null && (active.completedSets.isNotEmpty() || active.failedExercises.isNotEmpty())) {
             return false
@@ -697,6 +709,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             deloadOnFailure = settings.failureDeloadEnabled,
             recoveryWeek = wasDeload,
             weeklyProgram = usesWeeklyProgression() && !wasDeload,
+            advancedProgram = isAdvancedProgram(data.activeProgramId, data.customProgramOrigins),
             barWeightKg = equipmentBarKg(settings.unit),
         )
         if (finishedRaw == data) return

@@ -4,12 +4,14 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Programs
 
-- 6 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Madcow 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
+- 7 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Madcow 5×5, Advanced 5×5 Cycle 5/3/1, Upper Lower 4-Day, and Push Pull Legs 3-Day.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
 - Madcow 5×5 is the Intermediate roadmap program: three days a week with heavy Monday, light Wednesday (squat at 72.5% in 4×5), and medium Friday. A successful week adds about 2.5% to each lift's top-set weight on its last training day of the week; a missed lift holds the same weight and drops 10% after 3 failures in a row.
+- Advanced 5×5 Cycle 5/3/1 is the Advanced roadmap program: a four-week, 16-workout cycle of 85%, 90%, 95%, and 60% deload weights for squat, bench press, deadlift, and overhead press (weeks of 3×5, 3×3, 3×1, and a 3×5 deload). Each lift's weight goes up after its last week of the cycle (5 kg lower lifts, 2.5 kg upper lifts).
 - The Programs tab shows the active program at a glance: name, day count and next day, and day cards with each exercise, sets × reps, and current weight. The browse/create actions and the Training style card stay below the program.
 - Swap an exercise directly in the active program with **Swap** on its row. Pick another main lift or enter a custom exercise name. In a built-in program the change is saved as a copy in My programs and becomes active; in a custom program it edits the program in place. History and the weights of other exercises stay. Swap is disabled while a workout is active.
-- A user copy keeps the built-in program it came from, so a copy of Base 5×5 or Madcow 5×5 stays on the 5×5 roadmap and keeps the starter cycle card for Base 5×5.
+- A user copy keeps the built-in program it came from, so a copy of a roadmap program stays on the 5×5 roadmap and Base 5×5 copies keep the starter cycle card.
+- Program detail has **Copy text** and **Copy portable**; the editor has **Copy** and **Paste**, and the program list has **Add from clipboard**. Portable copy writes built-in exercise IDs so the text works in every language. Pasted text is normalized and limited to 32 KiB and 400 lines.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
 - Edit the active program from any main tab with the top-bar **Edit** action. It opens the editor for the current program; a built-in program opens as a new copy. The top-bar action is hidden on the Programs tab, which has its own edit actions.
 - The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments, rest times, and a day load percent (for example `72.5%`), bodyweight (`bw`), and timed exercises (for example `3x30s`). Built-in exercises use a stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or their name in the current language. The editor help and template comments show one language only; older custom programs with language tags still load.
@@ -35,10 +37,10 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Roadmap and glossary
 
-- The **5×5 roadmap** has three stages based on how often weight goes up: Beginner 5×5 (every workout), Intermediate 5×5 (Madcow 5×5, weekly), and Advanced 5×5 Cycle (5/3/1-style, planned). Stages are not derived from the training style.
+- The **5×5 roadmap** has three stages based on how often weight goes up: Beginner 5×5 (every workout), Intermediate 5×5 (Madcow 5×5, weekly), and Advanced 5×5 Cycle (5/3/1-style, every cycle). Stages are not derived from the training style.
 - The active stage is stored in app data and backups (`roadmapStage`, `highestStage`). New users start on Beginner 5×5. Changing training style does not change the stage.
 - A one-line roadmap row appears on the Workout tab (before a workout) and on the Programs tab when the active program belongs to the roadmap: Base 5×5, Madcow 5×5, or a user copy of one. It shows only the current stage and **Roadmap ›**; the goal, next step, and stage list are in the roadmap dialog.
-- **Roadmap ›** opens a full-screen, scrollable roadmap with all three stages. Intermediate 5×5 has **Start this stage**; Advanced shows **Planned** until its program ships.
+- **Roadmap ›** opens a full-screen, scrollable roadmap with all three stages. Intermediate and Advanced have **Start this stage**.
 - After 3 sessions at the same weight for a weighted exercise, with at least one failure, the roadmap row shows a stall hint for that exercise. Tapping it opens the stage-change dialog.
 - A stage change asks for confirmation, states what changes and what stays, activates the stage program and rules, and keeps history, current weights, goals, increments, custom programs, schedule, and equipment. **Undo** in the roadmap row restores the previous program, style settings, and stage. Stage changes are blocked while a workout has recorded sets or failures. Backups include `customProgramOrigins` for user copies.
 - Keywords in roadmap and style help text are clickable terms. Tapping one opens a plain-language definition dialog.
