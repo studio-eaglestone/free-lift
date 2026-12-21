@@ -90,7 +90,7 @@ class LanguagePackTest {
     fun `built in exercise names and aliases resolve in every language`() {
         val packs = loadPacks()
         val catalog = buildExerciseCatalog(packs.values)
-        for (exercise in Exercises.all) {
+        for (exercise in Exercises.library) {
             assertEquals(exercise.id, catalog.find(exercise.id)?.id)
             assertEquals(exercise.id, catalog.find(exercise.id.uppercase())?.id)
             for ((locale, pack) in packs) {
@@ -104,8 +104,27 @@ class LanguagePackTest {
     }
 
     @Test
+    fun `every library exercise has metadata and localized labels`() {
+        val packs = loadPacks()
+        for (exercise in Exercises.library) {
+            assertTrue("${exercise.id} has no equipment", exercise.equipment != null)
+            assertTrue("${exercise.id} has no primary muscle", exercise.primaryMuscle != null)
+        }
+        val equipmentCodes = com.studioeaglestone.freelift.core.ExerciseEquipment.entries.map { it.code }
+        val muscleCodes = com.studioeaglestone.freelift.core.ExerciseMuscle.entries.map { it.code }
+        for ((locale, pack) in packs) {
+            for (code in equipmentCodes) {
+                assertFalse("$locale missing equipment label $code", pack.strings["exercise.equipment.$code"].isNullOrBlank())
+            }
+            for (code in muscleCodes) {
+                assertFalse("$locale missing muscle label $code", pack.strings["exercise.muscle.$code"].isNullOrBlank())
+            }
+        }
+    }
+
+    @Test
     fun `exercise aliases reference known exercises and have no blank values`() {
-        val knownIds = Exercises.all.map { it.id }.toSet()
+        val knownIds = Exercises.library.map { it.id }.toSet()
         for ((locale, pack) in loadPacks()) {
             for ((id, aliases) in pack.exerciseAliases) {
                 assertTrue("$locale unknown exercise id: $id", id in knownIds)
@@ -118,9 +137,9 @@ class LanguagePackTest {
 
     @Test
     fun `exercise names and aliases do not conflict across exercises`() {
-        val owners = Exercises.all.associate { ExerciseCatalog.normalizeKey(it.id) to it.id }.toMutableMap()
+        val owners = Exercises.library.associate { ExerciseCatalog.normalizeKey(it.id) to it.id }.toMutableMap()
         for (pack in loadPacks().values.sortedBy { it.locale }) {
-            for (exercise in Exercises.all) {
+            for (exercise in Exercises.library) {
                 val names = listOfNotNull(pack.strings["exercise.${exercise.id}"]) +
                     pack.exerciseAliases[exercise.id].orEmpty()
                 for (name in names) {

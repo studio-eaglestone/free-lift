@@ -7,29 +7,29 @@ schedule: mon,tue,thu,fri
 bench / 4x5 / 20kg
 row / 4x5 / 30kg
 ohp / 3x6 / 20kg
-랫풀다운 / 3x8 / 20kg
-바벨 컬 / 3x8 / 20kg
-트라이셉스 푸시다운 / 3x8 / 10kg
+lat-pulldown / 3x8 / 20kg
+barbell-curl / 3x8 / 20kg
+triceps-pushdown / 3x8 / 10kg
 
 ## 하체 파워
 squat / 4x5 / 20kg
 deadlift / 3x5 / 40kg
-레그 프레스 / 3x8 / 40kg
-레그 컬 / 3x8 / 20kg
-카프 레이즈 / 4x10 / 20kg
+leg-press / 3x8 / 40kg
+leg-curl / 3x8 / 20kg
+calf-raise / 4x10 / 20kg
 
 ## 상체 비대
-인클라인 덤벨 프레스 / 4x10 / 7.5kg
-덤벨 로우 / 4x10 / 10kg
-덤벨 숄더 프레스 / 3x12 / 7.5kg
-사이드 레터럴 레이즈 / 3x15 / 5kg
-덤벨 컬 / 3x12 / 7.5kg
-트라이셉스 푸시다운 / 3x12 / 10kg
+incline-db-press / 4x10 / 7.5kg
+db-row / 4x10 / 10kg
+db-shoulder-press / 3x12 / 7.5kg
+lateral-raise / 3x15 / 5kg
+db-curl / 3x12 / 7.5kg
+triceps-pushdown / 3x12 / 10kg
 
 ## 하체 비대
 squat / 4x8 / 20kg
-루마니안 데드리프트 / 4x10 / 30kg
-레그 프레스 / 3x12 / 40kg
-레그 익스텐션 / 3x12 / 20kg
-레그 컬 / 3x12 / 20kg
-카프 레이즈 / 4x15 / 20kg
+romanian-deadlift / 4x10 / 30kg
+leg-press / 3x12 / 40kg
+leg-extension / 3x12 / 20kg
+leg-curl / 3x12 / 20kg
+calf-raise / 4x15 / 20kg

@@ -59,19 +59,19 @@ Feature: Built-in workout programs
       | 1   | squat                          | WEIGHT_REPS | 5    | 5      | 20     | null      | null |
       | 1   | bench                          | WEIGHT_REPS | 5    | 5      | 20     | null      | null |
       | 1   | row                            | WEIGHT_REPS | 5    | 5      | 30     | null      | null |
-      | 1   | custom-sit-up                  | REPS        | 3    | 8      | 0      | 0         | null |
+      | 1   | sit-up                  | REPS        | 3    | 8      | 0      | 0         | null |
       | 2   | deadlift                       | WEIGHT_REPS | 1    | 5      | 40     | null      | null |
       | 2   | ohp                            | WEIGHT_REPS | 5    | 5      | 20     | null      | null |
-      | 2   | custom-dip                     | REPS        | 5    | 5      | 0      | 0         | null |
-      | 2   | custom-plank                   | TIME        | 3    | 30     | 0      | 0         | 60   |
-      | 3   | custom-incline-bench-press     | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
-      | 3   | custom-pull-up                 | REPS        | 3    | 8      | 0      | 0         | null |
-      | 3   | custom-dumbbell-bench-press    | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
-      | 3   | custom-dumbbell-row            | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
-      | 3   | custom-skullcrusher            | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
-      | 3   | custom-barbell-curl            | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
-      | 3   | custom-calf-raise              | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
-      | 3   | custom-pallof-press            | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
+      | 2   | dip                     | REPS        | 5    | 5      | 0      | 0         | null |
+      | 2   | plank                   | TIME        | 3    | 30     | 0      | 0         | 60   |
+      | 3   | incline-bench     | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
+      | 3   | pull-up                 | REPS        | 3    | 8      | 0      | 0         | null |
+      | 3   | db-bench    | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
+      | 3   | db-row            | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
+      | 3   | skullcrusher            | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
+      | 3   | barbell-curl            | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
+      | 3   | calf-raise              | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
+      | 3   | pallof-press            | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
 
   Scenario: Beginner Linear 5×5 canonical structure
     Given the built-in template "beginner-linear-5x5" in locale "en"
@@ -88,7 +88,7 @@ Feature: Built-in workout programs
       | 1   | deadlift           | WEIGHT_REPS | 1    | 5      | 40     | null      | null |
       | 2   | squat              | WEIGHT_REPS | 3    | 5      | 20     | null      | null |
       | 2   | ohp                | WEIGHT_REPS | 3    | 5      | 20     | null      | null |
-      | 2   | custom-power-clean | WEIGHT_REPS | 5    | 3      | 20     | null      | null |
+      | 2   | power-clean | WEIGHT_REPS | 5    | 3      | 20     | null      | null |
 
   Scenario: Upper Lower 4-Day canonical structure
     Given the built-in template "upper-lower-4-day" in locale "en"
@@ -105,26 +105,26 @@ Feature: Built-in workout programs
       | 1   | bench                           | WEIGHT_REPS | 4    | 5      | 20     | null      | null |
       | 1   | row                             | WEIGHT_REPS | 4    | 5      | 30     | null      | null |
       | 1   | ohp                             | WEIGHT_REPS | 3    | 6      | 20     | null      | null |
-      | 1   | custom-lat-pulldown             | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
-      | 1   | custom-barbell-curl             | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
-      | 1   | custom-triceps-pushdown         | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
+      | 1   | lat-pulldown             | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
+      | 1   | barbell-curl             | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
+      | 1   | triceps-pushdown         | WEIGHT_REPS | 3    | 8      | 10     | null      | null |
       | 2   | squat                           | WEIGHT_REPS | 4    | 5      | 20     | null      | null |
       | 2   | deadlift                        | WEIGHT_REPS | 3    | 5      | 40     | null      | null |
-      | 2   | custom-leg-press                | WEIGHT_REPS | 3    | 8      | 40     | null      | null |
-      | 2   | custom-leg-curl                 | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
-      | 2   | custom-calf-raise               | WEIGHT_REPS | 4    | 10     | 20     | null      | null |
-      | 3   | custom-incline-dumbbell-press   | WEIGHT_REPS | 4    | 10     | 7.5    | null      | null |
-      | 3   | custom-dumbbell-row             | WEIGHT_REPS | 4    | 10     | 10     | null      | null |
-      | 3   | custom-dumbbell-shoulder-press  | WEIGHT_REPS | 3    | 12     | 7.5    | null      | null |
-      | 3   | custom-lateral-raise            | WEIGHT_REPS | 3    | 15     | 5      | null      | null |
-      | 3   | custom-dumbbell-curl            | WEIGHT_REPS | 3    | 12     | 7.5    | null      | null |
-      | 3   | custom-triceps-pushdown         | WEIGHT_REPS | 3    | 12     | 10     | null      | null |
+      | 2   | leg-press                | WEIGHT_REPS | 3    | 8      | 40     | null      | null |
+      | 2   | leg-curl                 | WEIGHT_REPS | 3    | 8      | 20     | null      | null |
+      | 2   | calf-raise               | WEIGHT_REPS | 4    | 10     | 20     | null      | null |
+      | 3   | incline-db-press   | WEIGHT_REPS | 4    | 10     | 7.5    | null      | null |
+      | 3   | db-row             | WEIGHT_REPS | 4    | 10     | 10     | null      | null |
+      | 3   | db-shoulder-press  | WEIGHT_REPS | 3    | 12     | 7.5    | null      | null |
+      | 3   | lateral-raise            | WEIGHT_REPS | 3    | 15     | 5      | null      | null |
+      | 3   | db-curl            | WEIGHT_REPS | 3    | 12     | 7.5    | null      | null |
+      | 3   | triceps-pushdown         | WEIGHT_REPS | 3    | 12     | 10     | null      | null |
       | 4   | squat                           | WEIGHT_REPS | 4    | 8      | 20     | null      | null |
-      | 4   | custom-romanian-deadlift        | WEIGHT_REPS | 4    | 10     | 30     | null      | null |
-      | 4   | custom-leg-press                | WEIGHT_REPS | 3    | 12     | 40     | null      | null |
-      | 4   | custom-leg-extension            | WEIGHT_REPS | 3    | 12     | 20     | null      | null |
-      | 4   | custom-leg-curl                 | WEIGHT_REPS | 3    | 12     | 20     | null      | null |
-      | 4   | custom-calf-raise               | WEIGHT_REPS | 4    | 15     | 20     | null      | null |
+      | 4   | romanian-deadlift        | WEIGHT_REPS | 4    | 10     | 30     | null      | null |
+      | 4   | leg-press                | WEIGHT_REPS | 3    | 12     | 40     | null      | null |
+      | 4   | leg-extension            | WEIGHT_REPS | 3    | 12     | 20     | null      | null |
+      | 4   | leg-curl                 | WEIGHT_REPS | 3    | 12     | 20     | null      | null |
+      | 4   | calf-raise               | WEIGHT_REPS | 4    | 15     | 20     | null      | null |
 
   Scenario: Push Pull Legs canonical structure
     Given the built-in template "push-pull-legs" in locale "en"
@@ -138,21 +138,21 @@ Feature: Built-in workout programs
     And the program has exactly these exercises:
       | Day | Exercise                        | Type        | Sets | Target | Weight | Increment | Rest |
       | 1   | bench                           | WEIGHT_REPS | 4    | 6      | 20     | null      | null |
-      | 1   | custom-dumbbell-shoulder-press  | WEIGHT_REPS | 3    | 10     | 7.5    | null      | null |
-      | 1   | custom-incline-dumbbell-press   | WEIGHT_REPS | 3    | 10     | 7.5    | null      | null |
-      | 1   | custom-lateral-raise            | WEIGHT_REPS | 3    | 15     | 5      | null      | null |
-      | 1   | custom-triceps-pushdown         | WEIGHT_REPS | 3    | 12     | 10     | null      | null |
+      | 1   | db-shoulder-press  | WEIGHT_REPS | 3    | 10     | 7.5    | null      | null |
+      | 1   | incline-db-press   | WEIGHT_REPS | 3    | 10     | 7.5    | null      | null |
+      | 1   | lateral-raise            | WEIGHT_REPS | 3    | 15     | 5      | null      | null |
+      | 1   | triceps-pushdown         | WEIGHT_REPS | 3    | 12     | 10     | null      | null |
       | 2   | deadlift                        | WEIGHT_REPS | 3    | 5      | 40     | null      | null |
       | 2   | row                             | WEIGHT_REPS | 4    | 6      | 30     | null      | null |
-      | 2   | custom-lat-pulldown             | WEIGHT_REPS | 3    | 10     | 20     | null      | null |
-      | 2   | custom-face-pull                | WEIGHT_REPS | 3    | 15     | 10     | null      | null |
-      | 2   | custom-dumbbell-curl            | WEIGHT_REPS | 3    | 10     | 7.5    | null      | null |
+      | 2   | lat-pulldown             | WEIGHT_REPS | 3    | 10     | 20     | null      | null |
+      | 2   | face-pull                | WEIGHT_REPS | 3    | 15     | 10     | null      | null |
+      | 2   | db-curl            | WEIGHT_REPS | 3    | 10     | 7.5    | null      | null |
       | 3   | squat                           | WEIGHT_REPS | 4    | 6      | 20     | null      | null |
-      | 3   | custom-romanian-deadlift        | WEIGHT_REPS | 3    | 8      | 30     | null      | null |
-      | 3   | custom-leg-press                | WEIGHT_REPS | 3    | 10     | 40     | null      | null |
-      | 3   | custom-leg-curl                 | WEIGHT_REPS | 3    | 12     | 20     | null      | null |
-      | 3   | custom-calf-raise               | WEIGHT_REPS | 4    | 12     | 20     | null      | null |
-      | 3   | custom-plank                    | TIME        | 3    | 30     | 0      | 0         | 60   |
+      | 3   | romanian-deadlift        | WEIGHT_REPS | 3    | 8      | 30     | null      | null |
+      | 3   | leg-press                | WEIGHT_REPS | 3    | 10     | 40     | null      | null |
+      | 3   | leg-curl                 | WEIGHT_REPS | 3    | 12     | 20     | null      | null |
+      | 3   | calf-raise               | WEIGHT_REPS | 4    | 12     | 20     | null      | null |
+      | 3   | plank                    | TIME        | 3    | 30     | 0      | 0         | 60   |
 
   Scenario Outline: Built-in alignment rejects structure drift (<change>)
     Given the built-in template "base-5x5" in locale "ko" with change "<change>"

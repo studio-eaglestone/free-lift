@@ -8,20 +8,20 @@ schedule: mon,wed,fri
 squat / 5x5 / 20kg
 bench / 5x5 / 20kg
 row / 5x5 / 30kg
-Gập bụng / 3x8 / bw
+sit-up / 3x8 / bw
 
 ## Buổi B
 deadlift / 1x5 / 40kg
 ohp / 5x5 / 20kg
-Nhúng xà kép / 5x5 / bw
-Plank / 3x30s / 60s
+dip / 5x5 / bw
+plank / 3x30s / 60s
 
 ## Buổi C
-Đẩy ngực ghế dốc lên / 3x8 / 20kg
-Kéo xà / 3x8 / bw
-Đẩy ngực tạ đơn / 3x8 / 10kg
-Kéo tạ đơn / 3x8 / 10kg
-Ép tay sau / 3x8 / 10kg
-Cuộn tay tạ đòn / 3x8 / 20kg
-Nâng bắp chân / 3x8 / 20kg
-Đẩy Pallof / 3x8 / 10kg
+incline-bench / 3x8 / 20kg
+pull-up / 3x8 / bw
+db-bench / 3x8 / 10kg
+db-row / 3x8 / 10kg
+skullcrusher / 3x8 / 10kg
+barbell-curl / 3x8 / 20kg
+calf-raise / 3x8 / 20kg
+pallof-press / 3x8 / 10kg

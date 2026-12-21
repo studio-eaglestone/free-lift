@@ -137,7 +137,7 @@ Feature: Program script import
       Squat: paused / 5x5 / 60kg
       Overhead Press / 51x5 / 60kg
       Deadlift / 5x201 / 60kg
-      Plank / 0x5 / 60kg
+      Wall Sit / 0x5 / 60kg
       """
     Then the program script has 1 day
     And the script day 1 exercise names are:

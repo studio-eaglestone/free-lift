@@ -8,20 +8,20 @@ schedule: mon,wed,fri
 squat / 5x5 / 20kg
 bench / 5x5 / 20kg
 row / 5x5 / 30kg
-Sit-Up / 3x8 / bw
+sit-up / 3x8 / bw
 
 ## Workout B
 deadlift / 1x5 / 40kg
 ohp / 5x5 / 20kg
-Dip / 5x5 / bw
-Plank / 3x30s / 60s
+dip / 5x5 / bw
+plank / 3x30s / 60s
 
 ## Workout C
-Incline Bench Press / 3x8 / 20kg
-Pull-Up / 3x8 / bw
-Dumbbell Bench Press / 3x8 / 10kg
-Dumbbell Row / 3x8 / 10kg
-Skullcrusher / 3x8 / 10kg
-Barbell Curl / 3x8 / 20kg
-Calf Raise / 3x8 / 20kg
-Pallof Press / 3x8 / 10kg
+incline-bench / 3x8 / 20kg
+pull-up / 3x8 / bw
+db-bench / 3x8 / 10kg
+db-row / 3x8 / 10kg
+skullcrusher / 3x8 / 10kg
+barbell-curl / 3x8 / 20kg
+calf-raise / 3x8 / 20kg
+pallof-press / 3x8 / 10kg

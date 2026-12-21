@@ -140,7 +140,7 @@ Template updates use the same flow. An update that changes sets, weights, schedu
 
 ### Stable exercise IDs in built-in templates
 
-Built-in exercises (`squat`, `bench`, `row`, `ohp`, `deadlift`) resolve through the exercise catalog in every language.
+Built-in exercises (the five main lifts and the accessory lifts in `Exercises.library`) resolve through the exercise catalog in every language.
 
 Other exercises in built-in programs (for example Sit-Up, Plank, Leg Press) are custom exercises whose English IDs come from the English template (`custom-plank`, `custom-sit-up`, and so on). When parsing a built-in template, the app aligns non-built-in exercise IDs by day and exercise position with the canonical English template. The displayed name stays localized; the ID stays stable across languages and template updates.
 

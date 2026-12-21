@@ -8,20 +8,20 @@ schedule: mon,wed,fri
 squat / 5x5 / 20kg
 bench / 5x5 / 20kg
 row / 5x5 / 30kg
-싯업 / 3x8 / bw
+sit-up / 3x8 / bw
 
 ## 운동 B
 deadlift / 1x5 / 40kg
 ohp / 5x5 / 20kg
-딥스 / 5x5 / bw
-플랭크 / 3x30s / 60s
+dip / 5x5 / bw
+plank / 3x30s / 60s
 
 ## 운동 C
-인클라인 벤치프레스 / 3x8 / 20kg
-풀업 / 3x8 / bw
-덤벨 벤치프레스 / 3x8 / 10kg
-덤벨 로우 / 3x8 / 10kg
-스컬크러셔 / 3x8 / 10kg
-바벨 컬 / 3x8 / 20kg
-카프 레이즈 / 3x8 / 20kg
-팔로프 프레스 / 3x8 / 10kg
+incline-bench / 3x8 / 20kg
+pull-up / 3x8 / bw
+db-bench / 3x8 / 10kg
+db-row / 3x8 / 10kg
+skullcrusher / 3x8 / 10kg
+barbell-curl / 3x8 / 20kg
+calf-raise / 3x8 / 20kg
+pallof-press / 3x8 / 10kg

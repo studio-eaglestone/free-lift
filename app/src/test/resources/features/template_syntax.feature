@@ -153,11 +153,11 @@ Feature: Custom program template syntax
       """
       name: Bodyweight
       ## Day 1
-      Pull-Up / 3x8 / <weight> / 90s
+      Hanging Knee Raise / 3x8 / <weight> / 90s
       """
     Then the template is valid
     And exercise 1 on day 1 has:
-      | id | custom-pull-up |
+      | id | custom-hanging-knee-raise |
       | nameKey | null |
       | type | REPS |
       | sets | 3 |
@@ -179,11 +179,11 @@ Feature: Custom program template syntax
       """
       name: Bodyweight
       ## Day 1
-      Pull-Up / 3x8 / bw
+      Hanging Knee Raise / 3x8 / bw
       """
     Then the template is valid
     And exercise 1 on day 1 has:
-      | id | custom-pull-up |
+      | id | custom-hanging-knee-raise |
       | type | REPS |
       | sets | 3 |
       | reps | 8 |
@@ -196,11 +196,11 @@ Feature: Custom program template syntax
       """
       name: Timed
       ## Day 1
-      Plank / <setsField> / <rest>
+      Wall Sit / <setsField> / <rest>
       """
     Then the template is valid
     And exercise 1 on day 1 has:
-      | id | custom-plank |
+      | id | custom-wall-sit |
       | nameKey | null |
       | type | TIME |
       | sets | <sets> |
@@ -223,11 +223,11 @@ Feature: Custom program template syntax
       """
       name: Timed
       ## Day 1
-      Plank / 3x30s
+      Wall Sit / 3x30s
       """
     Then the template is valid
     And exercise 1 on day 1 has:
-      | id | custom-plank |
+      | id | custom-wall-sit |
       | type | TIME |
       | sets | 3 |
       | reps | 30 |
@@ -240,11 +240,11 @@ Feature: Custom program template syntax
       """
       name: Reps
       ## Day 1
-      Plank / 3x30
+      Wall Sit / 3x30
       """
     Then the template is valid
     And exercise 1 on day 1 has:
-      | id | custom-plank |
+      | id | custom-wall-sit |
       | type | WEIGHT_REPS |
       | sets | 3 |
       | reps | 30 |
@@ -306,8 +306,8 @@ Feature: Custom program template syntax
     Examples:
       | name          | id                    |
       | Landmine Press | custom-landmine-press |
-      | Pull-Up       | custom-pull-up        |
-      | Pull-Up!      | custom-pull-up        |
+      | Hanging Knee Raise       | custom-hanging-knee-raise        |
+      | Hanging Knee Raise!      | custom-hanging-knee-raise        |
       | スクワット    | custom-スクワット     |
       | ضغط الصدر     | custom-ضغط-الصدر      |
       | ???           | custom-exercise       |
@@ -402,8 +402,8 @@ Feature: Custom program template syntax
       """
       name: Dup
       ## Day 1
-      Plank! / 3x30s / 60s
-      Plank / 3x30s / 60s
+      Wall Sit! / 3x30s / 60s
+      Wall Sit / 3x30s / 60s
       """
     Then the template is invalid with error "template.error.duplicate_exercise" on line 4
 
@@ -541,7 +541,7 @@ Feature: Custom program template syntax
       """
       name: Bad
       ## Day 1
-      Plank / 3x30s / 60s / extra
+      Wall Sit / 3x30s / 60s / extra
       """
     Then the template is invalid with error "template.error.too_many_fields" on line 3
 
@@ -550,7 +550,7 @@ Feature: Custom program template syntax
       """
       name: Bad
       ## Day 1
-      Pull-Up / 3x8 / bw / +2.5kg / 90s
+      Hanging Knee Raise / 3x8 / bw / +2.5kg / 90s
       """
     Then the template is invalid with error "template.error.too_many_fields" on line 3
 
@@ -578,7 +578,7 @@ Feature: Custom program template syntax
       """
       name: Bad
       ## Day 1
-      Plank / <value>
+      Wall Sit / <value>
       """
     Then the template is invalid with error "template.error.sets_reps" on line 3
 
@@ -655,7 +655,7 @@ Feature: Custom program template syntax
       """
       name: Bad
       ## Day 1
-      Pull-Up / 3x8 / bw / soon
+      Hanging Knee Raise / 3x8 / bw / soon
       """
     Then the template is invalid with error "template.error.rest" on line 3
 
@@ -664,7 +664,7 @@ Feature: Custom program template syntax
       """
       name: Bad
       ## Day 1
-      Plank / 3x30s / soon
+      Wall Sit / 3x30s / soon
       """
     Then the template is invalid with error "template.error.rest" on line 3
 

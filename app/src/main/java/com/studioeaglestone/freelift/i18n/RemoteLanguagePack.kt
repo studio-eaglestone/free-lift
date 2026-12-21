@@ -333,15 +333,15 @@ private fun validateExerciseConflicts(
     existingPacks: Collection<LanguagePack>,
 ) {
     val owners = mutableMapOf<String, String>()
-    for (exercise in Exercises.all) {
+    for (exercise in Exercises.library) {
         owners[ExerciseCatalog.normalizeKey(exercise.id)] = exercise.id
     }
-    val knownIds = Exercises.all.map { it.id }.toSet()
+    val knownIds = Exercises.library.map { it.id }.toSet()
     fun addPack(source: LanguagePack, label: String) {
         for (id in source.exerciseAliases.keys) {
             require(id in knownIds) { "unknown exercise id in aliases: $id" }
         }
-        for (exercise in Exercises.all) {
+        for (exercise in Exercises.library) {
             val names = listOfNotNull(source.strings["exercise.${exercise.id}"]) +
                 source.exerciseAliases[exercise.id].orEmpty()
             for (name in names) {

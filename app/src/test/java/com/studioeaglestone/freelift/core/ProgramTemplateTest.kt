@@ -120,19 +120,19 @@ class ProgramTemplateTest {
             description: [ko] 한국어 설명 | [en] English description | [vi] Mô tả tiếng Việt | [ja] 説明
             ## [ko] 운동 A | [en] Workout A | [vi] Buổi A | [ja] ワークアウト A
             Squat / 5x5 / 20kg
-            [ko] 플랭크 | [en] Plank | [vi] Plank | [ja] プランク / 3x30s / 60s
+            [ko] 월 싯 | [en] Wall Sit | [vi] Wall Sit | [ja] ウォールシット / 3x30s / 60s
         """
         val ja = parse(text, "ja").program!!
         assertEquals("私のプログラム", ja.name)
         assertEquals("説明", ja.description)
         assertEquals("ワークアウト A", ja.days.first().title)
-        assertEquals("플랭크", parse(text, "ko-KR").program!!.days.first().exercises[1].name)
+        assertEquals("월 싯", parse(text, "ko-KR").program!!.days.first().exercises[1].name)
         assertEquals("Chương trình của tôi", parse(text, "vi-VN").program!!.name)
         assertEquals("Buổi A", parse(text, "vi-VN").program!!.days.first().title)
         assertEquals("My Workout", parse(text, "th-TH").program!!.name)
         assertEquals("Workout A", parse(text, "th-TH").program!!.days.first().title)
-        assertEquals("custom-plank", ja.days.first().exercises[1].id)
-        assertEquals("プランク", ja.days.first().exercises[1].name)
+        assertEquals("custom-wall-sit", ja.days.first().exercises[1].id)
+        assertEquals("ウォールシット", ja.days.first().exercises[1].name)
 
         val noEnglish = parse(
             "name: [ja] 日本語 | [fr] Français\n## [ja] 日 | [fr] Jour\nSquat / 5x5 / 20kg",
@@ -147,7 +147,7 @@ class ProgramTemplateTest {
         val text = """
             name: Bilingual
             ## Day
-            [ko] 플랭크 | [en] Plank / 3x30 / 0kg
+            [ko] 월 싯 | [en] Wall Sit / 3x30 / 0kg
             [ja] スクワット / 5x5 / 20kg
             [ar] ضغط الصدر / 5x5 / 20kg
             [ar] ضغط الكتف / 5x5 / 20kg
@@ -155,11 +155,11 @@ class ProgramTemplateTest {
         val ko = parse(text, "ko").program!!.days.first().exercises
         val en = parse(text, "en").program!!.days.first().exercises
         val ja = parse(text, "ja").program!!.days.first().exercises
-        assertEquals("custom-plank", ko[0].id)
-        assertEquals("custom-plank", en[0].id)
-        assertEquals("플랭크", ko[0].name)
-        assertEquals("Plank", en[0].name)
-        assertEquals("Plank", ja[0].name)
+        assertEquals("custom-wall-sit", ko[0].id)
+        assertEquals("custom-wall-sit", en[0].id)
+        assertEquals("월 싯", ko[0].name)
+        assertEquals("Wall Sit", en[0].name)
+        assertEquals("Wall Sit", ja[0].name)
         assertEquals("custom-スクワット", ko[1].id)
         assertEquals("custom-スクワット", en[1].id)
         assertEquals("custom-スクワット", ja[1].id)
@@ -201,7 +201,7 @@ class ProgramTemplateTest {
             ## Day 1
             Squat / 5x5 / 22.5kg / +2.5kg / 180s
             Bench Press / 5x5 / 45lb / +5lb / 3m
-            Plank / 3x30 / 0kg / +0kg / 60s
+            Wall Sit / 3x30 / 0kg / +0kg / 60s
             """,
         )
         assertTrue(result.isValid)
@@ -221,9 +221,9 @@ class ProgramTemplateTest {
         assertEquals(0.0, plank.defaultWeightKg, 0.001)
         assertEquals(0.0, plank.incrementKg!!, 0.001)
         assertEquals(60, plank.restSeconds)
-        assertEquals("custom-plank", plank.id)
+        assertEquals("custom-wall-sit", plank.id)
         assertNull(plank.nameKey)
-        assertEquals("Plank", plank.name)
+        assertEquals("Wall Sit", plank.name)
     }
 
     @Test
@@ -232,8 +232,8 @@ class ProgramTemplateTest {
             """
             name: Types
             ## Day 1
-            Pull-Up / 3x8 / bw / 90s
-            Plank / 3x30s / 60s
+            Hanging Knee Raise / 3x8 / bw / 90s
+            Wall Sit / 3x30s / 60s
             Squat / 3x5 / 20kg
             """,
         )
@@ -259,14 +259,14 @@ class ProgramTemplateTest {
 
     @Test
     fun `custom exercise id and name stay stable across language switches`() {
-        val text = "name: Bilingual\n## 운동 | Day\n플랭크 | Plank / 3x30 / 0kg"
+        val text = "name: Bilingual\n## 운동 | Day\n월 싯 | Wall Sit / 3x30 / 0kg"
         val ko = parse(text, "ko").program!!.days.first().exercises.first()
         val en = parse(text, "en").program!!.days.first().exercises.first()
 
-        assertEquals("custom-plank", ko.id)
-        assertEquals("custom-plank", en.id)
-        assertEquals("플랭크", ko.name)
-        assertEquals("Plank", en.name)
+        assertEquals("custom-wall-sit", ko.id)
+        assertEquals("custom-wall-sit", en.id)
+        assertEquals("월 싯", ko.name)
+        assertEquals("Wall Sit", en.name)
     }
 
     @Test
@@ -343,7 +343,7 @@ class ProgramTemplateTest {
         assertEquals(3, ppl.days.size)
         assertEquals(setOf(1, 3, 5), ppl.schedule?.normalizedWeekdays)
         val plank = ppl.days.last().exercises.last()
-        assertEquals("custom-plank", plank.id)
+        assertEquals("plank", plank.id)
         assertEquals(ExerciseType.TIME, plank.type)
         assertEquals(30, plank.reps)
 
@@ -354,7 +354,7 @@ class ProgramTemplateTest {
     }
 
     @Test
-    fun `built in templates keep custom exercise ids aligned to english`() {
+    fun `built in templates keep exercise ids aligned to english`() {
         val english = TestTemplates.load("base-5x5-plus", "en")
         val vietnamese = TestTemplates.load("base-5x5-plus", "vi")
         val korean = TestTemplates.load("base-5x5-plus", "ko")
@@ -362,14 +362,14 @@ class ProgramTemplateTest {
         assertEquals(englishIds, vietnamese.days.map { day -> day.exercises.map { it.id } })
         assertEquals(englishIds, korean.days.map { day -> day.exercises.map { it.id } })
         val sitUp = vietnamese.days[0].exercises.last()
-        assertEquals("custom-sit-up", sitUp.id)
-        assertEquals("Gập bụng", sitUp.name)
+        assertEquals("sit-up", sitUp.id)
+        assertEquals("exercise.sit-up", sitUp.nameKey)
         val plank = vietnamese.days[1].exercises.last()
-        assertEquals("custom-plank", plank.id)
-        assertEquals("Plank", plank.name)
+        assertEquals("plank", plank.id)
+        assertEquals("exercise.plank", plank.nameKey)
         val koreanSitUp = korean.days[0].exercises.last()
-        assertEquals("custom-sit-up", koreanSitUp.id)
-        assertEquals("싯업", koreanSitUp.name)
+        assertEquals("sit-up", koreanSitUp.id)
+        assertEquals("exercise.sit-up", koreanSitUp.nameKey)
     }
 
     @Test
@@ -392,7 +392,7 @@ class ProgramTemplateTest {
             viText.replace("schedule: mon,wed,fri", "schedule: mon,tue"),
             viText.substringBefore("## Buổi B").trimEnd(),
             canonicalText.replaceFirst("squat / 5x5 / 20kg", "deadlift / 5x5 / 20kg"),
-            canonicalText.replaceFirst("squat / 5x5 / 20kg", "Plank / 5x5 / 20kg"),
+            canonicalText.replaceFirst("squat / 5x5 / 20kg", "Wall Sit / 5x5 / 20kg"),
             canonicalText.replace("\r\n", "\n").replace("row / 5x5 / 30kg\n", ""),
         )
         for (text in drift) {

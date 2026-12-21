@@ -291,7 +291,7 @@ object AppDataCodec {
             highestStage = RoadmapStage.fromCode(root.optString("highestStage")),
             customProgramOrigins = root.optJSONObject("customProgramOrigins").parseStringMap(),
         )
-        return LegacyBrandCleanup.cleanData(decoded)
+        return LegacyExerciseIdMigration.migrate(LegacyBrandCleanup.cleanData(decoded))
     }
 
     private fun legacyDayIndex(code: String?): Int =

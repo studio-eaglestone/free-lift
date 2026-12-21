@@ -12,4 +12,4 @@ deadlift / 1x5 / 40kg
 ## 운동 B
 squat / 3x5 / 20kg
 ohp / 3x5 / 20kg
-파워 클린 / 5x3 / 20kg
+power-clean / 5x3 / 20kg

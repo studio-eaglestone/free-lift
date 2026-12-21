@@ -1,14 +1,61 @@
 # Exercise Selection Review: FreeLift and Other Apps on a Real Phone
 
-Status: **Study and design proposal** (not implemented)
+Status: **Partially implemented** (steps 1, 2, and 3 implemented)
 
 Status date: 2026-12-21
 
 This note compares how FreeLift lets a user choose, read, and change exercises
 with the strength-training apps that are installed on the author's phone. It
-records what was seen on the device, what FreeLift does today in the code, and
-which improvements are worth making next. No app code changes are made by this
-document.
+records what was seen on the device, what FreeLift did before this study, and
+which improvements are worth making next.
+
+## Implemented on 2026-12-21
+
+Steps 1 to 3 below are in the app:
+
+- The built-in library has 28 exercises: the five main lifts and the 23
+  accessory lifts already used by the built-in templates. `Exercises.all` stays
+  the five main lifts for onboarding, the starter cycle, and Big 3 stats;
+  `Exercises.library` is the full list used by the exercise catalog and swap.
+- Every library exercise has a type (weight, bodyweight reps, or timed), an
+  equipment code, and a main muscle code. Names, aliases, equipment labels, and
+  muscle labels live in the language packs (en, ko, vi).
+- All localized built-in templates now use the stable exercise IDs. One
+  exercise resolves to the same ID in every language, so history stays together.
+- The Swap dialog takes a search query and shows one line per exercise with its
+  equipment and main muscle (for example `Barbell · Chest`). The custom-name
+  field stays below the list.
+- Saved data moves old custom-slug IDs (`custom-plank`, `custom-dumbbell-row`,
+  and the other 21) to the new library IDs when the app loads data, so history,
+  weights, goals, increments, cycle weights, and active sets stay attached.
+
+Steps 4 to 6 (saved custom exercises, an exercise info panel, and pictures) are
+not implemented. The sections below keep the original study and design text;
+the "What FreeLift does today" section describes the state before the
+implementation.
+
+## Open-source exercise images and icons
+
+The web check on 2026-12-21 found these candidates. FreeLift uses the PolyForm
+Strict License, which is not an open-source license, so a source with a simple
+permissive or public-domain dedication fits best.
+
+| Source | License | Coverage and format | Fit for FreeLift |
+| --- | --- | --- | --- |
+| [Open Exercise Illustrations](https://github.com/MarvinNazari/exercise-images) | CC0 1.0 per the repository | 415 exercises, start and end WebP images, JSON/CSV metadata | Best candidate. No attribution or share-alike duty. Check the license file and provenance in the current commit before bundling. |
+| [Everkinetic data](https://github.com/everkinetic/data) | CC BY-SA 4.0 | Exercise data and PNG illustrations, including bench press | Good coverage, but credit is required and adapted images must stay under CC BY-SA 4.0. Keep credits in `THIRD_PARTY_NOTICES.md` and the license link in the app. |
+| [workout-guide](https://github.com/bryllim/workout-guide) | CC BY-SA 4.0 artwork (Everkinetic derived) | 302 exercises, 906 SVG frames | Same share-alike duty as Everkinetic. SVG is small, but the license text and credits must travel with the files. |
+| [Wikimedia Commons weight-training diagrams](https://commons.wikimedia.org/wiki/Category:Weight_training_diagrams) | Per file (CC BY, CC BY-SA, public domain) | About 930 files, SVG and raster | Use only for gaps, with a per-file credit and license record. |
+| [wger exercise API](https://wger.de/api/v2/exerciseimage) | Per image entry | Exercise images with author and license fields | Check each image's license; do not assume all are CC BY-SA. |
+| [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) | Code MIT; images are Gym visual property | 1,324 GIFs and thumbnails | Not suitable: the MIT license does not cover the images. |
+
+Recommendation: start with a small set of CC0 illustrations for the 28 library
+exercises if the Open Exercise Illustrations repository checks pass. If that set
+does not fit, use Everkinetic or workout-guide with a credit line, license link,
+and a per-image record. Do not copy illustrations from Liftosaur or the 5x5 app:
+Liftosaur documents that its exercise illustrations are purchased GymVisual
+assets. A picture must always appear next to the exercise name; the 5x5 app
+tiles show that a picture alone does not tell a beginner which lift it is.
 
 ## Decisions at a glance
 

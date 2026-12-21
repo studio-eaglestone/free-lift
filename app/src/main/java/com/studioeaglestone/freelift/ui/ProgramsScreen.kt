@@ -797,7 +797,17 @@ private fun SwapExerciseDialog(
     onDismiss: () -> Unit,
 ) {
     val occupied = dayExercises.filter { it.id != exercise.id }.map { it.id }.toSet()
-    val options = Exercises.all.filter { it.id != exercise.id && it.id !in occupied }
+    val options = Exercises.library.filter { it.id != exercise.id && it.id !in occupied }
+    var query by rememberSaveable { mutableStateOf("") }
+    val needle = query.trim()
+    val filtered = if (needle.isEmpty()) {
+        options
+    } else {
+        options.filter { option ->
+            option.displayName(strings).contains(needle, ignoreCase = true) ||
+                option.id.contains(needle, ignoreCase = true)
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -826,12 +836,39 @@ private fun SwapExerciseDialog(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    options.forEach { option ->
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(strings["programs.swap_search"]) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (filtered.isEmpty()) {
+                        Text(
+                            text = strings["programs.swap_no_results"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    filtered.forEach { option ->
                         OutlinedButton(
                             onClick = { onSwap(option.id) },
                             modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         ) {
-                            Text(option.displayName(strings))
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.Start,
+                            ) {
+                                Text(option.displayName(strings))
+                                option.summaryLine(strings)?.let { line ->
+                                    Text(
+                                        text = line,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

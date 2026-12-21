@@ -205,7 +205,7 @@ fun buildExerciseCatalog(packs: Collection<LanguagePack>): ExerciseCatalog {
         if (name.isNotEmpty()) names.getOrPut(id) { linkedSetOf() } += name
     }
     for (pack in packs.sortedBy { it.locale }) {
-        for (exercise in Exercises.all) {
+        for (exercise in Exercises.library) {
             pack.strings["exercise.${exercise.id}"]?.let { add(exercise.id, it) }
             pack.exerciseAliases[exercise.id].orEmpty().forEach { alias -> add(exercise.id, alias) }
         }

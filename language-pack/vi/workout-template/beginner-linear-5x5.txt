@@ -12,4 +12,4 @@ deadlift / 1x5 / 40kg
 ## Buổi B
 squat / 3x5 / 20kg
 ohp / 3x5 / 20kg
-Bốc tạ / 5x3 / 20kg
+power-clean / 5x3 / 20kg
