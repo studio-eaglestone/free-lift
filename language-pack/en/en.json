@@ -92,7 +92,13 @@
       "references_programs": "Programs",
       "references_deload": "Deloading and recovery",
       "references_popularity": "Popularity and program comparisons",
-      "references_background": "Background reading"
+      "references_background": "Background reading",
+      "intro_short": "Your stage is how often you add weight, not your strength level.",
+      "rule_beginner": "Add {increase} every workout",
+      "rule_intermediate": "Add about {percent}% to the top set each week",
+      "rule_advanced": "Add weight every 4 weeks · week 4 is a 60% deload",
+      "expand": "Details",
+      "collapse": "Hide details"
     },
     "glossary": {
       "5x5": {

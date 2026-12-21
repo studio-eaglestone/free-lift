@@ -55,6 +55,25 @@ internal fun stageName(stage: RoadmapStage, strings: AppStrings): String = strin
     }
 ]
 
+/** One-line rule for compact stage cards. */
+private fun stageRuleText(
+    stage: RoadmapStage,
+    strings: AppStrings,
+    settings: UserSettings,
+    unit: WeightUnit,
+): String = when (stage) {
+    RoadmapStage.BEGINNER -> {
+        val increase = WeightMath.format(
+            settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS) *
+                WeightMath.incrementKg(unit),
+            unit,
+        )
+        strings.format("roadmap.rule_beginner", "increase" to increase)
+    }
+    RoadmapStage.INTERMEDIATE -> strings.format("roadmap.rule_intermediate", "percent" to "2.5")
+    RoadmapStage.ADVANCED -> strings["roadmap.rule_advanced"]
+}
+
 private fun stagePrefix(stage: RoadmapStage): String = when (stage) {
     RoadmapStage.BEGINNER -> "beginner"
     RoadmapStage.INTERMEDIATE -> "intermediate"
@@ -288,10 +307,11 @@ fun RoadmapScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 GlossaryText(
-                    text = strings["roadmap.intro"],
+                    text = strings["roadmap.intro_short"],
                     strings = strings,
                     onTermClick = { termId = it },
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 RoadmapStage.entries.forEach { stage ->
                     RoadmapStageCard(
@@ -305,11 +325,6 @@ fun RoadmapScreen(
                         onTermClick = { termId = it },
                     )
                 }
-                Text(
-                    text = strings["roadmap.planned_note"],
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 TextButton(onClick = { showReferences = true }) {
                     Text(strings["roadmap.references_open"])
                 }
@@ -360,6 +375,7 @@ private fun RoadmapStageCard(
     val current = stage == currentStage
     val available = isStageAvailable(stage)
     val prefix = stagePrefix(stage)
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -372,13 +388,12 @@ private fun RoadmapStageCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = stageName(stage, strings),
@@ -387,59 +402,87 @@ private fun RoadmapStageCard(
                     modifier = Modifier.weight(1f),
                 )
                 when {
-                    current -> Text(
-                        text = strings["roadmap.you_are_here"],
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    current -> Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = strings["roadmap.you_are_here"],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
                     !available -> Text(
                         text = strings["roadmap.planned"],
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+            Text(
+                text = stageRuleText(stage, strings, settings, settings.unit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 6.dp),
+            )
             if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings, unit = settings.unit) }
-            StageSection(
-                label = strings["roadmap.section_who"],
-                text = strings["roadmap.${prefix}_who"],
-                strings = strings,
-                onTermClick = onTermClick,
-            )
-            StageSection(
-                label = strings["roadmap.section_how"],
-                text = stageHowText(stage, strings, settings, settings.unit),
-                strings = strings,
-                onTermClick = onTermClick,
-            )
-            StageSection(
-                label = strings["roadmap.section_goal"],
-                text = strings["roadmap.${prefix}_goal"],
-                strings = strings,
-                onTermClick = onTermClick,
-            )
-            StageSection(
-                label = strings["roadmap.section_next"],
-                text = strings["roadmap.${prefix}_next"],
-                strings = strings,
-                onTermClick = onTermClick,
-            )
-            if (!current && available) {
-                if (!canMoveStage) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(strings[if (expanded) "roadmap.collapse" else "roadmap.expand"])
+                }
+                if (!current && available && !canMoveStage) {
                     Text(
                         text = strings["roadmap.locked_active_workout"],
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                     )
+                } else {
+                    Text(modifier = Modifier.weight(1f), text = "")
                 }
-                OutlinedButton(
-                    onClick = { onStartStage(stage) },
-                    enabled = canMoveStage,
-                    modifier = Modifier.fillMaxWidth(),
+                if (!current && available) {
+                    OutlinedButton(
+                        onClick = { onStartStage(stage) },
+                        enabled = canMoveStage,
+                    ) {
+                        Text(strings["roadmap.start_stage"], maxLines = 1)
+                    }
+                }
+            }
+            if (expanded) {
+                Column(
+                    modifier = Modifier.padding(end = 6.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(strings["roadmap.start_stage"])
+                    StageSection(
+                        label = strings["roadmap.section_who"],
+                        text = strings["roadmap.${prefix}_who"],
+                        strings = strings,
+                        onTermClick = onTermClick,
+                    )
+                    StageSection(
+                        label = strings["roadmap.section_how"],
+                        text = stageHowText(stage, strings, settings, settings.unit),
+                        strings = strings,
+                        onTermClick = onTermClick,
+                    )
+                    StageSection(
+                        label = strings["roadmap.section_goal"],
+                        text = strings["roadmap.${prefix}_goal"],
+                        strings = strings,
+                        onTermClick = onTermClick,
+                    )
+                    StageSection(
+                        label = strings["roadmap.section_next"],
+                        text = strings["roadmap.${prefix}_next"],
+                        strings = strings,
+                        onTermClick = onTermClick,
+                    )
                 }
             }
         }
@@ -502,11 +545,6 @@ private fun RoadmapProgressBlock(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            text = strings["roadmap.progress_${prefix}_requirement"],
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

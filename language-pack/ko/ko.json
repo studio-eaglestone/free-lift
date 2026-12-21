@@ -91,7 +91,13 @@
       "references_programs": "프로그램",
       "references_deload": "디로드와 회복",
       "references_popularity": "인기와 프로그램 비교",
-      "references_background": "배경 자료"
+      "references_background": "배경 자료",
+      "intro_short": "무게를 얼마나 자주 올리는지를 나타내요. 근력 레벨과는 달라요.",
+      "rule_beginner": "운동할 때마다 무게 {increase} 올려요",
+      "rule_intermediate": "매주 탑 세트를 약 {percent}% 올려요",
+      "rule_advanced": "4주마다 무게를 올려요 · 4주째는 60% 디로드",
+      "expand": "자세히",
+      "collapse": "접기"
     },
     "glossary": {
       "5x5": {
