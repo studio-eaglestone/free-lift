@@ -5,6 +5,8 @@ Status: **Implemented** (fixed 90% load and set reduction; advanced per-block pe
 Status date: 2026-12-20
 
 > UI note (2026-12-20): User-facing copy now uses **deload** ("planned deload", "deload week") instead of recovery week, and the weekly goal line lives in the Week strip header. The Workout tab shows a compact deload strip with expandable details instead of the older weekly-goal card. Historical research notes below keep the original working title and vocabulary. Stored field and backup names (`recoveryWeek`, `periodicDeloadEnabled`) do not change.
+>
+> UI note (2026-12-21): The deload word in the strip title (`periodization.term`) is an underlined inline link (`LinkAnnotation`) that opens the same plain-language explanation dialog as the first-time intro in Programs. People who do not know the term can tap it without expanding the details.
 
 ## Goal
 

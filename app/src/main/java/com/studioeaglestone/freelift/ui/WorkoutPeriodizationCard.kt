@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -23,7 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.CycleWeightMode
@@ -57,6 +66,18 @@ fun PeriodizationCard(
     val unit = settings.unit
     val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var showDeloadInfo by rememberSaveable { mutableStateOf(false) }
+
+    if (showDeloadInfo) {
+        DeloadInfoDialog(
+            strings = strings,
+            trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks),
+            deloadWeeks = PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks),
+            load = load,
+            sets = deloadSets,
+            onDismiss = { showDeloadInfo = false },
+        )
+    }
 
     when (status.phase) {
         DeloadPhase.TRAINING -> {
@@ -94,11 +115,15 @@ fun PeriodizationCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = strings.format(
-                                    "periodization.strip_training_title",
-                                    "remaining" to status.trainingRemaining.toString(),
-                                    "time" to time,
-                                ),
+                                text = linkedDeloadTitle(
+                                    title = strings.format(
+                                        "periodization.strip_training_title",
+                                        "remaining" to status.trainingRemaining.toString(),
+                                        "time" to time,
+                                    ),
+                                    term = strings["periodization.term"],
+                                    color = MaterialTheme.colorScheme.primary,
+                                ) { showDeloadInfo = true },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f),
@@ -291,7 +316,11 @@ fun PeriodizationCard(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    text = strings["periodization.strip_deload_title"],
+                                    text = linkedDeloadTitle(
+                                        title = strings["periodization.strip_deload_title"],
+                                        term = strings["periodization.term"],
+                                        color = MaterialTheme.colorScheme.primary,
+                                    ) { showDeloadInfo = true },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f),
@@ -402,4 +431,66 @@ fun PeriodizationCard(
             }
         }
     }
+}
+
+/** Makes the deload term an inline link that opens the plain-language explanation. */
+private fun linkedDeloadTitle(
+    title: String,
+    term: String,
+    color: Color,
+    onClick: () -> Unit,
+): AnnotatedString {
+    val start = if (term.isEmpty()) -1 else title.indexOf(term, ignoreCase = true)
+    if (start < 0) return AnnotatedString(title)
+    val end = start + term.length
+    return buildAnnotatedString {
+        append(title, 0, start)
+        withLink(
+            LinkAnnotation.Clickable(
+                tag = "deload_info",
+                styles = TextLinkStyles(
+                    style = SpanStyle(
+                        color = color,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline,
+                    ),
+                ),
+                linkInteractionListener = { onClick() },
+            ),
+        ) {
+            append(title, start, end)
+        }
+        append(title, end, title.length)
+    }
+}
+
+@Composable
+private fun DeloadInfoDialog(
+    strings: AppStrings,
+    trainingWeeks: Int,
+    deloadWeeks: Int,
+    load: Int,
+    sets: Int,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings["settings.periodization_intro_title"]) },
+        text = {
+            Text(
+                strings.format(
+                    "settings.periodization_intro_body",
+                    "training" to trainingWeeks.toString(),
+                    "deload" to deloadWeeks.toString(),
+                    "load" to load.toString(),
+                    "sets" to sets.toString(),
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["settings.periodization_ok"])
+            }
+        },
+    )
 }

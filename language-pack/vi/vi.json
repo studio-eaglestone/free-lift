@@ -657,6 +657,7 @@
       "details_hide": "Ẩn chi tiết",
       "keep_training": "Tiếp tục luyện tập",
       "strip_training_title": "Deload sau {remaining} buổi · {time}",
+      "term": "Deload",
       "strip_training_count": "Chu kỳ {cycle} · đã xong {done}/{total} buổi luyện tập",
       "strip_deload_title": "Tuần deload",
       "strip_deload_count": "Đã xong {done}/{total}",

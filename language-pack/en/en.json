@@ -658,6 +658,7 @@
       "details_hide": "Hide details",
       "keep_training": "Keep training",
       "strip_training_title": "Deload in {remaining} workouts · {time}",
+      "term": "Deload",
       "strip_training_count": "Cycle {cycle} · {done}/{total} training workouts done",
       "strip_deload_title": "Deload week",
       "strip_deload_count": "{done} of {total} done",

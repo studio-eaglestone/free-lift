@@ -657,6 +657,7 @@
       "details_hide": "상세 접기",
       "keep_training": "계속 훈련",
       "strip_training_title": "디로드까지 {remaining}회 · {time}",
+      "term": "디로드",
       "strip_training_count": "주기 {cycle} · 훈련 {done}/{total}회 완료",
       "strip_deload_title": "디로드 주",
       "strip_deload_count": "{total}회 중 {done}회 완료",
