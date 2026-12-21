@@ -36,8 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.studioeaglestone.freelift.core.LevelRank
 import com.studioeaglestone.freelift.core.RoadmapAdvisor
 import com.studioeaglestone.freelift.core.RoadmapProgress
+import com.studioeaglestone.freelift.core.RoadmapReason
+import com.studioeaglestone.freelift.core.RoadmapRecommendation
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -224,6 +227,7 @@ fun RoadmapOverlayHost(
     onMoveStage: (RoadmapStage) -> Boolean,
     initialTarget: RoadmapStage? = null,
     progress: RoadmapProgress? = null,
+    recommendation: RoadmapRecommendation? = null,
 ) {
     var pendingStageCode by rememberSaveable { mutableStateOf(initialTarget?.name) }
     val pendingStage = pendingStageCode?.let { code ->
@@ -235,6 +239,7 @@ fun RoadmapOverlayHost(
         strings = strings,
         canMoveStage = canMoveStage,
         progress = progress,
+        recommendation = recommendation,
         onDismiss = onDismiss,
         onStartStage = { stage -> pendingStageCode = stage.name },
     )
@@ -263,6 +268,7 @@ fun RoadmapScreen(
     canMoveStage: Boolean = false,
     onStartStage: (RoadmapStage) -> Unit = {},
     progress: RoadmapProgress? = null,
+    recommendation: RoadmapRecommendation? = null,
 ) {
     var termId by rememberSaveable { mutableStateOf<String?>(null) }
     var showReferences by rememberSaveable { mutableStateOf(false) }
@@ -313,6 +319,15 @@ fun RoadmapScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                recommendation?.let { suggestion ->
+                    RecommendationCard(
+                        recommendation = suggestion,
+                        settings = settings,
+                        strings = strings,
+                        canMoveStage = canMoveStage,
+                        onStartStage = onStartStage,
+                    )
+                }
                 RoadmapStage.entries.forEach { stage ->
                     RoadmapStageCard(
                         stage = stage,
@@ -322,6 +337,7 @@ fun RoadmapScreen(
                         canMoveStage = canMoveStage,
                         onStartStage = onStartStage,
                         progress = if (stage == currentStage) progress else null,
+                        recommended = recommendation?.stage == stage,
                         onTermClick = { termId = it },
                     )
                 }
@@ -361,6 +377,91 @@ fun RoadmapDialog(
     }
 }
 
+private fun recommendationReason(
+    recommendation: RoadmapRecommendation,
+    strings: AppStrings,
+): String {
+    val stage = stageName(recommendation.stage, strings)
+    return when (recommendation.reason) {
+        RoadmapReason.BLOCK_COMPLETE -> strings.format("roadmap.recommend_reason_complete", "stage" to stage)
+        RoadmapReason.LEVEL_READY -> strings.format(
+            "roadmap.recommend_reason_level",
+            "rank" to levelRankName(recommendation.rank ?: LevelRank.BEGINNER, strings),
+            "stage" to stage,
+        )
+        RoadmapReason.STALLED -> strings.format("roadmap.recommend_reason_stalled", "stage" to stage)
+    }
+}
+
+/** Top suggestion card: what to do next, why, and which exercises the next program has. */
+@Composable
+private fun RecommendationCard(
+    recommendation: RoadmapRecommendation,
+    settings: UserSettings,
+    strings: AppStrings,
+    canMoveStage: Boolean,
+    onStartStage: (RoadmapStage) -> Unit,
+) {
+    val prefix = stagePrefix(recommendation.stage)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = strings["roadmap.recommend_title"],
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stageName(recommendation.stage, strings),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = recommendationReason(recommendation, strings),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = strings["roadmap.preview_label"],
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            Text(
+                text = strings["roadmap.preview_$prefix"],
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                text = stageRuleText(recommendation.stage, strings, settings, settings.unit),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (!canMoveStage) {
+                Text(
+                    text = strings["roadmap.locked_active_workout"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            OutlinedButton(
+                onClick = { onStartStage(recommendation.stage) },
+                enabled = canMoveStage,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(strings["roadmap.start_program"])
+            }
+        }
+    }
+}
+
 @Composable
 private fun RoadmapStageCard(
     stage: RoadmapStage,
@@ -370,12 +471,13 @@ private fun RoadmapStageCard(
     canMoveStage: Boolean,
     onStartStage: (RoadmapStage) -> Unit,
     progress: RoadmapProgress?,
+    recommended: Boolean = false,
     onTermClick: (String) -> Unit,
 ) {
     val current = stage == currentStage
     val available = isStageAvailable(stage)
     val prefix = stagePrefix(stage)
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(recommended) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -414,6 +516,18 @@ private fun RoadmapStageCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
+                    recommended -> Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    ) {
+                        Text(
+                            text = strings["roadmap.recommend_badge"],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
                     !available -> Text(
                         text = strings["roadmap.planned"],
                         style = MaterialTheme.typography.labelMedium,
@@ -445,12 +559,12 @@ private fun RoadmapStageCard(
                 } else {
                     Text(modifier = Modifier.weight(1f), text = "")
                 }
-                if (!current && available) {
+                if (!current && available && recommended) {
                     OutlinedButton(
                         onClick = { onStartStage(stage) },
                         enabled = canMoveStage,
                     ) {
-                        Text(strings["roadmap.start_stage"], maxLines = 1)
+                        Text(strings["roadmap.start_program"], maxLines = 1)
                     }
                 }
             }
@@ -459,6 +573,12 @@ private fun RoadmapStageCard(
                     modifier = Modifier.padding(end = 6.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    StageSection(
+                        label = strings["roadmap.preview_label"],
+                        text = strings["roadmap.preview_$prefix"],
+                        strings = strings,
+                        onTermClick = onTermClick,
+                    )
                     StageSection(
                         label = strings["roadmap.section_who"],
                         text = strings["roadmap.${prefix}_who"],
@@ -483,6 +603,15 @@ private fun RoadmapStageCard(
                         strings = strings,
                         onTermClick = onTermClick,
                     )
+                    if (!current && available && !recommended) {
+                        OutlinedButton(
+                            onClick = { onStartStage(stage) },
+                            enabled = canMoveStage,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(strings["roadmap.start_stage"])
+                        }
+                    }
                 }
             }
         }

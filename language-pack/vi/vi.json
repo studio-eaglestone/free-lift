@@ -97,7 +97,17 @@
       "rule_intermediate": "Tăng khoảng {percent}% cho hiệp nặng nhất mỗi tuần",
       "rule_advanced": "Tăng tạ mỗi 4 tuần · tuần 4 giảm tải còn 60%",
       "expand": "Chi tiết",
-      "collapse": "Ẩn chi tiết"
+      "collapse": "Ẩn chi tiết",
+      "recommend_title": "Gợi ý tiếp theo",
+      "recommend_badge": "Đề xuất",
+      "recommend_reason_complete": "Bạn đã xong khối này. Chuyển sang {stage}.",
+      "recommend_reason_level": "Cấp sức mạnh của bạn là {rank}. {stage} phù hợp lúc này.",
+      "recommend_reason_stalled": "Bạn bị kẹt ở cùng mức tạ. Hãy thử {stage}.",
+      "preview_label": "Bạn sẽ tập những bài này",
+      "preview_beginner": "A: Squat · Đẩy ngực · Kéo tạ / B: Squat · Đẩy vai · Deadlift",
+      "preview_intermediate": "Thứ 2: Squat · Đẩy ngực · Kéo tạ / Thứ 4: Squat 72.5% · Đẩy vai · Deadlift / Thứ 6: Squat · Đẩy ngực · Kéo tạ",
+      "preview_advanced": "Thứ 2 Squat / Thứ 3 Đẩy ngực / Thứ 5 Deadlift / Thứ 6 Đẩy vai · chu kỳ 4 tuần, tuần 4 giảm tải còn 60%",
+      "start_program": "Bắt đầu chương trình này"
     },
     "glossary": {
       "5x5": {

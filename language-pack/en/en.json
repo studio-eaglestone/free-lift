@@ -98,7 +98,17 @@
       "rule_intermediate": "Add about {percent}% to the top set each week",
       "rule_advanced": "Add weight every 4 weeks · week 4 is a 60% deload",
       "expand": "Details",
-      "collapse": "Hide details"
+      "collapse": "Hide details",
+      "recommend_title": "Next suggestion",
+      "recommend_badge": "Suggested",
+      "recommend_reason_complete": "You finished this block. Move on to {stage}.",
+      "recommend_reason_level": "Your strength level is {rank}. {stage} fits you now.",
+      "recommend_reason_stalled": "You stalled at the same weight. Try {stage}.",
+      "preview_label": "What you will do",
+      "preview_beginner": "A: Squat · Bench press · Barbell row / B: Squat · Overhead press · Deadlift",
+      "preview_intermediate": "Mon: Squat · Bench · Row / Wed: Squat 72.5% · Press · Deadlift / Fri: Squat · Bench · Row",
+      "preview_advanced": "Mon Squat / Tue Bench / Thu Deadlift / Fri Press · 4-week cycle, week 4 is a 60% deload",
+      "start_program": "Start this program"
     },
     "glossary": {
       "5x5": {

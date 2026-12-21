@@ -156,6 +156,22 @@ class StrengthLevelTest {
     }
 
     @Test
+    fun `roadmap recommends the next stage from level, stall or finished block`() {
+        val weights = listOf(Exercise("squat", null, 5, 5, 100.0) to 100.0)
+        val progress = RoadmapProgress(RoadmapStage.BEGINNER, done = 12, target = 36, weights = weights)
+        val byLevel = RoadmapAdvisor.recommend(RoadmapStage.BEGINNER, LevelRank.INTERMEDIATE, false, progress)
+        assertEquals(RoadmapStage.INTERMEDIATE, byLevel?.stage)
+        assertEquals(RoadmapReason.LEVEL_READY, byLevel?.reason)
+        assertEquals(LevelRank.INTERMEDIATE, byLevel?.rank)
+
+        val done = RoadmapProgress(RoadmapStage.BEGINNER, done = 36, target = 36, weights = weights)
+        assertEquals(RoadmapReason.BLOCK_COMPLETE, RoadmapAdvisor.recommend(RoadmapStage.BEGINNER, LevelRank.BEGINNER, false, done)?.reason)
+        assertEquals(RoadmapReason.STALLED, RoadmapAdvisor.recommend(RoadmapStage.BEGINNER, LevelRank.BEGINNER, true, progress)?.reason)
+        assertNull(RoadmapAdvisor.recommend(RoadmapStage.BEGINNER, LevelRank.BEGINNER, false, progress))
+        assertNull(RoadmapAdvisor.recommend(RoadmapStage.ADVANCED, LevelRank.ADVANCED, true, null))
+    }
+
+    @Test
     fun `highest rank never decreases and bodyweight changes the comparison only`() {
         val low = LevelCalculator.evaluate(
             profile = profile(bodyWeightKg = 80.0),

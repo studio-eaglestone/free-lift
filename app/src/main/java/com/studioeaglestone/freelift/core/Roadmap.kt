@@ -74,6 +74,20 @@ data class RoadmapProgress(
     val nextStage: RoadmapStage? get() = RoadmapAdvisor.suggestedNextStage(stage)
 }
 
+/** Why the roadmap suggests the next stage. */
+enum class RoadmapReason {
+    LEVEL_READY,
+    STALLED,
+    BLOCK_COMPLETE,
+}
+
+/** Next stage suggested from the user's level, stall and block progress. It only suggests. */
+data class RoadmapRecommendation(
+    val stage: RoadmapStage,
+    val reason: RoadmapReason,
+    val rank: LevelRank? = null,
+)
+
 /** History-based advice for moving to the next roadmap stage. It only suggests; it never switches. */
 object RoadmapAdvisor {
     const val STALL_SESSIONS = 3
@@ -147,6 +161,26 @@ object RoadmapAdvisor {
             }
         }
         return count to anyFailed
+    }
+
+    /**
+     * Next stage to recommend, or null when the user should stay on the current stage.
+     * Priority: finished block, strength level above the current stage, then a stall.
+     */
+    fun recommend(
+        currentStage: RoadmapStage,
+        levelRank: LevelRank?,
+        stalled: Boolean,
+        progress: RoadmapProgress?,
+    ): RoadmapRecommendation? {
+        val next = suggestedNextStage(currentStage) ?: return null
+        return when {
+            progress?.complete == true -> RoadmapRecommendation(next, RoadmapReason.BLOCK_COMPLETE)
+            levelRank != null && levelRank.order > currentStage.rank ->
+                RoadmapRecommendation(next, RoadmapReason.LEVEL_READY, levelRank)
+            stalled -> RoadmapRecommendation(next, RoadmapReason.STALLED)
+            else -> null
+        }
     }
 
     /** The next stage to suggest when the current stage stalls, or null when nothing is available. */

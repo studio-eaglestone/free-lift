@@ -97,7 +97,17 @@
       "rule_intermediate": "매주 탑 세트를 약 {percent}% 올려요",
       "rule_advanced": "4주마다 무게를 올려요 · 4주째는 60% 디로드",
       "expand": "자세히",
-      "collapse": "접기"
+      "collapse": "접기",
+      "recommend_title": "다음 추천",
+      "recommend_badge": "추천",
+      "recommend_reason_complete": "이번 진행을 마쳤어요. 이제 {stage}로 넘어가요.",
+      "recommend_reason_level": "근력 레벨이 {rank}예요. 이제 {stage}가 잘 맞아요.",
+      "recommend_reason_stalled": "같은 무게에서 막혔어요. 이제 {stage}로 바꿔 볼 때예요.",
+      "preview_label": "이런 운동을 해요",
+      "preview_beginner": "A: 스쿼트 · 벤치프레스 · 바벨 로우 / B: 스쿼트 · 오버헤드 프레스 · 데드리프트",
+      "preview_intermediate": "월: 스쿼트 · 벤치프레스 · 로우 / 수: 스쿼트 72.5% · 오버헤드 프레스 · 데드리프트 / 금: 스쿼트 · 벤치프레스 · 로우",
+      "preview_advanced": "월 스쿼트 / 화 벤치프레스 / 목 데드리프트 / 금 오버헤드 프레스 · 4주 주기, 4주째 60% 디로드",
+      "start_program": "이 프로그램 시작"
     },
     "glossary": {
       "5x5": {

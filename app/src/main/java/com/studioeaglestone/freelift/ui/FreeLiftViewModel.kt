@@ -35,6 +35,7 @@ import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
 import com.studioeaglestone.freelift.core.RoadmapAdvisor
 import com.studioeaglestone.freelift.core.RoadmapProgress
+import com.studioeaglestone.freelift.core.RoadmapRecommendation
 import com.studioeaglestone.freelift.core.TemplateClipboard
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.ScheduleMode
@@ -412,6 +413,22 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     /** Current stage block progress and weights, for the roadmap progress bar. */
     fun roadmapProgress(locale: String, nowMillis: Long = System.currentTimeMillis()): RoadmapProgress =
         RoadmapAdvisor.progress(data, activeProgram(locale), data.roadmapStage, nowMillis)
+
+    /** Next-stage suggestion from level, stall and block progress; null when staying is fine. */
+    fun roadmapRecommendation(
+        locale: String,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): RoadmapRecommendation? {
+        val program = activeProgram(locale)
+        val progress = RoadmapAdvisor.progress(data, program, data.roadmapStage, nowMillis)
+        val level = strengthLevel()
+        return RoadmapAdvisor.recommend(
+            currentStage = data.roadmapStage,
+            levelRank = level.rank.takeUnless { level.insufficient },
+            stalled = RoadmapAdvisor.stalledExercise(data, program) != null,
+            progress = progress,
+        )
+    }
 
     /**
      * Moves to an implemented stage after confirmation: activates its built-in program and
