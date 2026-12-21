@@ -31,6 +31,7 @@ import com.studioeaglestone.freelift.core.ProgramTemplateEditor
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
 import com.studioeaglestone.freelift.core.RoadmapAdvisor
+import com.studioeaglestone.freelift.core.RoadmapProgress
 import com.studioeaglestone.freelift.core.TemplateClipboard
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.ScheduleMode
@@ -352,6 +353,10 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     /** First stalled weighted exercise in the active program, for the roadmap hint. */
     fun stalledExercise(locale: String): Exercise? =
         RoadmapAdvisor.stalledExercise(data, activeProgram(locale))
+
+    /** Progress toward the next roadmap stage, for the progress bar. */
+    fun roadmapProgress(locale: String): RoadmapProgress? =
+        RoadmapAdvisor.progress(data, activeProgram(locale), data.roadmapStage)
 
     /**
      * Moves to an implemented stage after confirmation: activates its built-in program and

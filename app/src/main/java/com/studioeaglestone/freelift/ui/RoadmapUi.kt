@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.studioeaglestone.freelift.core.RoadmapAdvisor
+import com.studioeaglestone.freelift.core.RoadmapProgress
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
@@ -95,6 +98,7 @@ fun RoadmapCard(
     modifier: Modifier = Modifier,
     customProgramOrigins: Map<String, String> = emptyMap(),
     stallExerciseName: String? = null,
+    progress: RoadmapProgress? = null,
     canUndoStageChange: Boolean = false,
     onOpenRoadmap: (RoadmapStage?) -> Unit = {},
     onUndoStageChange: () -> Unit = {},
@@ -133,6 +137,7 @@ fun RoadmapCard(
                     Text(strings["roadmap.open"])
                 }
             }
+            progress?.let { RoadmapProgressBlock(progress = it, strings = strings) }
             if (stallExerciseName != null && suggestedStage != null) {
                 TextButton(
                     onClick = { onOpenRoadmap(suggestedStage) },
@@ -181,6 +186,7 @@ fun RoadmapOverlayHost(
     onDismiss: () -> Unit,
     onMoveStage: (RoadmapStage) -> Boolean,
     initialTarget: RoadmapStage? = null,
+    progress: RoadmapProgress? = null,
 ) {
     var pendingStageCode by rememberSaveable { mutableStateOf(initialTarget?.name) }
     val pendingStage = pendingStageCode?.let { code ->
@@ -191,6 +197,7 @@ fun RoadmapOverlayHost(
         settings = settings,
         strings = strings,
         canMoveStage = canMoveStage,
+        progress = progress,
         onDismiss = onDismiss,
         onStartStage = { stage -> pendingStageCode = stage.name },
     )
@@ -218,6 +225,7 @@ fun RoadmapScreen(
     onDismiss: () -> Unit,
     canMoveStage: Boolean = false,
     onStartStage: (RoadmapStage) -> Unit = {},
+    progress: RoadmapProgress? = null,
 ) {
     var termId by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(onBack = onDismiss)
@@ -268,6 +276,7 @@ fun RoadmapScreen(
                         strings = strings,
                         canMoveStage = canMoveStage,
                         onStartStage = onStartStage,
+                        progress = if (stage == currentStage) progress else null,
                         onTermClick = { termId = it },
                     )
                 }
@@ -317,6 +326,7 @@ private fun RoadmapStageCard(
     strings: AppStrings,
     canMoveStage: Boolean,
     onStartStage: (RoadmapStage) -> Unit,
+    progress: RoadmapProgress?,
     onTermClick: (String) -> Unit,
 ) {
     val current = stage == currentStage
@@ -363,6 +373,7 @@ private fun RoadmapStageCard(
                     )
                 }
             }
+            if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings) }
             StageSection(text = strings["roadmap.${prefix}_who"], strings = strings, onTermClick = onTermClick)
             StageSection(
                 text = stageHowText(stage, strings, settings, settings.unit),
@@ -388,6 +399,47 @@ private fun RoadmapStageCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RoadmapProgressBlock(
+    progress: RoadmapProgress,
+    strings: AppStrings,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        LinearProgressIndicator(
+            progress = { progress.fraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+        )
+        Text(
+            text = strings.format(
+                "roadmap.progress_detail",
+                "exercise" to progress.exercise?.displayName(strings).orEmpty(),
+                "done" to progress.done.toString(),
+                "total" to progress.target.toString(),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = if (progress.ready) {
+                strings["roadmap.progress_ready"]
+            } else {
+                strings.format("roadmap.progress_next", "remaining" to progress.remaining.toString())
+            },
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

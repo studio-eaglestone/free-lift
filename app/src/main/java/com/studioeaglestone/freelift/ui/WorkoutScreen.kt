@@ -220,6 +220,7 @@ fun WorkoutScreen(
                     strings = strings,
                     customProgramOrigins = data.customProgramOrigins,
                     stallExerciseName = viewModel.stalledExercise(strings.current.locale)?.displayName(strings),
+                    progress = viewModel.roadmapProgress(strings.current.locale),
                     canUndoStageChange = viewModel.lastStageChange != null,
                     onOpenRoadmap = onOpenRoadmap,
                     onUndoStageChange = { viewModel.undoStageChange() },

@@ -236,6 +236,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             initialTarget = roadmapTargetCode?.let { code ->
                 RoadmapStage.entries.firstOrNull { it.name == code }
             },
+            progress = viewModel.roadmapProgress(locale),
             onDismiss = {
                 showRoadmap = false
                 roadmapTargetCode = null

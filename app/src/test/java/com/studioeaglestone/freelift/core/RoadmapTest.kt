@@ -232,6 +232,40 @@ class RoadmapTest {
     }
 
     @Test
+    fun `progress counts sessions at the current weight toward the next stage`() {
+        val program = TestTemplates.load()
+        fun session(id: Long, weight: Double) = WorkoutSession(
+            id = id,
+            dayIndex = 0,
+            dayTitle = program.dayTitle(0),
+            startedAt = id - 1000,
+            finishedAt = id,
+            entries = listOf(
+                SessionEntry(
+                    exerciseId = "squat",
+                    weightKg = weight,
+                    completedSets = 5,
+                    targetSets = 5,
+                    targetReps = 5,
+                    failed = false,
+                    nextWeightKg = weight,
+                ),
+            ),
+        )
+        val data = AppData(
+            history = listOf(session(2, 60.0), session(1, 60.0)),
+            progress = mapOf("squat" to ExerciseProgress(60.0)),
+        )
+        val progress = RoadmapAdvisor.progress(data, program, RoadmapStage.BEGINNER)!!
+        assertEquals("squat", progress.exercise?.id)
+        assertEquals(2, progress.done)
+        assertEquals(3, progress.target)
+        assertEquals(1, progress.remaining)
+        assertFalse(progress.ready)
+        assertNull(RoadmapAdvisor.progress(data, program, RoadmapStage.ADVANCED))
+    }
+
+    @Test
     fun `advanced cycle increases the weight only after the last week for that lift`() {
         val program = TestTemplates.load("advanced-531")
         val engine = WorkoutEngine()
