@@ -133,8 +133,8 @@
       },
       "deload": {
         "term": "Deload",
-        "short": "A lighter training period, not a rest week.",
-        "body": "A deload lowers weight, sets, or both for a short time to manage fatigue. Training continues. A deload can be planned ahead or used when progress stalls."
+        "short": "A planned lighter training week with less weight and fewer sets",
+        "body": "A deload is a planned lighter training week. You lower the weight and sets on purpose to reduce fatigue and get ready for the next cycle. You still train; it is not a week off."
       },
       "planned_deload": {
         "term": "Planned deload",
@@ -934,7 +934,7 @@
       "failure_mode_hint_deload": "A failed exercise repeats the same weight. Three failures in a row lower that exercise by 10%.",
       "failure_mode_hint_repeat": "A failed exercise repeats the same weight. Nothing is lowered automatically.",
       "failure_mode_hint_increase": "A failed exercise still goes up by the workout increase next time.",
-      "periodic_deload_label": "Planned deload (rest) week",
+      "periodic_deload_label": "Planned deload week",
       "cycle_start_label": "New cycle start weight",
       "cycle_start_previous": "Continue from pre-deload weight",
       "cycle_start_wave": "Back to cycle start weight",
@@ -966,10 +966,10 @@
       "cycle_start_higher_label": "Amount above the previous cycle start",
       "cycle_start_higher_hint": "Added to the weight that started the previous cycle. Default is twice the smallest plate: {weight}.",
       "rule_cycle_higher": "After deload: cycle start weight +{increase}",
-      "week_plan_training": "After the last training week comes a rest (deload) week: {remaining} sessions left",
-      "week_plan_deload": "This week is a rest (deload) week: {load}% weight and fewer sets",
-      "week_plan_complete": "Rest week done. The next workout starts the new cycle.",
-      "week_plan_next": "Finish this week's sessions and next week is a rest (deload) week: {remaining} left"
+      "week_plan_training": "After the last training week comes a deload week: {remaining} sessions left",
+      "week_plan_deload": "This week is a deload week: {load}% weight and fewer sets",
+      "week_plan_complete": "Deload week done. The next workout starts the new cycle.",
+      "week_plan_next": "Finish this week's sessions and next week is a deload week: {remaining} left"
     },
     "equipment": {
       "title": "My equipment",

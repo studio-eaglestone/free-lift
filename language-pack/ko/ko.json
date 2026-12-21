@@ -132,8 +132,8 @@
       },
       "deload": {
         "term": "디로드 (Deload)",
-        "short": "쉬는 주가 아니라 가볍게 하는 훈련 기간이에요.",
-        "body": "디로드는 피로를 줄이려고 짧은 기간 동안 무게나 세트 수, 또는 둘 다를 줄이는 것이에요. 운동은 계속해요. 미리 계획할 수도 있고, 진행이 막힐 때 쓸 수도 있어요."
+        "short": "계획적으로 무게와 세트를 줄여 피로를 푸는 가벼운 훈련 주",
+        "body": "디로드(Deload)는 계획적으로 무게와 세트 수를 줄여 피로를 풀고 다음 주기를 준비하는 가벼운 훈련 주예요. 운동을 완전히 쉬는 주가 아니라서 평소 무게의 90%, 줄인 세트 수로 계속 훈련해요."
       },
       "planned_deload": {
         "term": "계획된 디로드",
@@ -933,7 +933,7 @@
       "failure_mode_hint_deload": "실패한 종목은 같은 무게로 다시 하고, 3회 연속 실패하면 그 종목만 10% 낮춥니다.",
       "failure_mode_hint_repeat": "실패한 종목은 같은 무게로 다시 합니다. 자동으로 낮추지 않아요.",
       "failure_mode_hint_increase": "실패한 종목도 다음 운동에서 매 운동 증량만큼 올립니다.",
-      "periodic_deload_label": "휴식(디로드) 주 사용",
+      "periodic_deload_label": "계획된 디로드 주 사용",
       "cycle_start_label": "새 주기 시작 무게",
       "cycle_start_previous": "디로드 전 무게에서 계속",
       "cycle_start_wave": "주기 시작 무게로 돌아가기",
@@ -965,10 +965,10 @@
       "cycle_start_higher_label": "이전 주기 시작보다 높일 무게",
       "cycle_start_higher_hint": "이전 주기 시작 무게에 더해요. 기본값은 가장 작은 플레이트의 2배인 {weight}이에요.",
       "rule_cycle_higher": "디로드 후 새 주기: 주기 시작 무게 +{increase}",
-      "week_plan_training": "마지막 훈련 주 다음 주는 휴식(디로드) 주예요 · {remaining}회 남음",
-      "week_plan_deload": "이번 주는 휴식(디로드) 주예요 · 무게 {load}%, 세트 수 줄임",
-      "week_plan_complete": "휴식주를 마쳤어요. 다음 운동부터 새 주기예요.",
-      "week_plan_next": "이번 주 훈련을 마치면 다음 주는 휴식(디로드) 주예요 · {remaining}회 남음"
+      "week_plan_training": "마지막 훈련 주 다음 주는 디로드 주예요 · {remaining}회 남음",
+      "week_plan_deload": "이번 주는 디로드 주예요 · 무게 {load}%, 세트 수 줄임",
+      "week_plan_complete": "디로드 주를 마쳤어요. 다음 운동부터 새 주기예요.",
+      "week_plan_next": "이번 주 훈련을 마치면 다음 주는 디로드 주예요 · {remaining}회 남음"
     },
     "equipment": {
       "title": "내 장비",

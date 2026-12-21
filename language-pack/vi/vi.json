@@ -132,8 +132,8 @@
       },
       "deload": {
         "term": "Deload",
-        "short": "Giai đoạn luyện nhẹ hơn, không phải tuần nghỉ.",
-        "body": "Deload giảm tạ, số hiệp, hoặc cả hai trong thời gian ngắn để giảm mệt mỏi. Bạn vẫn tiếp tục tập. Có thể lên kế hoạch trước hoặc dùng khi tiến độ bị chững."
+        "short": "Tuần luyện tập nhẹ hơn theo kế hoạch, giảm tạ và giảm hiệp",
+        "body": "Deload là tuần luyện tập nhẹ hơn theo kế hoạch. Bạn chủ động giảm tạ và số hiệp để giảm mệt mỏi và chuẩn bị cho chu kỳ tiếp theo. Bạn vẫn tập, đây không phải tuần nghỉ hoàn toàn."
       },
       "planned_deload": {
         "term": "Deload theo kế hoạch",
@@ -933,7 +933,7 @@
       "failure_mode_hint_deload": "Bài tập thất bại lặp lại cùng mức tạ. Ba lần thất bại liên tiếp sẽ giảm 10% cho bài tập đó.",
       "failure_mode_hint_repeat": "Bài tập thất bại lặp lại cùng mức tạ. Không tự động giảm.",
       "failure_mode_hint_increase": "Bài tập thất bại vẫn tăng theo mức tăng mỗi buổi ở lần sau.",
-      "periodic_deload_label": "Dùng tuần nghỉ (deload) theo kế hoạch",
+      "periodic_deload_label": "Dùng tuần deload theo kế hoạch",
       "cycle_start_label": "Mức tạ bắt đầu chu kỳ mới",
       "cycle_start_previous": "Tiếp tục từ mức tạ trước deload",
       "cycle_start_wave": "Quay lại mức tạ đầu chu kỳ",
@@ -965,10 +965,10 @@
       "cycle_start_higher_label": "Mức tăng so với đầu chu kỳ trước",
       "cycle_start_higher_hint": "Cộng vào mức tạ đầu chu kỳ trước. Mặc định là hai lần đĩa nhỏ nhất: {weight}.",
       "rule_cycle_higher": "Sau deload: tạ đầu chu kỳ +{increase}",
-      "week_plan_training": "Sau tuần tập cuối là tuần nghỉ (deload): còn {remaining} buổi",
-      "week_plan_deload": "Tuần này là tuần nghỉ (deload): tạ {load}% và ít hiệp hơn",
-      "week_plan_complete": "Đã xong tuần nghỉ. Buổi tiếp theo bắt đầu chu kỳ mới.",
-      "week_plan_next": "Xong các buổi tuần này, tuần sau là tuần nghỉ (deload): còn {remaining} buổi"
+      "week_plan_training": "Sau tuần tập cuối là tuần deload: còn {remaining} buổi",
+      "week_plan_deload": "Tuần này là tuần deload: tạ {load}% và ít hiệp hơn",
+      "week_plan_complete": "Đã xong tuần deload. Buổi tiếp theo bắt đầu chu kỳ mới.",
+      "week_plan_next": "Xong các buổi tuần này, tuần sau là tuần deload: còn {remaining} buổi"
     },
     "equipment": {
       "title": "Thiết bị của tôi",
