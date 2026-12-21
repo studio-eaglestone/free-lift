@@ -18,7 +18,7 @@ Feature: Built-in workout programs
       | base-5x5-plus         | ko     | 기본 5×5 Plus                    | 운동 A,운동 B,운동 C                                     |
       | base-5x5-plus         | vi     | 5×5 cơ bản Plus                  | Buổi A,Buổi B,Buổi C                                     |
       | beginner-linear-5x5   | en     | Beginner Linear 5×5              | Workout A,Workout B                                      |
-      | beginner-linear-5x5   | ko     | 초보 선형 5×5                    | 운동 A,운동 B                                            |
+      | beginner-linear-5x5   | ko     | 입문 선형 5×5                    | 운동 A,운동 B                                            |
       | beginner-linear-5x5   | vi     | 5×5 tuyến tính cho người mới     | Buổi A,Buổi B                                            |
       | upper-lower-4-day     | en     | Upper Lower 4-Day                | Upper Power,Lower Power,Upper Hypertrophy,Lower Hypertrophy |
       | upper-lower-4-day     | ko     | 상·하체 4분할                    | 상체 파워,하체 파워,상체 비대,하체 비대                  |

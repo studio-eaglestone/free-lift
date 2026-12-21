@@ -2,20 +2,23 @@ package com.studioeaglestone.freelift.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -28,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -373,7 +377,7 @@ private fun RoadmapStageCard(
                     )
                 }
             }
-            if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings) }
+            if (current) progress?.let { RoadmapProgressBlock(progress = it, strings = strings, showHint = true) }
             StageSection(text = strings["roadmap.${prefix}_who"], strings = strings, onTermClick = onTermClick)
             StageSection(
                 text = stageHowText(stage, strings, settings, settings.unit),
@@ -407,6 +411,7 @@ private fun RoadmapProgressBlock(
     progress: RoadmapProgress,
     strings: AppStrings,
     modifier: Modifier = Modifier,
+    showHint: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -414,12 +419,21 @@ private fun RoadmapProgressBlock(
             .padding(top = 4.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        LinearProgressIndicator(
-            progress = { progress.fraction },
+        // Drawn from the left edge with a plain fill, without the Material stop dot.
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp),
-        )
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress.fraction)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
         Text(
             text = strings.format(
                 "roadmap.progress_detail",
@@ -440,6 +454,13 @@ private fun RoadmapProgressBlock(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
         )
+        if (showHint) {
+            Text(
+                text = strings["roadmap.progress_hint"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
