@@ -397,4 +397,33 @@ class WorkoutEngineTest {
         assertEquals(5, entry.completedSets)
         assertFalse(entry.failed)
     }
+
+    @Test
+    fun `remove completed extra set deletes only a completed added set`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        repeat(5) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        assertEquals(data, engine.removeCompletedExtraSet(data, "squat", setIndex = 4, now = 100L, program = program))
+
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 7)
+        assertEquals(data, engine.removeCompletedExtraSet(data, "squat", setIndex = 6, now = 100L, program = program))
+
+        val removed = engine.removeCompletedExtraSet(data, "squat", setIndex = 5, now = 100L, program = program)
+        assertEquals(5, removed.activeWorkout?.completedSets?.get("squat"))
+        assertNull(removed.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(listOf(5, 5, 5, 5, 5), removed.activeWorkout?.completedReps?.get("squat"))
+        val finished = engine.finishWorkout(removed, now = 200L, unit = WeightUnit.KG, program = program)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(0, entry.extraSets)
+        assertEquals(5, entry.completedSets)
+        assertFalse(entry.failed)
+
+        var twoExtras = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        twoExtras = engine.completeSet(twoExtras, "squat", now = 100L, program = program, reps = 8)
+        val removedFirst = engine.removeCompletedExtraSet(twoExtras, "squat", setIndex = 5, now = 100L, program = program)
+        assertEquals(1, removedFirst.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(6, removedFirst.activeWorkout?.completedSets?.get("squat"))
+        assertEquals(listOf(5, 5, 5, 5, 5, 8), removedFirst.activeWorkout?.completedReps?.get("squat"))
+    }
 }

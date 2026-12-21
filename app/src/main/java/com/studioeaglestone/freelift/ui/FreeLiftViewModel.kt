@@ -430,6 +430,19 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         if (!WorkoutInsights.hasRemainingSets(exercises, active)) stopRestTimer()
     }
 
+    fun removeCompletedExtraSet(exerciseId: String, setIndex: Int) {
+        val program = workoutProgram()
+        val updated = engine.removeCompletedExtraSet(data, exerciseId, setIndex, now(), program)
+        if (updated == data) return
+        update(updated)
+        val active = updated.activeWorkout ?: run {
+            stopRestTimer()
+            return
+        }
+        val exercises = program.exercisesFor(active.dayIndex)
+        if (!WorkoutInsights.hasRemainingSets(exercises, active)) stopRestTimer()
+    }
+
     fun completeWarmupSet(exerciseId: String) {
         val program = workoutProgram()
         val before = data.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0

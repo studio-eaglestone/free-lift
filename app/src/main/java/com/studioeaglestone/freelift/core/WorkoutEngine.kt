@@ -103,6 +103,39 @@ class WorkoutEngine {
         return data.copy(activeWorkout = active.copy(extraSets = newExtraSets))
     }
 
+    /** Removes one completed extra set from the edit dialog. Planned sets cannot be removed. */
+    fun removeCompletedExtraSet(
+        data: AppData,
+        exerciseId: String,
+        setIndex: Int,
+        now: Long,
+        program: WorkoutProgram,
+    ): AppData {
+        val active = data.activeWorkout ?: return data
+        val exercise = currentExercise(program, active, exerciseId) ?: return data
+        val extra = active.extraSets[exerciseId] ?: 0
+        if (extra <= 0) return data
+        val done = active.completedSets[exerciseId] ?: 0
+        if (done < exercise.sets || setIndex < exercise.sets || setIndex >= done) return data
+        val target = data.targetFor(exercise)
+        val prior = active.completedReps[exerciseId].orEmpty()
+        val newReps = List(done) { index -> prior.getOrNull(index) ?: target }.toMutableList()
+        newReps.removeAt(setIndex)
+        val newExtra = extra - 1
+        val newExtraSets = if (newExtra == 0) {
+            active.extraSets - exerciseId
+        } else {
+            active.extraSets + (exerciseId to newExtra)
+        }
+        return data.copy(
+            activeWorkout = active.copy(
+                completedSets = active.completedSets + (exerciseId to done - 1),
+                completedReps = active.completedReps + (exerciseId to newReps),
+                extraSets = newExtraSets,
+            ),
+        )
+    }
+
     fun completeWarmupSet(
         data: AppData,
         exerciseId: String,

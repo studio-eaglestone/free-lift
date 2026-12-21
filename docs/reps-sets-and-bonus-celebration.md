@@ -326,8 +326,10 @@ Add pure functions in core for the derived values so UI and tests share one sour
    the existing celebration switch already turns both motion and sound off. The settings
    description now states that extra reps show a larger burst with sparkles.
 4. **Remove an uncompleted extra set.** When an added set is not completed, the exercise
-   card shows **Remove extra set**. Planned sets and completed extra sets cannot be removed.
-   No confirmation dialog is needed because **+ Add set** restores it in one tap.
+   card shows **Remove extra set**. A completed extra set also gets **Delete** in its edit
+   dialog (`delete_set`) and is removed with its recorded reps. Planned sets cannot be
+   removed, and **+ Add set** restores an extra set in one tap, so no confirmation dialog
+   is needed.
 5. **Per-set counts are visible and adjustable in place.** Weakness in the earlier flow:
    set circles showed set numbers (`1 2 3 4 5`), completed circles showed only a check mark,
    and the only way to change reps was the **Reps** button beside the docked action. Now each
@@ -343,6 +345,9 @@ Add pure functions in core for the derived values so UI and tests share one sour
   `MISSED_REPS`, `INCOMPLETE`, and `MARKED_FAILED` from stored reps and sets. Progression
   and stored `failed` flags are unchanged.
 - `WorkoutEngine.removeExtraSet` removes only an added, uncompleted set.
+  `WorkoutEngine.removeCompletedExtraSet` deletes a completed added set by index, removes
+  its recorded reps, and lowers `extraSets` by one; planned sets are rejected. The edit
+  dialog shows **Delete** only for completed extra sets (`setIndex >= exercise.sets`).
 - `WorkoutSummaryDialog` shows the **Above plan** card with bonus reps or seconds and
   bonus volume. `SummaryEntryRow` shows outcome labels, planned vs actual reps or sets,
   and the completed extra-set count.

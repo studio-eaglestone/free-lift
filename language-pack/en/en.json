@@ -224,6 +224,7 @@
       "time_a11y_done": "Set {set} of {total}, {value} seconds done. Edit seconds",
       "add_set": "+ Add set",
       "remove_extra_set": "Remove extra set",
+      "delete_set": "Delete",
       "failed_set": "Mark as failed",
       "clear_failed": "Clear failure",
       "failed_marked": "Marked as failed",

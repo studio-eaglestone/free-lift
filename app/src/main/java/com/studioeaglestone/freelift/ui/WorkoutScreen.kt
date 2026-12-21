@@ -126,8 +126,7 @@ fun WorkoutScreen(
         }
     }
     val currentSetKey = currentExercise?.let { exercise ->
-        val workout = active ?: return@let null
-        "${exercise.id}#${workout.startedAt}#${workout.completedSets[exercise.id] ?: 0}"
+        "${exercise.id}#${active.startedAt}#${active.completedSets[exercise.id] ?: 0}"
     }
     val currentTargetValue = currentExercise?.let { data.targetFor(it) } ?: 0
     val currentPendingValue = if (currentSetKey != null && pendingRepsKey == currentSetKey && pendingRepsValue > 0) {
@@ -540,6 +539,7 @@ fun WorkoutScreen(
                 target = target,
                 isTime = exercise.type == ExerciseType.TIME,
                 isEdit = isEdit,
+                canDelete = isEdit && repsDialogSetIndex >= exercise.sets,
                 increasesOnFailure = failureIncreases,
                 strings = strings,
                 onConfirm = { value ->
@@ -548,6 +548,10 @@ fun WorkoutScreen(
                     } else {
                         viewModel.completeSet(id, value)
                     }
+                    repsDialogExerciseId = null
+                },
+                onDelete = {
+                    viewModel.removeCompletedExtraSet(id, repsDialogSetIndex)
                     repsDialogExerciseId = null
                 },
                 onDismiss = { repsDialogExerciseId = null },
@@ -1263,9 +1267,11 @@ private fun RepsInputDialog(
     target: Int,
     isTime: Boolean,
     isEdit: Boolean,
+    canDelete: Boolean = false,
     increasesOnFailure: Boolean = false,
     strings: AppStrings,
     onConfirm: (Int) -> Unit,
+    onDelete: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     var value by rememberSaveable(initial, target) { mutableStateOf(initial) }
@@ -1348,8 +1354,18 @@ private fun RepsInputDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings["common.cancel"])
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canDelete) {
+                    TextButton(onClick = onDelete) {
+                        Text(
+                            text = strings["workout.delete_set"],
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(strings["common.cancel"])
+                }
             }
         },
     )

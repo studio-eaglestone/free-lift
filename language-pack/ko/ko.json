@@ -223,6 +223,7 @@
       "time_a11y_done": "세트 {set}/{total}, {value}초 완료. 시간 수정",
       "add_set": "+ 세트 추가",
       "remove_extra_set": "추가 세트 삭제",
+      "delete_set": "지우기",
       "failed_set": "실패 처리",
       "clear_failed": "실패 해제",
       "failed_marked": "실패로 표시됨",

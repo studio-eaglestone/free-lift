@@ -223,6 +223,7 @@
       "time_a11y_done": "Hiệp {set}/{total}, đã xong {value} giây. Sửa số giây",
       "add_set": "+ Thêm hiệp",
       "remove_extra_set": "Xóa hiệp thêm",
+      "delete_set": "Xóa",
       "failed_set": "Đánh dấu thất bại",
       "clear_failed": "Bỏ đánh dấu thất bại",
       "failed_marked": "Đã đánh dấu thất bại",
