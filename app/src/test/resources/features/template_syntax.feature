@@ -518,14 +518,23 @@ Feature: Custom program template syntax
       """
     Then the template is invalid with error "template.error.exercise_format" on line 3
 
-  Scenario: Exercise with six fields is rejected
+  Scenario: Exercise with seven fields is rejected
     Given a template in locale "en":
       """
       name: Bad
       ## Day 1
-      Squat / 5x5 / 20kg / +2.5kg / 180s / extra
+      Squat / 5x5 / 20kg / +2.5kg / 180s / 70% / extra
       """
     Then the template is invalid with error "template.error.too_many_fields" on line 3
+
+  Scenario: Exercise with an invalid load percent is rejected
+    Given a template in locale "en":
+      """
+      name: Bad
+      ## Day 1
+      Squat / 5x5 / 20kg / +2.5kg / 180s / heavy
+      """
+    Then the template is invalid with error "template.error.load_percent" on line 3
 
   Scenario: Timed exercise with too many fields is rejected
     Given a template in locale "en":

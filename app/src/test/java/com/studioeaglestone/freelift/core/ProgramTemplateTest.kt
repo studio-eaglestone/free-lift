@@ -314,6 +314,30 @@ class ProgramTemplateTest {
     }
 
     @Test
+    fun `load percent sets the working weight for that day`() {
+        val result = parse("name: Light\n## Day\nSquat / 4x5 / 60kg / +2.5kg / 180s / 72.5%", "en")
+        assertTrue(result.isValid)
+        val squat = result.program!!.days.first().exercises.first()
+        assertEquals(72.5, squat.loadPercent, 0.001)
+        assertEquals(42.5, loadAdjustedWeightKg(60.0, squat, WeightUnit.KG), 0.001)
+    }
+
+    @Test
+    fun `madcow template gives heavy light and medium days`() {
+        for (locale in TestLanguagePacks.locales) {
+            val program = TestTemplates.load("madcow-5x5", locale)
+            assertEquals(3, program.days.size)
+            assertEquals(setOf(1, 3, 5), program.schedule?.normalizedWeekdays)
+            assertEquals(listOf("squat", "bench", "row"), program.days[0].exercises.map { it.id })
+            assertEquals(listOf("squat", "ohp", "deadlift"), program.days[1].exercises.map { it.id })
+            assertEquals(listOf("squat", "bench", "row"), program.days[2].exercises.map { it.id })
+            assertEquals(100.0, program.days[0].exercises[0].loadPercent, 0.001)
+            assertEquals(72.5, program.days[1].exercises[0].loadPercent, 0.001)
+            assertEquals(4, program.days[1].exercises[0].sets)
+        }
+    }
+
+    @Test
     fun `popular split templates declare their default schedule`() {
         val ppl = TestTemplates.load("push-pull-legs", "en")
         assertEquals(3, ppl.days.size)
@@ -482,7 +506,10 @@ class ProgramTemplateTest {
         val unknown = parse("name: Bad\nsomething")
         assertTrue(unknown.errors.any { it.messageKey == "template.error.unknown_line" })
 
-        val tooMany = parse("name: Bad\n## Day\nSquat / 5x5 / 20kg / +2.5kg / 180s / extra")
+        val badLoad = parse("name: Bad\n## Day\nSquat / 5x5 / 20kg / +2.5kg / 180s / heavy")
+        assertTrue(badLoad.errors.any { it.messageKey == "template.error.load_percent" })
+
+        val tooMany = parse("name: Bad\n## Day\nSquat / 5x5 / 20kg / +2.5kg / 180s / 70% / extra")
         assertTrue(tooMany.errors.any { it.messageKey == "template.error.too_many_fields" })
     }
 
@@ -502,6 +529,7 @@ class ProgramTemplateTest {
             "template.error.weight",
             "template.error.increment",
             "template.error.rest",
+            "template.error.load_percent",
             "template.error.schedule",
             "template.error.structure",
         )

@@ -238,6 +238,28 @@ class HistoryStatsTest {
     }
 
     @Test
+    fun `deload and stage badges unlock from history and highest stage`() {
+        val now = at(2026, Calendar.DECEMBER, 19, 12)
+        val reactive = session(at(2026, Calendar.DECEMBER, 1, 10), 20.0, 5, 5).let { workout ->
+            workout.copy(entries = workout.entries.map { it.copy(deloaded = true) })
+        }
+        val recovery = session(at(2026, Calendar.DECEMBER, 8, 10), 18.0, 3, 3).copy(recoveryWeek = true)
+        val data = AppData(
+            history = listOf(recovery, reactive),
+            highestStage = RoadmapStage.ADVANCED,
+        )
+
+        val achievements = HistoryStats.achievements(data, now).associateBy { it.id }
+
+        assertTrue(achievements.getValue("first_reactive_deload").unlocked)
+        assertTrue(achievements.getValue("first_planned_deload").unlocked)
+        assertTrue(achievements.getValue("stage_intermediate").unlocked)
+        assertTrue(achievements.getValue("stage_advanced").unlocked)
+        val beginner = HistoryStats.achievements(AppData(history = data.history), now).associateBy { it.id }
+        assertFalse(beginner.getValue("stage_intermediate").unlocked)
+    }
+
+    @Test
     fun `goal weight uses progress weight then latest history`() {
         val data = AppData(
             progress = mapOf("squat" to ExerciseProgress(30.0)),

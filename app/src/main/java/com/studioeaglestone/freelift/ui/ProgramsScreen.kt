@@ -43,10 +43,12 @@ import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.TemplateError
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutProgram
+import com.studioeaglestone.freelift.core.dayWeightFor
 import com.studioeaglestone.freelift.core.incrementFor
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
@@ -77,6 +79,7 @@ fun ProgramsScreen(
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var editorExistingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorOriginId by rememberSaveable { mutableStateOf<String?>(null) }
     var editorReturnMode by rememberSaveable { mutableStateOf(MODE_ACTIVE) }
     var editorText by rememberSaveable { mutableStateOf("") }
     var editorName by rememberSaveable { mutableStateOf("") }
@@ -96,8 +99,9 @@ fun ProgramsScreen(
         viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
     }
 
-    val openEditor: (String?, String) -> Unit = { existingId, text ->
+    val openEditor: (String?, String, String?) -> Unit = { existingId, text, originId ->
         editorExistingId = existingId
+        editorOriginId = originId
         editorReturnMode = if (mode == MODE_ACTIVE) MODE_ACTIVE else MODE_DETAIL
         editorText = text
         editorName = existingId?.let { viewModel.program(it, locale)?.name }.orEmpty()
@@ -115,6 +119,7 @@ fun ProgramsScreen(
                 openEditor(
                     if (custom) activeId else null,
                     viewModel.templateText(activeId, locale).orEmpty(),
+                    if (custom) null else activeId,
                 )
                 editorReturnMode = MODE_ACTIVE
             }
@@ -171,6 +176,7 @@ fun ProgramsScreen(
                     openEditor(
                         if (custom) summary.id else null,
                         viewModel.templateText(summary.id, locale).orEmpty(),
+                        if (custom) null else summary.id,
                     )
                 },
                 onDelete = { pendingDeleteId = summary.id },
@@ -199,6 +205,7 @@ fun ProgramsScreen(
                     text = editorText,
                     locale = locale,
                     programName = editorName,
+                    originProgramId = editorOriginId,
                 )
                 if (result.id != null) {
                     editorErrors = emptyList()
@@ -214,6 +221,7 @@ fun ProgramsScreen(
                     text = editorText,
                     locale = locale,
                     programName = editorName,
+                    originProgramId = editorOriginId,
                 )
                 if (result.id != null) {
                     editorErrors = emptyList()
@@ -234,12 +242,13 @@ fun ProgramsScreen(
             strings = strings,
             modifier = modifier,
             onBrowse = { query = ""; mode = MODE_BROWSE },
-            onCreate = { openEditor(null, strings["editor.sample"]) },
+            onCreate = { openEditor(null, strings["editor.sample"], null) },
             onEdit = { summary ->
                 val custom = summary.id in data.customPrograms
                 openEditor(
                     if (custom) summary.id else null,
                     viewModel.templateText(summary.id, locale).orEmpty(),
+                    if (custom) null else summary.id,
                 )
             },
             onDelete = { pendingDeleteId = it },
@@ -252,6 +261,11 @@ fun ProgramsScreen(
             },
             settings = viewModel.settings,
             now = System.currentTimeMillis(),
+            stallExerciseName = viewModel.stalledExercise(locale)?.displayName(strings),
+            canMoveStage = data.activeWorkout?.let { it.completedSets.isEmpty() && it.failedExercises.isEmpty() } != false,
+            canUndoStageChange = viewModel.lastStageChange != null,
+            onMoveStage = { stage -> viewModel.changeStage(stage, locale) },
+            onUndoStageChange = { viewModel.undoStageChange() },
             onSetPeriodicDeloadEnabled = { enabled ->
                 viewModel.setPeriodicDeloadEnabled(enabled)
                 if (enabled) showPeriodizationIntro = true
@@ -500,6 +514,11 @@ private fun ProgramActive(
     onSwapExercise: (Int, Int) -> Unit,
     settings: UserSettings,
     now: Long,
+    stallExerciseName: String?,
+    canMoveStage: Boolean,
+    canUndoStageChange: Boolean,
+    onMoveStage: (RoadmapStage) -> Boolean,
+    onUndoStageChange: () -> Unit,
     onSetPeriodicDeloadEnabled: (Boolean) -> Unit,
     onSetTrainingWeeks: (Int) -> Unit,
     onSetDeloadWeeks: (Int) -> Unit,
@@ -532,6 +551,12 @@ private fun ProgramActive(
             currentStage = data.roadmapStage,
             settings = settings,
             strings = strings,
+            customProgramOrigins = data.customProgramOrigins,
+            stallExerciseName = stallExerciseName,
+            canMoveStage = canMoveStage,
+            canUndoStageChange = canUndoStageChange,
+            onMoveStage = onMoveStage,
+            onUndoStageChange = onUndoStageChange,
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -629,7 +654,7 @@ private fun ProgramActive(
                     day.exercises.forEachIndexed { exerciseIndex, exercise ->
                         ProgramExerciseRow(
                             exercise = exercise,
-                            weightKg = data.weightFor(exercise),
+                            weightKg = data.dayWeightFor(exercise, unit),
                             targetValue = data.targetFor(exercise),
                             unit = unit,
                             strings = strings,

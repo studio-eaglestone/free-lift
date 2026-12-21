@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,11 +29,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.studioeaglestone.freelift.core.RoadmapAdvisor
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
 import com.studioeaglestone.freelift.core.isRoadmapProgram
+import com.studioeaglestone.freelift.core.isStageAvailable
 import com.studioeaglestone.freelift.data.UserSettings
 import com.studioeaglestone.freelift.i18n.AppStrings
 
@@ -79,7 +83,7 @@ internal fun stageHowText(
 /**
  * One-line roadmap row for the Workout and Programs tabs. The full goal and stage
  * details live in [RoadmapDialog], so nothing is repeated on the main screens.
- * Shown only when the active program belongs to the 5×5 roadmap.
+ * Shown when the active program belongs to the 5×5 roadmap, including user copies.
  */
 @Composable
 fun RoadmapCard(
@@ -88,38 +92,80 @@ fun RoadmapCard(
     settings: UserSettings,
     strings: AppStrings,
     modifier: Modifier = Modifier,
+    customProgramOrigins: Map<String, String> = emptyMap(),
+    stallExerciseName: String? = null,
+    canMoveStage: Boolean = true,
+    canUndoStageChange: Boolean = false,
+    onMoveStage: (RoadmapStage) -> Boolean = { false },
+    onUndoStageChange: () -> Unit = {},
 ) {
-    if (!isRoadmapProgram(programId)) return
+    if (!isRoadmapProgram(programId, customProgramOrigins)) return
     var showRoadmap by rememberSaveable { mutableStateOf(false) }
+    var pendingStageCode by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingStage = pendingStageCode?.let { code ->
+        RoadmapStage.entries.firstOrNull { it.name == code }
+    }
+    val suggestedStage = RoadmapAdvisor.suggestedNextStage(currentStage)
 
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = strings["roadmap.card_title"] + " · ",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stageName(currentStage, strings),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings["roadmap.card_title"] + " · ",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stageName(currentStage, strings),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                TextButton(onClick = { showRoadmap = true }) {
+                    Text(strings["roadmap.open"])
+                }
             }
-            TextButton(onClick = { showRoadmap = true }) {
-                Text(strings["roadmap.open"])
+            if (stallExerciseName != null && suggestedStage != null) {
+                TextButton(
+                    onClick = { pendingStageCode = suggestedStage.name },
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                ) {
+                    Text(
+                        text = strings.format("roadmap.stall_hint", "exercise" to stallExerciseName),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            if (canUndoStageChange) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 4.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.format("roadmap.stage_changed", "stage" to stageName(currentStage, strings)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onUndoStageChange) {
+                        Text(strings["roadmap.undo"])
+                    }
+                }
             }
         }
     }
@@ -129,7 +175,23 @@ fun RoadmapCard(
             currentStage = currentStage,
             settings = settings,
             strings = strings,
+            canMoveStage = canMoveStage,
+            onStartStage = { stage -> pendingStageCode = stage.name },
             onDismiss = { showRoadmap = false },
+        )
+    }
+
+    if (pendingStage != null) {
+        StageChangeDialog(
+            target = pendingStage,
+            strings = strings,
+            onConfirm = {
+                if (onMoveStage(pendingStage)) {
+                    pendingStageCode = null
+                    showRoadmap = false
+                }
+            },
+            onDismiss = { pendingStageCode = null },
         )
     }
 }
@@ -141,6 +203,8 @@ fun RoadmapDialog(
     settings: UserSettings,
     strings: AppStrings,
     onDismiss: () -> Unit,
+    canMoveStage: Boolean = false,
+    onStartStage: (RoadmapStage) -> Unit = {},
 ) {
     var termId by rememberSaveable { mutableStateOf<String?>(null) }
     Dialog(
@@ -192,6 +256,8 @@ fun RoadmapDialog(
                             currentStage = currentStage,
                             settings = settings,
                             strings = strings,
+                            canMoveStage = canMoveStage,
+                            onStartStage = onStartStage,
                             onTermClick = { termId = it },
                         )
                     }
@@ -215,9 +281,12 @@ private fun RoadmapStageCard(
     currentStage: RoadmapStage,
     settings: UserSettings,
     strings: AppStrings,
+    canMoveStage: Boolean,
+    onStartStage: (RoadmapStage) -> Unit,
     onTermClick: (String) -> Unit,
 ) {
     val current = stage == currentStage
+    val available = isStageAvailable(stage)
     val prefix = stagePrefix(stage)
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -245,12 +314,20 @@ private fun RoadmapStageCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = strings[if (current) "roadmap.you_are_here" else "roadmap.planned"],
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                when {
+                    current -> Text(
+                        text = strings["roadmap.you_are_here"],
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    !available -> Text(
+                        text = strings["roadmap.planned"],
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             StageSection(text = strings["roadmap.${prefix}_who"], strings = strings, onTermClick = onTermClick)
             StageSection(
@@ -260,8 +337,59 @@ private fun RoadmapStageCard(
             )
             StageSection(text = strings["roadmap.${prefix}_goal"], strings = strings, onTermClick = onTermClick)
             StageSection(text = strings["roadmap.${prefix}_next"], strings = strings, onTermClick = onTermClick)
+            if (!current && available) {
+                if (!canMoveStage) {
+                    Text(
+                        text = strings["roadmap.locked_active_workout"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { onStartStage(stage) },
+                    enabled = canMoveStage,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(strings["roadmap.start_stage"])
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun StageChangeDialog(
+    target: RoadmapStage,
+    strings: AppStrings,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val name = stageName(target, strings)
+    val changesKey = "roadmap.move_${stagePrefix(target)}_changes"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.format("roadmap.move_title", "stage" to name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(strings[changesKey], style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = strings["roadmap.move_stays"],
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(strings.format("roadmap.move_confirm", "stage" to name))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["roadmap.keep_current"])
+            }
+        },
+    )
 }
 
 @Composable
@@ -278,4 +406,3 @@ private fun StageSection(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
-

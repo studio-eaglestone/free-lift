@@ -1,6 +1,6 @@
 # Beginner Roadmap, Clickable Terms, and Text Editor Sharing
 
-Status: **Design proposal** (not implemented)
+Status: **Phase 1 and Phase 2 implemented. Phases 3–5 are planned.**
 
 Status date: 2026-12-21
 
@@ -38,6 +38,17 @@ built-in program saves a copy in My programs and makes it active; swapping in a 
 program edits it in place. History and the weights of other exercises stay. The
 template syntax help and built-in template comments now describe one language only;
 older custom programs with language tags still parse for compatibility (section 3.10).
+
+Revision 7: **Roadmap bug fix and Phase 2 (Intermediate 5×5).** A user copy of a built-in
+program now keeps its source program id in `AppData.customProgramOrigins`, so a copy of
+Base 5×5 or Madcow 5×5 stays on the roadmap and Base 5×5 copies keep the starter cycle
+card. Phase 2 adds the Madcow 5×5 built-in template (three days, heavy/light/medium,
+with an optional day load percent in the exercise line), weekly top-set progression on
+each lift's last training day of the week (about 2.5%, at least one increment step),
+hold on a miss with a 10% reset after 3 failures in a row, history-based stall detection,
+a confirmed stage-change dialog with Undo, and the new deload and stage badges.
+Intermediate 5×5 can now be started from the roadmap; Advanced remains Planned.
+Phases 3–5 (5/3/1 advanced cycle, editor clipboard, editor rules block) remain.
 
 This note plans two related pieces of work:
 

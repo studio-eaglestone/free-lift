@@ -183,6 +183,19 @@ class AppDataCodecTest {
     }
 
     @Test
+    fun `round trip keeps custom program origins`() {
+        val data = AppData(
+            onboardingDone = true,
+            customPrograms = mapOf("custom-1" to "name: Mine\n## Day 1\nsquat / 5x5 / 20kg\n"),
+            customProgramOrigins = mapOf("custom-1" to MADCOW_PROGRAM_ID),
+        )
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(data))
+
+        assertEquals(mapOf("custom-1" to MADCOW_PROGRAM_ID), decoded.customProgramOrigins)
+    }
+
+    @Test
     fun `round trip keeps workout schedule`() {
         val schedule = WorkoutScheduleSettings(
             mode = ScheduleMode.WEEKDAYS,

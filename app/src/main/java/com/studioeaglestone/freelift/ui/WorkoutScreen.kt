@@ -77,6 +77,7 @@ import com.studioeaglestone.freelift.core.WorkoutOutcome
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.dayAnchorMillis
+import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.CelebrationSound
@@ -102,7 +103,7 @@ fun WorkoutScreen(
     val dayTitle = program.dayTitle(dayIndex)
     val exercises = viewModel.displayExercises(program, dayIndex)
     val deloadActive = viewModel.isDeloadActive()
-    val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
+    val showCycle = isBaseRoadmapProgram(data.activeProgramId, data.customProgramOrigins)
     val showStarterCycle = showCycle && !viewModel.settings.periodicDeloadEnabled
     val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
     val failureIncreases = viewModel.settings.failureMode() == FailureMode.INCREASE
@@ -215,6 +216,12 @@ fun WorkoutScreen(
                     currentStage = data.roadmapStage,
                     settings = viewModel.settings,
                     strings = strings,
+                    customProgramOrigins = data.customProgramOrigins,
+                    stallExerciseName = viewModel.stalledExercise(strings.current.locale)?.displayName(strings),
+                    canMoveStage = true,
+                    canUndoStageChange = viewModel.lastStageChange != null,
+                    onMoveStage = { stage -> viewModel.changeStage(stage, strings.current.locale) },
+                    onUndoStageChange = { viewModel.undoStageChange() },
                 )
                 if (showStarterCycle) {
                     CycleCard(

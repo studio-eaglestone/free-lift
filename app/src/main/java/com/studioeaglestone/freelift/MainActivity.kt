@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.isBaseRoadmapProgram
 import com.studioeaglestone.freelift.core.LocaleTags
 import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.data.FailureMode
@@ -223,7 +224,7 @@ private fun FreeLiftApp(languageRepository: LanguageRepository) {
             strings = strings,
             unit = viewModel.settings.unit,
             nextDayTitle = nextDayTitle,
-            cycleLine = if (viewModel.data.activeProgramId == DEFAULT_PROGRAM_ID &&
+            cycleLine = if (isBaseRoadmapProgram(viewModel.data.activeProgramId, viewModel.data.customProgramOrigins) &&
                 !viewModel.settings.periodicDeloadEnabled
             ) {
                 cycleSummaryLine(viewModel.data, strings, System.currentTimeMillis())

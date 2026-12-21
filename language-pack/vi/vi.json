@@ -45,7 +45,7 @@
       "card_title": "Lộ trình 5×5",
       "open": "Lộ trình ›",
       "planned": "Sắp có",
-      "planned_note": "Chương trình này dự kiến có trong bản cập nhật sau. Các kiểu luyện tập hiện tại chỉ đổi quy tắc thất bại, deload và chu kỳ; chúng không phải giai đoạn này.",
+      "planned_note": "Các giai đoạn ghi Sắp có sẽ được thêm trong bản cập nhật sau. Các kiểu luyện tập chỉ đổi quy tắc thất bại, deload và chu kỳ; chúng không phải giai đoạn này.",
       "stage_beginner": "Người mới 5×5",
       "stage_intermediate": "Trung cấp 5×5",
       "stage_advanced": "Chu kỳ 5×5 nâng cao",
@@ -60,7 +60,18 @@
       "advanced_who": "Dành cho người đã chững tiến bộ theo tuần và muốn chu kỳ dài hơn.",
       "advanced_how": "Chu kỳ 4 tuần kiểu 5/3/1 với {term_training_max} khoảng 90% mức tối đa 1 lần: 3×5, 3×3, rồi 5/3/1 với hiệp cuối {term_amrap}, sau đó một tuần {term_deload}. Cộng thêm một chút vào training max sau mỗi chu kỳ.",
       "advanced_goal": "Hoàn thành đủ chu kỳ với hiệp AMRAP sạch và tăng nhẹ training max mỗi chu kỳ.",
-      "advanced_next": "Không tự động chuyển giai đoạn. Hãy tiếp tục chạy đủ chu kỳ và xem lại hồi phục, tư thế."
+      "advanced_next": "Không tự động chuyển giai đoạn. Hãy tiếp tục chạy đủ chu kỳ và xem lại hồi phục, tư thế.",
+      "start_stage": "Bắt đầu giai đoạn này",
+      "locked_active_workout": "Không thể đổi giai đoạn trong lúc tập. Hãy hoàn thành buổi tập trước.",
+      "move_title": "Chuyển sang {stage}?",
+      "move_beginner_changes": "Chương trình: 5×5 cơ bản tăng tuyến tính. Tạ tăng sau mỗi buổi thành công. Bài thất bại lặp lại cùng mức tạ, rồi giảm 10% sau 3 lần thất bại liên tiếp.",
+      "move_intermediate_changes": "Chương trình: Madcow 5×5. Thứ Hai nặng, thứ Tư nhẹ, thứ Sáu vừa. Sau một tuần thành công, tạ tăng khoảng 2,5%. Bài thất bại giữ nguyên mức tạ.",
+      "move_stays": "Lịch sử, mức tạ hiện tại, mục tiêu, mức tăng, chương trình riêng, lịch tập và dụng cụ giữ nguyên. Bạn có thể quay lại bất cứ lúc nào.",
+      "keep_current": "Giữ giai đoạn hiện tại",
+      "move_confirm": "Chuyển sang {stage}",
+      "stage_changed": "Đã chuyển sang {stage}.",
+      "undo": "Hoàn tác",
+      "stall_hint": "{exercise} đã chững ở cùng mức tạ. Xem giai đoạn tiếp theo ›"
     },
     "glossary": {
       "5x5": {
@@ -565,6 +576,14 @@
       "badge_volume_10t_desc": "Tổng khối lượng đã vượt 10.000 kg.",
       "badge_goal_title": "Đạt mục tiêu",
       "badge_goal_desc": "Bạn đã đạt mức tạ mục tiêu đã đặt.",
+      "badge_first_reactive_deload_title": "Deload phản ứng",
+      "badge_first_reactive_deload_desc": "Bạn đã giảm 10% một bài tập sau các lần thất bại liên tiếp.",
+      "badge_first_planned_deload_title": "Deload theo kế hoạch",
+      "badge_first_planned_deload_desc": "Bạn đã hoàn thành một buổi tập deload theo kế hoạch.",
+      "badge_stage_intermediate_title": "Trung cấp 5×5",
+      "badge_stage_intermediate_desc": "Bạn đã lên giai đoạn Trung cấp 5×5.",
+      "badge_stage_advanced_title": "Chu kỳ 5×5 nâng cao",
+      "badge_stage_advanced_desc": "Bạn đã lên giai đoạn Chu kỳ 5×5 nâng cao.",
       "graph_preview_description": "Xem xu hướng mức tạ, e1RM và khối lượng cho từng bài tập trên biểu đồ lớn.",
       "graph_open": "Mở biểu đồ",
       "graph_exercise": "Bài tập",
@@ -679,7 +698,7 @@
       "name_required": "Hãy nhập tên chương trình.",
       "help_button": "Xem cú pháp",
       "help_title": "Cú pháp mẫu",
-      "help": "name: Tên chương trình\ndescription: Mô tả chương trình\n// Các dòng bắt đầu bằng # là chú thích.\n\n## Buổi A\nTên bài tập / số hiệp x số lần / mức tạ bắt đầu / mức tăng / nghỉ\n\nVí dụ)\nsquat / 5x5 / 20kg / +2.5kg / 180s\nĐẩy ngực / 5x5 / 20kg\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Bắt đầu mỗi ngày bằng ##. Thêm bao nhiêu ngày tùy ý.\n- Mức tạ: 20kg, 45lb\n- Mức tăng: +2.5kg, +0kg, +5lb (bỏ trống để dùng mức tăng mặc định)\n- Bài tập trọng lượng cơ thể: ghi bw ở chỗ mức tạ rồi ghi thời gian nghỉ. Mỗi lần thành công tăng 1 lần lặp.\n- Bài tập tính giờ: ghi hiệp theo giây như 3x30s rồi ghi thời gian nghỉ. Mỗi lần thành công tăng 5 giây.\n- Nghỉ: 180s hoặc 3m (bỏ trống để dùng thời gian nghỉ mặc định trong Cài đặt)\n- ID bài tập có sẵn: squat, bench, row, ohp, deadlift\n- Ghi bài tập có sẵn bằng ID hoặc tên bài tập trong ngôn ngữ này.\n- Tên khác sẽ thành bài tập riêng của bạn.\n- Đặt tần suất tập và hiển thị khởi động trong Cài đặt.",
+      "help": "name: Tên chương trình\ndescription: Mô tả chương trình\n// Các dòng bắt đầu bằng # là chú thích.\n\n## Buổi A\nTên bài tập / số hiệp x số lần / mức tạ bắt đầu / mức tăng / nghỉ / tỷ lệ tạ\n\nVí dụ)\nsquat / 5x5 / 20kg / +2.5kg / 180s\nĐẩy ngực / 5x5 / 20kg\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Bắt đầu mỗi ngày bằng ##. Thêm bao nhiêu ngày tùy ý.\n- Mức tạ: 20kg, 45lb\n- Mức tăng: +2.5kg, +0kg, +5lb (bỏ trống để dùng mức tăng mặc định)\n- Bài tập trọng lượng cơ thể: ghi bw ở chỗ mức tạ rồi ghi thời gian nghỉ. Mỗi lần thành công tăng 1 lần lặp.\n- Bài tập tính giờ: ghi hiệp theo giây như 3x30s rồi ghi thời gian nghỉ. Mỗi lần thành công tăng 5 giây.\n- Nghỉ: 180s hoặc 3m (bỏ trống để dùng thời gian nghỉ mặc định trong Cài đặt)\n- ID bài tập có sẵn: squat, bench, row, ohp, deadlift\n- Ghi bài tập có sẵn bằng ID hoặc tên bài tập trong ngôn ngữ này.\n- Tên khác sẽ thành bài tập riêng của bạn.\n- Tỷ lệ tạ (tùy chọn, chỉ bài có tạ): 72.5% dùng mức tạ bằng tỷ lệ đó của mức tạ hiện tại cho ngày này.\n- Đặt tần suất tập và hiển thị khởi động trong Cài đặt.",
       "sample": "name: Chương trình của tôi\ndescription: Chương trình tập 3 buổi mỗi tuần của tôi\n\n## Buổi A\nsquat / 5x5 / 20kg / +2.5kg / 180s\nĐẩy ngực / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Buổi B\nsquat / 5x5 / 20kg\nĐẩy vai / 5x5 / 20kg\ndeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
     },
     "template": {
@@ -697,6 +716,7 @@
         "weight": "Ghi mức tạ như \"20kg\": {text}",
         "increment": "Ghi mức tăng như \"+2.5kg\": {text}",
         "rest": "Ghi thời gian nghỉ như \"180s\" hoặc \"3m\": {text}",
+        "load_percent": "Ghi tỷ lệ tạ như \"72.5%\": {text}",
         "schedule": "Ghi lịch tập như \"mon,wed,fri\" hoặc \"interval 2\": {text}",
         "structure": "Mẫu không khớp với cấu trúc chương trình có sẵn."
       }

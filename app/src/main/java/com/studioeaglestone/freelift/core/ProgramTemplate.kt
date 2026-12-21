@@ -28,6 +28,7 @@ val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
     "base-5x5",
     "base-5x5-plus",
     "beginner-linear-5x5",
+    "madcow-5x5",
     "upper-lower-4-day",
     "push-pull-legs",
 )
@@ -52,6 +53,7 @@ object ProgramTemplateParser {
     private val WEIGHT = Regex("^(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val INCREMENT = Regex("^\\+\\s*(\\d+(?:[.,]\\d+)?)\\s*(kg|lb)?$", RegexOption.IGNORE_CASE)
     private val REST = Regex("^(\\d+)\\s*(s|sec|m|초)?$", RegexOption.IGNORE_CASE)
+    private val LOAD_PERCENT = Regex("^(\\d+(?:[.,]\\d+)?)%$")
     private val LOCALE_TAG = Regex("^\\[([A-Za-z0-9_-]+)]\\s*")
 
     private data class DayBuilder(
@@ -206,7 +208,7 @@ object ProgramTemplateParser {
             errors += TemplateError(lineNo, "template.error.exercise_format", mapOf("text" to line))
             return null
         }
-        if (parts.size > 5) {
+        if (parts.size > 6) {
             errors += TemplateError(lineNo, "template.error.too_many_fields", mapOf("text" to line))
             return null
         }
@@ -226,6 +228,7 @@ object ProgramTemplateParser {
         var weightKg = 0.0
         var incrementKg: Double? = null
         var restSeconds: Int? = null
+        var loadPercent = 100.0
 
         if (timeMatch != null) {
             type = ExerciseType.TIME
@@ -312,6 +315,16 @@ object ProgramTemplateParser {
                         return null
                     }
                 }
+
+                if (parts.size >= 6 && parts[5].isNotEmpty()) {
+                    val match = LOAD_PERCENT.matchEntire(parts[5])
+                    val value = match?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+                    if (value == null || value < 20.0 || value > 110.0) {
+                        errors += TemplateError(lineNo, "template.error.load_percent", mapOf("text" to parts[5]))
+                        return null
+                    }
+                    loadPercent = value
+                }
             }
         }
 
@@ -325,6 +338,7 @@ object ProgramTemplateParser {
                 incrementKg = incrementKg,
                 restSeconds = restSeconds,
                 type = type,
+                loadPercent = loadPercent,
             )
         } else {
             Exercise(
@@ -337,6 +351,7 @@ object ProgramTemplateParser {
                 incrementKg = incrementKg,
                 restSeconds = restSeconds,
                 type = type,
+                loadPercent = loadPercent,
             )
         }
     }
@@ -475,6 +490,9 @@ fun alignBuiltInProgram(program: WorkoutProgram, canonical: WorkoutProgram): Wor
                 "increment differs at $where"
             }
             require(exercise.restSeconds == expected.restSeconds) { "rest differs at $where" }
+            require(sameWeight(exercise.loadPercent, expected.loadPercent)) {
+                "load percent differs at $where"
+            }
             if (expected.nameKey == null) exercise.copy(id = expected.id) else exercise
         }
         day.copy(exercises = exercises)

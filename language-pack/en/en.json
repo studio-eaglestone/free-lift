@@ -46,7 +46,7 @@
       "card_title": "5×5 roadmap",
       "open": "Roadmap ›",
       "planned": "Planned",
-      "planned_note": "This program is planned for a later update. The current training styles change failures, deloads, and cycles; they are not this stage.",
+      "planned_note": "Later stages marked Planned arrive in a later update. Training styles change failure, deload, and cycle rules; they are not this stage.",
       "stage_beginner": "Beginner 5×5",
       "stage_intermediate": "Intermediate 5×5",
       "stage_advanced": "Advanced 5×5 Cycle",
@@ -61,7 +61,18 @@
       "advanced_who": "For someone whose weekly progress has stalled and who wants a longer cycle.",
       "advanced_how": "5/3/1-style four-week cycle from a {term_training_max} of about 90% of 1RM: 3×5, 3×3, then 5/3/1 with an {term_amrap} last set, then a {term_deload} week. Add a small amount to the training max after each cycle.",
       "advanced_goal": "Complete full cycles with clean AMRAP sets and a small training-max increase each cycle.",
-      "advanced_next": "No automatic next stage. Keep running full cycles and review recovery and technique."
+      "advanced_next": "No automatic next stage. Keep running full cycles and review recovery and technique.",
+      "start_stage": "Start this stage",
+      "locked_active_workout": "You cannot change stages during a workout. Finish the workout first.",
+      "move_title": "Move to {stage}?",
+      "move_beginner_changes": "Program: Base 5×5 with linear progression. Weight goes up after each successful workout. A failed lift repeats the same weight, then drops 10% after 3 failures in a row.",
+      "move_intermediate_changes": "Program: Madcow 5×5. Heavy Monday, light Wednesday, medium Friday. Weight goes up about 2.5% each week after a successful week. A missed lift holds the same weight.",
+      "move_stays": "Records, current weights, goals, increments, custom programs, schedule, and equipment stay the same. You can move back at any time.",
+      "keep_current": "Keep current stage",
+      "move_confirm": "Move to {stage}",
+      "stage_changed": "Moved to {stage}.",
+      "undo": "Undo",
+      "stall_hint": "{exercise} has stalled at the same weight. See the next stage ›"
     },
     "glossary": {
       "5x5": {
@@ -566,6 +577,14 @@
       "badge_volume_10t_desc": "Total volume passed 10,000 kg.",
       "badge_goal_title": "Goal reached",
       "badge_goal_desc": "You reached a goal weight you set.",
+      "badge_first_reactive_deload_title": "Reactive deload",
+      "badge_first_reactive_deload_desc": "You lowered an exercise by 10% after repeated failures.",
+      "badge_first_planned_deload_title": "Planned deload",
+      "badge_first_planned_deload_desc": "You finished a planned deload workout.",
+      "badge_stage_intermediate_title": "Intermediate 5×5",
+      "badge_stage_intermediate_desc": "You moved up to the Intermediate 5×5 stage.",
+      "badge_stage_advanced_title": "Advanced 5×5 Cycle",
+      "badge_stage_advanced_desc": "You moved up to the Advanced 5×5 Cycle stage.",
       "graph_preview_description": "See weight, e1RM and volume trends for each exercise on a large chart.",
       "graph_open": "Open graph",
       "graph_exercise": "Exercise",
@@ -680,7 +699,7 @@
       "name_required": "Enter a program name.",
       "help_button": "Syntax help",
       "help_title": "Template syntax",
-      "help": "name: Program name\ndescription: Program description\n// Lines starting with # are comments.\n\n## Workout A\nExercise name / sets x reps / starting weight / increment / rest\n\nExamples)\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercise IDs: squat, bench, row, ohp, deadlift\n- Write a built-in exercise by ID or by its name in this language.\n- Any other name becomes your own custom exercise.\n- Set workout frequency and warm-up display in Settings.",
+      "help": "name: Program name\ndescription: Program description\n// Lines starting with # are comments.\n\n## Workout A\nExercise name / sets x reps / starting weight / increment / rest / load percent\n\nExamples)\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPull-Up / 3x8 / bw / 90s\nPlank / 3x30s / 60s\n\n- Start each day with ##. Add as many days as you like.\n- Weight: 20kg, 45lb\n- Increment: +2.5kg, +0kg, +5lb (omit for the default increment)\n- Bodyweight: write bw in the weight slot and rest after it. Each success adds 1 rep to the target.\n- Timed: write sets in seconds like 3x30s and rest after it. Each success adds 5 seconds to the target.\n- Rest: 180s or 3m (omit for the default rest in Settings)\n- Built-in exercise IDs: squat, bench, row, ohp, deadlift\n- Write a built-in exercise by ID or by its name in this language.\n- Any other name becomes your own custom exercise.\n- Load percent (optional, weighted exercises only): 72.5% uses that percent of your working weight for this day.\n- Set workout frequency and warm-up display in Settings.",
       "sample": "name: My Program\ndescription: My three-day-a-week workout\n\n## Workout A\nsquat / 5x5 / 20kg / +2.5kg / 180s\nBench Press / 5x5 / 20kg\nPlank / 3x30s / 60s\n\n## Workout B\nsquat / 5x5 / 20kg\nohp / 5x5 / 20kg\ndeadlift / 1x5 / 40kg\nPull-Up / 3x8 / bw / 90s"
     },
     "template": {
@@ -698,6 +717,7 @@
         "weight": "Write weight like \"20kg\": {text}",
         "increment": "Write increment like \"+2.5kg\": {text}",
         "rest": "Write rest like \"180s\" or \"3m\": {text}",
+        "load_percent": "Write the load percent like \"72.5%\": {text}",
         "schedule": "Write the schedule like \"mon,wed,fri\" or \"interval 2\": {text}",
         "structure": "The template does not match the built-in workout structure."
       }

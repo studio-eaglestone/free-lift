@@ -1,6 +1,7 @@
 package com.studioeaglestone.freelift.core
 
 const val DEFAULT_PROGRAM_ID = "base-5x5"
+const val MADCOW_PROGRAM_ID = "madcow-5x5"
 
 /** How an exercise is measured: weight × reps, bodyweight reps, or hold time in seconds. */
 enum class ExerciseType(val code: String) {
@@ -25,6 +26,8 @@ data class Exercise(
     val incrementKg: Double? = null,
     val restSeconds: Int? = null,
     val type: ExerciseType = ExerciseType.WEIGHT_REPS,
+    /** Percent of the working weight used for this day, for example 72.5 for a light day. */
+    val loadPercent: Double = 100.0,
 )
 
 object Exercises {

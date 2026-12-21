@@ -420,6 +420,9 @@ object HistoryStats {
         val goalReached = data.goalWeightsKg.any { (id, target) ->
             target > 0.0 && currentWeightKg(data, id) >= target
         }
+        val entries = data.history.flatMap { it.entries }
+        val reactiveDeload = if (entries.any { it.deloaded }) 1 else 0
+        val plannedDeload = if (data.history.any { it.recoveryWeek }) 1 else 0
         return listOf(
             achievement("first_workout", "history.badge_first_workout_title", "history.badge_first_workout_desc", sessions, 1),
             achievement("sessions_10", "history.badge_sessions_10_title", "history.badge_sessions_10_desc", sessions, 10),
@@ -431,6 +434,10 @@ object HistoryStats {
             achievement("volume_1t", "history.badge_volume_1t_title", "history.badge_volume_1t_desc", if (volume >= 1_000.0) 1 else 0, 1),
             achievement("volume_10t", "history.badge_volume_10t_title", "history.badge_volume_10t_desc", if (volume >= 10_000.0) 1 else 0, 1),
             achievement("goal_reached", "history.badge_goal_title", "history.badge_goal_desc", if (goalReached) 1 else 0, 1),
+            achievement("first_reactive_deload", "history.badge_first_reactive_deload_title", "history.badge_first_reactive_deload_desc", reactiveDeload, 1),
+            achievement("first_planned_deload", "history.badge_first_planned_deload_title", "history.badge_first_planned_deload_desc", plannedDeload, 1),
+            achievement("stage_intermediate", "history.badge_stage_intermediate_title", "history.badge_stage_intermediate_desc", data.highestStage.rank, RoadmapStage.INTERMEDIATE.rank),
+            achievement("stage_advanced", "history.badge_stage_advanced_title", "history.badge_stage_advanced_desc", data.highestStage.rank, RoadmapStage.ADVANCED.rank),
         )
     }
 

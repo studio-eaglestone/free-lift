@@ -4,13 +4,15 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Programs
 
-- 5 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
+- 6 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Madcow 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
+- Madcow 5×5 is the Intermediate roadmap program: three days a week with heavy Monday, light Wednesday (squat at 72.5% in 4×5), and medium Friday. A successful week adds about 2.5% to each lift's top-set weight on its last training day of the week; a missed lift holds the same weight and drops 10% after 3 failures in a row.
 - The Programs tab shows the active program at a glance: name, day count and next day, and day cards with each exercise, sets × reps, and current weight. The browse/create actions and the Training style card stay below the program.
 - Swap an exercise directly in the active program with **Swap** on its row. Pick another main lift or enter a custom exercise name. In a built-in program the change is saved as a copy in My programs and becomes active; in a custom program it edits the program in place. History and the weights of other exercises stay. Swap is disabled while a workout is active.
+- A user copy keeps the built-in program it came from, so a copy of Base 5×5 or Madcow 5×5 stays on the 5×5 roadmap and keeps the starter cycle card for Base 5×5.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
 - Edit the active program from any main tab with the top-bar **Edit** action. It opens the editor for the current program; a built-in program opens as a new copy. The top-bar action is hidden on the Programs tab, which has its own edit actions.
-- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`), and timed exercises (for example `3x30s`). Built-in exercises use a stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or their name in the current language. The editor help and template comments show one language only; older custom programs with language tags still load.
+- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments, rest times, and a day load percent (for example `72.5%`), bodyweight (`bw`), and timed exercises (for example `3x30s`). Built-in exercises use a stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or their name in the current language. The editor help and template comments show one language only; older custom programs with language tags still load.
 - You can copy and edit a built-in program. Switching programs keeps the next workout day instead of resetting to day A. Switching programs is blocked while a workout has recorded sets.
 - Change each weighted exercise's progression increment directly from the current program page. The override is saved in workout data, included in backups, and reset by Reset app data.
 
@@ -33,10 +35,12 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Roadmap and glossary
 
-- The **5×5 roadmap** has three stages based on how often weight goes up: Beginner 5×5 (every workout), Intermediate 5×5 (Madcow, planned), and Advanced 5×5 Cycle (5/3/1-style, planned). Stages are not derived from the training style.
+- The **5×5 roadmap** has three stages based on how often weight goes up: Beginner 5×5 (every workout), Intermediate 5×5 (Madcow 5×5, weekly), and Advanced 5×5 Cycle (5/3/1-style, planned). Stages are not derived from the training style.
 - The active stage is stored in app data and backups (`roadmapStage`, `highestStage`). New users start on Beginner 5×5. Changing training style does not change the stage.
-- A one-line roadmap row appears on the Workout tab (before a workout) and on the Programs tab when the active program is Base 5×5. It shows only the current stage and **Roadmap ›**; the goal, next step, and stage list are in the roadmap dialog.
-- **Roadmap ›** opens a full-screen, scrollable roadmap with all three stages. Intermediate and Advanced show a **Planned** label and no start button until their programs ship.
+- A one-line roadmap row appears on the Workout tab (before a workout) and on the Programs tab when the active program belongs to the roadmap: Base 5×5, Madcow 5×5, or a user copy of one. It shows only the current stage and **Roadmap ›**; the goal, next step, and stage list are in the roadmap dialog.
+- **Roadmap ›** opens a full-screen, scrollable roadmap with all three stages. Intermediate 5×5 has **Start this stage**; Advanced shows **Planned** until its program ships.
+- After 3 sessions at the same weight for a weighted exercise, with at least one failure, the roadmap row shows a stall hint for that exercise. Tapping it opens the stage-change dialog.
+- A stage change asks for confirmation, states what changes and what stays, activates the stage program and rules, and keeps history, current weights, goals, increments, custom programs, schedule, and equipment. **Undo** in the roadmap row restores the previous program, style settings, and stage. Stage changes are blocked while a workout has recorded sets or failures. Backups include `customProgramOrigins` for user copies.
 - Keywords in roadmap and style help text are clickable terms. Tapping one opens a plain-language definition dialog.
 
 ## Rest timer
@@ -73,7 +77,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Big 3 total (squat, bench press, and deadlift), plus the best Big 3 total with the first date it was reached.
 - Weekly report with sessions, volume, and comparison with last week.
 - Attendance calendar with workout, rest day, scheduled, today, and in-progress markers. Recovery-week workout days use a separate color and are grouped together per week, with the recovery count in the month summary.
-- Weekly streak, total workouts, total volume, badges, and goal weights.
+- Weekly streak, total workouts, total volume, badges, and goal weights. Badges also cover the first reactive deload, the first planned deload workout, reaching Intermediate 5×5, and reaching Advanced 5×5 Cycle.
 - Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order. Sessions with actual reps that differ from the target or with extra sets show the reps recorded per set, and volume uses the recorded reps.
 - Export your history as JSON.
 
@@ -98,7 +102,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Change the language in Settings or on the welcome screen. When the phone language is not supported, English is used.
 - Local-first searchable language picker with native language names, locale codes, statuses, last-checked date, and **Follow system language**. Search filters bundled, downloaded, and previously listed packs on the device.
 - **Search online for more languages** asks for confirmation before connecting to GitHub. It checks connectivity first, warns when the connection is metered, shows a rate-limit reset time when needed, and keeps the previous list on failure.
-- Download a listed language from the picker after confirming the total size and data use; the pack JSON and all five templates download together. Built-in programs switch to the new language automatically, and **Copy and edit** shows clean single-language template text with comments in that language. Custom programs are never changed by a language switch, download, update, or removal.
+- Download a listed language from the picker after confirming the total size and data use; the pack JSON and all built-in templates download together. Built-in programs switch to the new language automatically, and **Copy and edit** shows clean single-language template text with comments in that language. Custom programs are never changed by a language switch, download, update, or removal.
 - Updates appear when the JSON SHA or any template SHA changes; structural changes or mixed-language templates in an update are rejected. Removing a downloaded pack asks for confirmation and deletes its templates too; removing the active pack returns to **Follow system language**. Bundled packs cannot be removed or replaced.
 - Downloaded packs and templates are stored in `language_packs.db` (version 2) with size, SHA, and download time. They are cache, not user data, and are not included in backups. See [storage.md](storage.md).
 - All user-facing text lives in JSON files under [`language-pack/`](../language-pack/). Built-in program names, descriptions, days, comments, and custom exercise names live in each locale's single-language template files. See [languages.md](languages.md) and [remote-language-packs-v2.md](remote-language-packs-v2.md).

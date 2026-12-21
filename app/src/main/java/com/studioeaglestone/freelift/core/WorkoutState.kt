@@ -84,6 +84,8 @@ data class AppData(
     val roadmapStage: RoadmapStage = RoadmapStage.BEGINNER,
     /** Highest roadmap stage the user has reached. Never decreases. */
     val highestStage: RoadmapStage = RoadmapStage.BEGINNER,
+    /** Built-in program id that each custom program was copied from. Optional for old data. */
+    val customProgramOrigins: Map<String, String> = emptyMap(),
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =
@@ -99,3 +101,13 @@ fun AppData.targetFor(exercise: Exercise): Int =
 
 fun AppData.incrementFor(exercise: Exercise, unit: WeightUnit): Double =
     incrementOverridesKg[exercise.id] ?: exercise.incrementKg ?: WeightMath.incrementKg(unit)
+
+/** Applies the day load percent to a base working weight, rounded to the plate increment. */
+fun loadAdjustedWeightKg(baseKg: Double, exercise: Exercise, unit: WeightUnit): Double {
+    if (exercise.type != ExerciseType.WEIGHT_REPS || exercise.loadPercent >= 99.999) return baseKg
+    return WeightMath.roundToIncrement(baseKg * exercise.loadPercent / 100.0, unit)
+}
+
+/** Working weight for this day, including a day load percent such as 72.5%. */
+fun AppData.dayWeightFor(exercise: Exercise, unit: WeightUnit): Double =
+    loadAdjustedWeightKg(weightFor(exercise), exercise, unit)

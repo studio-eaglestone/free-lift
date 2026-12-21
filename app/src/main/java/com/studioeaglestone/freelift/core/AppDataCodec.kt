@@ -16,6 +16,9 @@ object AppDataCodec {
         put("customPrograms", JSONObject().apply {
             for ((id, text) in data.customPrograms) put(id, text)
         })
+        put("customProgramOrigins", JSONObject().apply {
+            for ((id, origin) in data.customProgramOrigins) put(id, origin)
+        })
         put("seenAchievements", JSONArray(data.seenAchievements.toList()))
         put("goalWeightsKg", JSONObject().apply {
             for ((id, weightKg) in data.goalWeightsKg) put(id, weightKg)
@@ -286,6 +289,7 @@ object AppDataCodec {
             deloadBlock = deloadBlock,
             roadmapStage = RoadmapStage.fromCode(root.optString("roadmapStage")),
             highestStage = RoadmapStage.fromCode(root.optString("highestStage")),
+            customProgramOrigins = root.optJSONObject("customProgramOrigins").parseStringMap(),
         )
         return LegacyBrandCleanup.cleanData(decoded)
     }

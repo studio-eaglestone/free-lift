@@ -1,0 +1,22 @@
+// Madcow 5×5
+// Format: exercise name / sets x reps / starting weight / increment (optional) / rest (optional) / load percent (optional)
+// Built-in exercises can use their fixed ID (squat, bench, row, ohp, deadlift) or their name in this language.
+name: Madcow 5×5
+description: Weekly progression. Heavy Monday, light Wednesday, medium Friday.
+schedule: mon,wed,fri
+
+# Week
+## Monday · Heavy
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
+
+## Wednesday · Light
+squat / 4x5 / 20kg / +2.5kg / 180s / 72.5%
+ohp / 5x5 / 20kg
+deadlift / 1x5 / 40kg
+
+## Friday · Medium
+squat / 5x5 / 20kg
+bench / 5x5 / 20kg
+row / 5x5 / 30kg
