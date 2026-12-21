@@ -337,7 +337,7 @@
       "rest_timer_sound": "Âm báo hết nghỉ",
       "rest_timer_sound_description": "Phát tiếng chuông khi hết thời gian nghỉ.",
       "celebration_animation": "Hiệu ứng chúc mừng khi xong buổi",
-      "celebration_animation_description": "Hoàn thành mọi hiệp không trượt sẽ có pháo giấy và tiếng reo ngắn. Vượt mục tiêu thì hiệu ứng lớn hơn.",
+      "celebration_animation_description": "Hoàn thành mọi hiệp không trượt sẽ có pháo giấy. Vượt mục tiêu thì hiệu ứng lớn hơn.",
       "periodization": "Tuần deload theo kế hoạch",
       "periodization_description": "Thêm tuần deload nhẹ sau một chu kỳ tập.",
       "periodization_enabled": "Dùng tuần deload",
@@ -504,7 +504,9 @@
       "plate_chip_upper": "Tiếp: {weight} ({delta})",
       "plate_decrease_target": "Giảm mức tạ mục tiêu",
       "plate_increase_target": "Tăng mức tạ mục tiêu",
-      "summary_level_up": "Lên cấp: {from} → {to}"
+      "summary_level_up": "Lên cấp: {from} → {to}",
+      "expand_done_a11y": "Mở rộng bài tập đã xong",
+      "collapse_done_a11y": "Thu gọn bài tập đã xong"
     },
     "programs": {
       "builtin": "Chương trình có sẵn",

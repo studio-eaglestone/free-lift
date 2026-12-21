@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -82,12 +86,12 @@ import com.studioeaglestone.freelift.core.isRoadmapProgram
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
-import com.studioeaglestone.freelift.data.CelebrationSound
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.cycleWeeksFor
 import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -124,6 +128,10 @@ fun WorkoutScreen(
     var repsDialogSetIndex by rememberSaveable { mutableStateOf(-1) }
     var pendingRepsKey by rememberSaveable { mutableStateOf("") }
     var pendingRepsValue by rememberSaveable { mutableStateOf(0) }
+    var expandedDoneId by rememberSaveable { mutableStateOf("") }
+    val scrollState = rememberScrollState()
+    val exerciseTops = remember { mutableStateMapOf<String, Int>() }
+    val scrollTopPaddingPx = with(LocalDensity.current) { 8.dp.roundToPx() }
 
     val allSetsDone = active != null && !WorkoutInsights.hasRemainingSets(exercises, active)
     val progress = active?.let { WorkoutInsights.setProgress(exercises, it) }
@@ -131,6 +139,29 @@ fun WorkoutScreen(
         exercises.firstOrNull { exercise ->
             (workout.completedSets[exercise.id] ?: 0) < workout.totalSets(exercise)
         }
+    }
+    val currentExerciseId = currentExercise?.id
+    LaunchedEffect(active?.startedAt, currentExerciseId) {
+        expandedDoneId = ""
+        val id = currentExerciseId ?: return@LaunchedEffect
+        if (active == null) return@LaunchedEffect
+        var target = exerciseTops[id]
+        var attempts = 0
+        while (target == null && attempts < 8) {
+            withFrameNanos { }
+            target = exerciseTops[id]
+            attempts++
+        }
+        target ?: return@LaunchedEffect
+        // Wait for completed cards to collapse so the target position is final.
+        repeat(2) { withFrameNanos { } }
+        val settled = exerciseTops[id] ?: target
+        val targetScroll = if (exercises.firstOrNull()?.id == id) {
+            0
+        } else {
+            (settled - scrollTopPaddingPx).coerceAtLeast(0)
+        }
+        scrollState.animateScrollTo(targetScroll)
     }
     val currentSetKey = currentExercise?.let { exercise ->
         "${exercise.id}#${active.startedAt}#${active.completedSets[exercise.id] ?: 0}"
@@ -210,7 +241,7 @@ fun WorkoutScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -344,6 +375,20 @@ fun WorkoutScreen(
                     } else {
                         null
                     }
+                    val completedSets = active.completedSets[exercise.id] ?: 0
+                    val totalSets = active.totalSets(exercise)
+                    val isDone = completedSets >= totalSets
+                    val collapsed = isDone && !isCurrent && expandedDoneId != exercise.id
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coordinates ->
+                                val top = coordinates.positionInParent().y.roundToInt()
+                                if (exerciseTops[exercise.id] != top) {
+                                    exerciseTops[exercise.id] = top
+                                }
+                            },
+                    ) {
                     ExerciseCard(
                         exercise = exercise,
                         activeWorkout = active,
@@ -355,6 +400,10 @@ fun WorkoutScreen(
                             0
                         },
                         isCurrent = isCurrent,
+                        collapsed = collapsed,
+                        onToggleCollapsed = {
+                            expandedDoneId = if (expandedDoneId == exercise.id) "" else exercise.id
+                        },
                         unit = unit,
                         strings = strings,
                         lastResultText = if (isCurrent) lastResultLines[exercise.id] else null,
@@ -388,6 +437,7 @@ fun WorkoutScreen(
                         weightAdjustEnabled = !deloadActive,
                         onOpenPlate = { plateExerciseId = exercise.id },
                     )
+                    }
                 }
 
                 if (!allSetsDone) {
@@ -866,6 +916,8 @@ private fun ExerciseCard(
     targetValue: Int,
     failureCount: Int,
     isCurrent: Boolean,
+    collapsed: Boolean,
+    onToggleCollapsed: () -> Unit,
     unit: WeightUnit,
     strings: AppStrings,
     lastResultText: String?,
@@ -889,6 +941,7 @@ private fun ExerciseCard(
     val totalSets = activeWorkout.totalSets(exercise)
     val completedReps = activeWorkout.completedReps[exercise.id].orEmpty()
     val failed = exercise.id in activeWorkout.failedExercises
+    val canToggle = completedSets >= totalSets && !isCurrent
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -907,7 +960,24 @@ private fun ExerciseCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (canToggle) {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = strings[
+                                    if (collapsed) "workout.expand_done_a11y" else "workout.collapse_done_a11y"
+                                ],
+                                onClick = onToggleCollapsed,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = exercise.displayName(strings),
@@ -919,6 +989,21 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (collapsed) {
+                        Text(
+                            text = doneSummaryLine(exercise, weightKg, completedReps, unit, strings),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (failed) {
+                            Text(
+                                text = strings["workout.failed_marked"],
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                     lastResultText?.let { line ->
                         Text(
                             text = line,
@@ -941,17 +1026,30 @@ private fun ExerciseCard(
                         )
                     }
                 }
-                Text(
-                    text = strings.format(
-                        "workout.set_progress",
-                        "done" to completedSets.toString(),
-                        "total" to totalSets.toString(),
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = strings.format(
+                            "workout.set_progress",
+                            "done" to completedSets.toString(),
+                            "total" to totalSets.toString(),
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (canToggle) {
+                        Text(
+                            text = if (collapsed) "▾" else "▴",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
+            if (!collapsed) {
             if (isCurrent && completedSets == 0 && warmupEnabled && exercise.type == ExerciseType.WEIGHT_REPS) {
                 val warmups = WarmupCalculator.calculate(
                     weightKg,
@@ -1118,7 +1216,29 @@ private fun ExerciseCard(
                     Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
                 }
             }
+            }
         }
+    }
+}
+
+private fun doneSummaryLine(
+    exercise: Exercise,
+    weightKg: Double,
+    completedReps: List<Int>,
+    unit: WeightUnit,
+    strings: AppStrings,
+): String {
+    val reps = completedReps.joinToString(" · ") { value ->
+        if (exercise.type == ExerciseType.TIME) {
+            strings.format("workout.seconds_value", "seconds" to value.toString())
+        } else {
+            strings.format("workout.reps_value", "reps" to value.toString())
+        }
+    }
+    return if (exercise.type == ExerciseType.WEIGHT_REPS) {
+        "${WeightMath.format(weightKg, unit)} · $reps"
+    } else {
+        reps
     }
 }
 
@@ -1585,12 +1705,6 @@ fun WorkoutSummaryDialog(
     onDismiss: () -> Unit,
 ) {
     var celebrationVisible by remember(session.finishedAt) { mutableStateOf(true) }
-    val context = LocalContext.current
-    LaunchedEffect(session.finishedAt, celebrationEnabled) {
-        if (celebrationEnabled) {
-            CelebrationSound.play(context)
-        }
-    }
     val stats = remember(session) { WorkoutInsights.summaryStats(session) }
     val sessionBonus = remember(session) { WorkoutInsights.sessionBonus(session) }
     val abovePlan = sessionBonus.hasBonus
