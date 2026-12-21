@@ -2,53 +2,53 @@
 // Format: exercise name / sets x reps / starting weight / increment (optional) / rest (optional) / load percent (optional)
 // Built-in exercises can use their fixed ID (squat, bench, row, ohp, deadlift) or their name in this language.
 name: Advanced 5×5 Cycle 5/3/1
-description: Four-week cycle with changing percentages of your working weight. Week 1 3×5, week 2 3×3, week 3 3×1, week 4 deload at 60%. The weight goes up after each cycle.
+description: A four-week cycle adapted from 5/3/1. Train one main lift per day, four different lifts per week. Week 1 3×5 at 85%, week 2 3×3 at 90%, week 3 3×1 at 95%, week 4 deload at 60%. The weight goes up after each cycle.
 schedule: mon,tue,thu,fri
 
-## Week 1 · Squat
+## Week 1 Day 1 · Squat
 squat / 3x5 / 20kg / +5kg / 180s / 85%
 
-## Week 1 · Bench Press
+## Week 1 Day 2 · Bench Press
 bench / 3x5 / 20kg / +2.5kg / 180s / 85%
 
-## Week 1 · Deadlift
+## Week 1 Day 3 · Deadlift
 deadlift / 3x5 / 40kg / +5kg / 240s / 85%
 
-## Week 1 · Overhead Press
+## Week 1 Day 4 · Overhead Press
 ohp / 3x5 / 20kg / +2.5kg / 180s / 85%
 
-## Week 2 · Squat
+## Week 2 Day 1 · Squat
 squat / 3x3 / 20kg / +5kg / 180s / 90%
 
-## Week 2 · Bench Press
+## Week 2 Day 2 · Bench Press
 bench / 3x3 / 20kg / +2.5kg / 180s / 90%
 
-## Week 2 · Deadlift
+## Week 2 Day 3 · Deadlift
 deadlift / 3x3 / 40kg / +5kg / 240s / 90%
 
-## Week 2 · Overhead Press
+## Week 2 Day 4 · Overhead Press
 ohp / 3x3 / 20kg / +2.5kg / 180s / 90%
 
-## Week 3 · Squat
+## Week 3 Day 1 · Squat
 squat / 3x1 / 20kg / +5kg / 180s / 95%
 
-## Week 3 · Bench Press
+## Week 3 Day 2 · Bench Press
 bench / 3x1 / 20kg / +2.5kg / 180s / 95%
 
-## Week 3 · Deadlift
+## Week 3 Day 3 · Deadlift
 deadlift / 3x1 / 40kg / +5kg / 240s / 95%
 
-## Week 3 · Overhead Press
+## Week 3 Day 4 · Overhead Press
 ohp / 3x1 / 20kg / +2.5kg / 180s / 95%
 
-## Week 4 · Deload · Squat
+## Week 4 Day 1 · Deload · Squat
 squat / 3x5 / 20kg / +5kg / 180s / 60%
 
-## Week 4 · Deload · Bench Press
+## Week 4 Day 2 · Deload · Bench Press
 bench / 3x5 / 20kg / +2.5kg / 180s / 60%
 
-## Week 4 · Deload · Deadlift
+## Week 4 Day 3 · Deload · Deadlift
 deadlift / 3x5 / 40kg / +5kg / 240s / 60%
 
-## Week 4 · Deload · Overhead Press
+## Week 4 Day 4 · Deload · Overhead Press
 ohp / 3x5 / 20kg / +2.5kg / 180s / 60%

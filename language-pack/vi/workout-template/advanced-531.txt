@@ -2,53 +2,53 @@
 // Định dạng: tên bài tập / số hiệp x số lần / tạ bắt đầu / mức tăng (tùy chọn) / nghỉ (tùy chọn) / tỷ lệ tạ (tùy chọn)
 // Bài tập có sẵn dùng ID cố định (squat, bench, row, ohp, deadlift) hoặc tên bài tập trong ngôn ngữ này.
 name: Chu kỳ 5×5 nâng cao 5/3/1
-description: Chu kỳ bốn tuần đổi tỷ lệ phần trăm theo tuần. Tuần 1 3×5, tuần 2 3×3, tuần 3 3×1, tuần 4 giảm tải 60%. Sau mỗi chu kỳ, mức tạ tăng lên.
+description: Chu kỳ bốn tuần theo kiểu 5/3/1. Mỗi ngày tập một bài chính, mỗi tuần bốn bài khác nhau. Tuần 1 3×5 với 85%, tuần 2 3×3 với 90%, tuần 3 3×1 với 95%, tuần 4 giảm tải với 60%. Sau mỗi chu kỳ, mức tạ tăng lên.
 schedule: mon,tue,thu,fri
 
-## Tuần 1 · Squat
+## Tuần 1 ngày 1 · Squat
 squat / 3x5 / 20kg / +5kg / 180s / 85%
 
-## Tuần 1 · Bench Press
+## Tuần 1 ngày 2 · Bench Press
 bench / 3x5 / 20kg / +2.5kg / 180s / 85%
 
-## Tuần 1 · Deadlift
+## Tuần 1 ngày 3 · Deadlift
 deadlift / 3x5 / 40kg / +5kg / 240s / 85%
 
-## Tuần 1 · Overhead Press
+## Tuần 1 ngày 4 · Overhead Press
 ohp / 3x5 / 20kg / +2.5kg / 180s / 85%
 
-## Tuần 2 · Squat
+## Tuần 2 ngày 1 · Squat
 squat / 3x3 / 20kg / +5kg / 180s / 90%
 
-## Tuần 2 · Bench Press
+## Tuần 2 ngày 2 · Bench Press
 bench / 3x3 / 20kg / +2.5kg / 180s / 90%
 
-## Tuần 2 · Deadlift
+## Tuần 2 ngày 3 · Deadlift
 deadlift / 3x3 / 40kg / +5kg / 240s / 90%
 
-## Tuần 2 · Overhead Press
+## Tuần 2 ngày 4 · Overhead Press
 ohp / 3x3 / 20kg / +2.5kg / 180s / 90%
 
-## Tuần 3 · Squat
+## Tuần 3 ngày 1 · Squat
 squat / 3x1 / 20kg / +5kg / 180s / 95%
 
-## Tuần 3 · Bench Press
+## Tuần 3 ngày 2 · Bench Press
 bench / 3x1 / 20kg / +2.5kg / 180s / 95%
 
-## Tuần 3 · Deadlift
+## Tuần 3 ngày 3 · Deadlift
 deadlift / 3x1 / 40kg / +5kg / 240s / 95%
 
-## Tuần 3 · Overhead Press
+## Tuần 3 ngày 4 · Overhead Press
 ohp / 3x1 / 20kg / +2.5kg / 180s / 95%
 
-## Tuần 4 · Giảm tải · Squat
+## Tuần 4 ngày 1 · Giảm tải · Squat
 squat / 3x5 / 20kg / +5kg / 180s / 60%
 
-## Tuần 4 · Giảm tải · Bench Press
+## Tuần 4 ngày 2 · Giảm tải · Bench Press
 bench / 3x5 / 20kg / +2.5kg / 180s / 60%
 
-## Tuần 4 · Giảm tải · Deadlift
+## Tuần 4 ngày 3 · Giảm tải · Deadlift
 deadlift / 3x5 / 40kg / +5kg / 240s / 60%
 
-## Tuần 4 · Giảm tải · Overhead Press
+## Tuần 4 ngày 4 · Giảm tải · Overhead Press
 ohp / 3x5 / 20kg / +2.5kg / 180s / 60%

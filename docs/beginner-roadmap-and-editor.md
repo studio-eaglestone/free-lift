@@ -55,6 +55,13 @@ up only after its last week of the cycle (5 kg lower lifts, 2.5 kg upper lifts),
 missed lift holds the weight. The roadmap has no Planned stage left. The editor adds
 Copy, Paste, Copy text, Copy portable, and Add from clipboard, with 32 KiB and 400-line
 limits and BOM/CRLF normalization. Phase 5 (rules block syntax) remains.
+Revision 9: **Advanced stage review.** 5/3/1 trains one main lift per workout and four
+different lifts per week, with one session on each of Monday, Tuesday, Thursday, and
+Friday; it does not train the same lift every day. The advanced template day titles now
+include the day number (`1주 1일 · 스쿼트`) so each lift is clearly a separate day, and
+the descriptions state the actual 85/90/95/60% weekly percentages. This is still a
+simplified 5/3/1-style cycle: the original per-set percentage wave (65/75/85, 70/80/90,
+75/85/95, 40/50/60), AMRAP last sets, and assistance exercises are not implemented yet.
 
 This note plans two related pieces of work:
 

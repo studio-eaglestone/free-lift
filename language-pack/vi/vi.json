@@ -63,7 +63,7 @@
       "intermediate_goal": "Hoàn thành 8–12 tuần tiến bộ hiệp nặng nhất theo tuần, chỉ reset khi cần.",
       "intermediate_next": "Khi tiến bộ theo tuần cạn dù đã reset, chương trình theo chu kỳ là bước tiếp theo.",
       "advanced_who": "Dành cho người đã chững tiến bộ theo tuần và muốn chu kỳ dài hơn.",
-      "advanced_how": "Dùng {term_training_max} khoảng 90% mức tối đa 1 lần. Trong bốn tuần: tuần 1 tập 3×5, tuần 2 tập 3×3, tuần 3 tập 3×1, tuần 4 là tuần {term_deload} nhẹ với 60% tạ. Sau mỗi chu kỳ, cộng thêm một chút vào training max.",
+      "advanced_how": "Mỗi ngày tập một bài chính, mỗi tuần bốn bài khác nhau: squat, bench press, deadlift và overhead press. Dùng {term_training_max} khoảng 90% mức tối đa 1 lần. Trong bốn tuần: tuần 1 tập 3×5 với 85%, tuần 2 tập 3×3 với 90%, tuần 3 tập 3×1 với 95%, tuần 4 là tuần {term_deload} nhẹ với 60% tạ. Sau mỗi chu kỳ, cộng thêm một chút vào training max.",
       "advanced_goal": "Hoàn thành trọn chu kỳ bốn tuần và tăng nhẹ training max sau mỗi chu kỳ.",
       "advanced_next": "Không tự động chuyển giai đoạn. Hãy tiếp tục chạy đủ chu kỳ và xem lại hồi phục, tư thế.",
       "start_stage": "Bắt đầu giai đoạn này",
