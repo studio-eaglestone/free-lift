@@ -26,6 +26,7 @@ import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
 import com.studioeaglestone.freelift.core.ProgramSummary
+import com.studioeaglestone.freelift.core.ProgramTemplateEditor
 import com.studioeaglestone.freelift.core.ProgramTemplateParser
 import com.studioeaglestone.freelift.core.RestTimerRules
 import com.studioeaglestone.freelift.core.RoadmapStage
@@ -211,6 +212,62 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         }
         update(updated)
         return ProgramSaveResult(id = id, errors = emptyList())
+    }
+
+    /**
+     * Replaces one exercise in the active program from the Programs tab.
+     * A built-in program is copied into My programs and becomes active; a custom
+     * program is edited in place. History and the weights of other exercises stay.
+     */
+    fun swapActiveExercise(
+        dayIndex: Int,
+        exerciseIndex: Int,
+        newName: String,
+        locale: String,
+    ): ProgramSaveResult {
+        if (data.activeWorkout != null) return ProgramSaveResult(id = null, errors = emptyList())
+        val sourceId = data.activeProgramId
+        val isCustom = sourceId in data.customPrograms
+        val sourceText = templateText(sourceId, locale)
+        val edited = sourceText?.let {
+            ProgramTemplateEditor.replaceExerciseName(it, dayIndex, exerciseIndex, newName)
+        }
+        if (edited == null) {
+            return ProgramSaveResult(
+                id = null,
+                errors = listOf(
+                    TemplateError(1, "template.error.exercise_format", mapOf("text" to newName)),
+                ),
+            )
+        }
+        val preview = ProgramTemplateParser.parse(
+            if (isCustom) sourceId else "custom-swap-preview",
+            edited,
+            locale,
+            exerciseCatalog,
+        )
+        if (!preview.isValid) return ProgramSaveResult(id = null, errors = preview.errors)
+        val saved = saveCustomProgram(
+            existingId = if (isCustom) sourceId else null,
+            text = edited,
+            locale = locale,
+            programName = "",
+        )
+        if (saved.id == null) return saved
+        if (!isCustom) {
+            if (!activateProgram(saved.id, locale)) {
+                return ProgramSaveResult(id = null, errors = emptyList())
+            }
+        } else {
+            val parsed = program(saved.id, locale) ?: preview.program
+            if (parsed != null) {
+                val missing = parsed.allExercises()
+                    .filter { it.id !in data.progress }
+                    .associate { it.id to ExerciseProgress(it.defaultWeightKg) }
+                if (missing.isNotEmpty()) update(data.copy(progress = data.progress + missing))
+            }
+        }
+        return saved
     }
 
     fun deleteCustomProgram(id: String) {

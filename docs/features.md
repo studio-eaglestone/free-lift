@@ -6,9 +6,11 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 - 5 built-in programs: Base 5×5, Base 5×5 Plus, Beginner Linear 5×5, Upper Lower 4-Day, and Push Pull Legs 3-Day.
 - Base 5×5 is the default. It alternates workout A and B three times a week.
+- The Programs tab shows the active program at a glance: name, day count and next day, and day cards with each exercise, sets × reps, and current weight. The browse/create actions and the Training style card stay below the program.
+- Swap an exercise directly in the active program with **Swap** on its row. Pick another main lift or enter a custom exercise name. In a built-in program the change is saved as a copy in My programs and becomes active; in a custom program it edits the program in place. History and the weights of other exercises stay. Swap is disabled while a workout is active.
 - Custom programs: write a program as text in the editor, or convert a text program script into a program.
-- Edit the active program from any main tab with the top-bar **Edit** action. It opens the editor for the current program; a built-in program opens as a new copy.
-- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`) and timed exercises (for example `3x30s`), built-in exercises by stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or by name in any app language, custom exercises, and language-tagged names in `[ko] ... | [en] ... | [vi] ...` form.
+- Edit the active program from any main tab with the top-bar **Edit** action. It opens the editor for the current program; a built-in program opens as a new copy. The top-bar action is hidden on the Programs tab, which has its own edit actions.
+- The text format supports days with `##`, exercises as `name / sets x reps / weight`, optional increments and rest times, bodyweight (`bw`), and timed exercises (for example `3x30s`). Built-in exercises use a stable ID (`squat`, `bench`, `row`, `ohp`, `deadlift`) or their name in the current language. The editor help and template comments show one language only; older custom programs with language tags still load.
 - You can copy and edit a built-in program. Switching programs keeps the next workout day instead of resetting to day A. Switching programs is blocked while a workout has recorded sets.
 - Change each weighted exercise's progression increment directly from the current program page. The override is saved in workout data, included in backups, and reset by Reset app data.
 

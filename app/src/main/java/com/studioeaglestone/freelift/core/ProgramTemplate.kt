@@ -37,13 +37,14 @@ val BUILT_IN_TEMPLATE_IDS: Set<String> = setOf(
  *
  * Format:
  *   name: Program name
- *   description: [ko] 설명 | [en] Description | [vi] Mô tả
+ *   description: Program description
  *   # Week 1
- *   ## [ko] 운동 A | [en] Workout A | [vi] Buổi A
- *   Exercise (ID, any language name, or [ko] 이름 | [en] Name) / 5x5 / 20kg / +2.5kg / 180s
+ *   ## Workout A
+ *   Exercise name / 5x5 / 20kg / +2.5kg / 180s
  *
- * Built-in template files are single-language. Language-tagged text and older untagged
- * "Korean | English | Vietnamese" text stay readable for custom programs and imports.
+ * Built-in template files are single-language. Older custom programs and imports that
+ * still contain language tags or untagged "Korean | English | Vietnamese" text stay
+ * readable, but the editor help and template comments show one language only.
  */
 object ProgramTemplateParser {
     private val SETS_REPS = Regex("^(\\d+)\\s*[xX×]\\s*(\\d+)$")
@@ -485,3 +486,47 @@ private fun sameWeight(a: Double, b: Double): Boolean = kotlin.math.abs(a - b) <
 
 private fun sameOptionalWeight(a: Double?, b: Double?): Boolean =
     if (a == null || b == null) a == b else sameWeight(a, b)
+
+/** Small text edits for a stored template, used by the quick actions in Programs. */
+object ProgramTemplateEditor {
+    /**
+     * Replaces the exercise name in the selected day and exercise position.
+     * Keeps the rest of the line (sets, reps, weight, increment, rest) and all comments.
+     * Returns null for a blank name, a name with a slash, or an invalid position.
+     */
+    fun replaceExerciseName(
+        text: String,
+        dayIndex: Int,
+        exerciseIndex: Int,
+        newName: String,
+    ): String? {
+        val name = newName.trim()
+        if (name.isEmpty() || name.contains('/') || name.contains('\n') || name.contains('\r')) return null
+        if (dayIndex < 0 || exerciseIndex < 0) return null
+        val lines = text.lines().toMutableList()
+        var day = -1
+        var exercise = 0
+        for (index in lines.indices) {
+            val raw = lines[index]
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("//")) continue
+            if (trimmed.startsWith("##")) {
+                day += 1
+                exercise = 0
+                continue
+            }
+            if (trimmed.startsWith("#") || day < 0) continue
+            if (day == dayIndex && exercise == exerciseIndex) {
+                val slash = raw.indexOf('/')
+                if (slash < 0) return null
+                val indent = raw.takeWhile { it.isWhitespace() }
+                val beforeSlash = raw.substring(indent.length, slash)
+                val gap = beforeSlash.takeLastWhile { it == ' ' || it == '\t' }.ifEmpty { " " }
+                lines[index] = indent + name + gap + raw.substring(slash)
+                return lines.joinToString("\n")
+            }
+            exercise += 1
+        }
+        return null
+    }
+}

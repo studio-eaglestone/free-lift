@@ -3,6 +3,7 @@ package com.studioeaglestone.freelift.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
+import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.TemplateError
@@ -86,6 +88,10 @@ fun ProgramsScreen(
     var showCustomTrainingWeeks by rememberSaveable { mutableStateOf(false) }
     var showCustomDeloadWeeks by rememberSaveable { mutableStateOf(false) }
     var showStartDateDialog by rememberSaveable { mutableStateOf(false) }
+    var swapDayIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var swapExerciseIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var swapCustomName by rememberSaveable { mutableStateOf("") }
+    var swapErrors by remember { mutableStateOf<List<TemplateError>>(emptyList()) }
     val incrementExercise = incrementExerciseId?.let { id ->
         viewModel.baseProgram(data.activeProgramId, locale).allExercises().firstOrNull { it.id == id }
     }
@@ -238,6 +244,12 @@ fun ProgramsScreen(
             },
             onDelete = { pendingDeleteId = it },
             onEditIncrement = { incrementExerciseId = it.id },
+            onSwapExercise = { dayIndex, exerciseIndex ->
+                swapDayIndex = dayIndex
+                swapExerciseIndex = exerciseIndex
+                swapCustomName = ""
+                swapErrors = emptyList()
+            },
             settings = viewModel.settings,
             now = System.currentTimeMillis(),
             onSetPeriodicDeloadEnabled = { enabled ->
@@ -399,6 +411,47 @@ fun ProgramsScreen(
         )
     }
 
+    val swapProgram = viewModel.baseProgram(data.activeProgramId, locale)
+    val swapDay = swapDayIndex?.let { swapProgram.days.getOrNull(it) }
+    val swapExercise = swapDay?.let { day ->
+        swapExerciseIndex?.let { day.exercises.getOrNull(it) }
+    }
+    if (swapDay != null && swapExercise != null) {
+        SwapExerciseDialog(
+            exercise = swapExercise,
+            dayExercises = swapDay.exercises,
+            showCopyNote = data.activeProgramId !in data.customPrograms,
+            customName = swapCustomName,
+            onCustomNameChange = {
+                swapCustomName = it
+                if (swapErrors.isNotEmpty()) swapErrors = emptyList()
+            },
+            errors = swapErrors,
+            strings = strings,
+            onSwap = { newName ->
+                val dayIndex = swapDayIndex
+                val exerciseIndex = swapExerciseIndex
+                if (dayIndex != null && exerciseIndex != null) {
+                    val result = viewModel.swapActiveExercise(dayIndex, exerciseIndex, newName, locale)
+                    if (result.success) {
+                        swapDayIndex = null
+                        swapExerciseIndex = null
+                        swapCustomName = ""
+                        swapErrors = emptyList()
+                    } else {
+                        swapErrors = result.errors
+                    }
+                }
+            },
+            onDismiss = {
+                swapDayIndex = null
+                swapExerciseIndex = null
+                swapCustomName = ""
+                swapErrors = emptyList()
+            },
+        )
+    }
+
     if (showPeriodizationIntro) {
         AlertDialog(
             onDismissRequest = { showPeriodizationIntro = false },
@@ -444,6 +497,7 @@ private fun ProgramActive(
     onEdit: (ProgramSummary) -> Unit,
     onDelete: (String) -> Unit,
     onEditIncrement: (Exercise) -> Unit,
+    onSwapExercise: (Int, Int) -> Unit,
     settings: UserSettings,
     now: Long,
     onSetPeriodicDeloadEnabled: (Boolean) -> Unit,
@@ -461,9 +515,11 @@ private fun ProgramActive(
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
     val isBuiltIn = data.activeProgramId !in data.customPrograms
-    val activeWorkoutInProgress = data.activeWorkout?.let {
-        it.completedSets.isNotEmpty() || it.failedExercises.isNotEmpty()
-    } == true
+    val swapLocked = data.activeWorkout != null
+    val nextDayTitle = program.days
+        .getOrNull(program.normalizedDayIndex(data.nextDayIndex))
+        ?.title
+        .orEmpty()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -476,11 +532,6 @@ private fun ProgramActive(
             currentStage = data.roadmapStage,
             settings = settings,
             strings = strings,
-        )
-        Text(
-            text = strings["programs.current"],
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -511,7 +562,16 @@ private fun ProgramActive(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (activeWorkoutInProgress) {
+                Text(
+                    text = strings.format(
+                        "programs.overview_meta",
+                        "count" to program.days.size.toString(),
+                        "next" to nextDayTitle,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (swapLocked) {
                     Text(
                         text = strings["programs.locked_active_workout"],
                         style = MaterialTheme.typography.bodySmall,
@@ -537,6 +597,58 @@ private fun ProgramActive(
                         ) {
                             Text(strings["programs.delete"])
                         }
+                    }
+                }
+            }
+        }
+
+        program.days.forEachIndexed { index, day ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = day.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (index == data.nextDayIndex) {
+                            Text(
+                                text = strings["programs.next_badge"],
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    day.exercises.forEachIndexed { exerciseIndex, exercise ->
+                        ProgramExerciseRow(
+                            exercise = exercise,
+                            weightKg = data.weightFor(exercise),
+                            targetValue = data.targetFor(exercise),
+                            unit = unit,
+                            strings = strings,
+                            incrementKg = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                                data.incrementFor(exercise, unit)
+                            } else {
+                                null
+                            },
+                            onEditIncrement = if (exercise.type == ExerciseType.WEIGHT_REPS) {
+                                { onEditIncrement(exercise) }
+                            } else {
+                                null
+                            },
+                            onSwap = if (swapLocked) {
+                                null
+                            } else {
+                                { onSwapExercise(index, exerciseIndex) }
+                            },
+                        )
                     }
                 }
             }
@@ -583,54 +695,97 @@ private fun ProgramActive(
             onCycleWeightMode = onCycleWeightMode,
             onPreset = onPreset,
         )
+    }
+}
 
-        program.days.forEachIndexed { index, day ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+@Composable
+private fun SwapExerciseDialog(
+    exercise: Exercise,
+    dayExercises: List<Exercise>,
+    showCopyNote: Boolean,
+    customName: String,
+    onCustomNameChange: (String) -> Unit,
+    errors: List<TemplateError>,
+    strings: AppStrings,
+    onSwap: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val occupied = dayExercises.filter { it.id != exercise.id }.map { it.id }.toSet()
+    val options = Exercises.all.filter { it.id != exercise.id && it.id !in occupied }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(strings.format("programs.swap_title", "name" to exercise.displayName(strings)))
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = day.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (index == data.nextDayIndex) {
-                            Text(
-                                text = strings["programs.next_badge"],
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                Text(
+                    text = strings["programs.swap_description"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (showCopyNote) {
+                    Text(
+                        text = strings["programs.swap_copy_note"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (options.isNotEmpty()) {
+                    Text(
+                        text = strings["programs.swap_builtin_section"],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    options.forEach { option ->
+                        OutlinedButton(
+                            onClick = { onSwap(option.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(option.displayName(strings))
                         }
                     }
-                    day.exercises.forEach { exercise ->
-                        ProgramExerciseRow(
-                            exercise = exercise,
-                            weightKg = data.weightFor(exercise),
-                            targetValue = data.targetFor(exercise),
-                            unit = unit,
-                            strings = strings,
-                            incrementKg = if (exercise.type == ExerciseType.WEIGHT_REPS) {
-                                data.incrementFor(exercise, unit)
-                            } else {
-                                null
-                            },
-                            onEditIncrement = if (exercise.type == ExerciseType.WEIGHT_REPS) {
-                                { onEditIncrement(exercise) }
-                            } else {
-                                null
-                            },
+                }
+                Text(
+                    text = strings["programs.swap_custom_section"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                OutlinedTextField(
+                    value = customName,
+                    onValueChange = onCustomNameChange,
+                    label = { Text(strings["programs.swap_custom_label"]) },
+                    placeholder = { Text(strings["programs.swap_custom_hint"]) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = { onSwap(customName.trim()) },
+                    enabled = customName.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(strings["programs.swap_confirm"])
+                }
+                if (errors.isNotEmpty()) {
+                    errors.forEach { error ->
+                        Text(
+                            text = templateErrorText(error, strings),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
             }
-        }
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["common.close"])
+            }
+        },
+    )
 }
 
 @Composable
@@ -1018,6 +1173,7 @@ private fun ProgramExerciseRow(
     strings: AppStrings,
     incrementKg: Double? = null,
     onEditIncrement: (() -> Unit)? = null,
+    onSwap: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1035,14 +1191,27 @@ private fun ProgramExerciseRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (incrementKg != null) {
-                Text(
-                    text = strings.format(
-                        "programs.increment_label",
-                        "weight" to formatIncrement(incrementKg, unit),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val incrementText = strings.format(
+                    "programs.increment_label",
+                    "weight" to formatIncrement(incrementKg, unit),
                 )
+                if (onEditIncrement != null) {
+                    TextButton(
+                        onClick = onEditIncrement,
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        Text(
+                            text = incrementText + " · " + strings["programs.increment_change"] + " ›",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = incrementText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -1055,9 +1224,9 @@ private fun ProgramExerciseRow(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (onEditIncrement != null) {
-                TextButton(onClick = onEditIncrement) {
-                    Text(strings["programs.increment_change"])
+            if (onSwap != null) {
+                TextButton(onClick = onSwap) {
+                    Text(strings["programs.swap_action"])
                 }
             }
         }

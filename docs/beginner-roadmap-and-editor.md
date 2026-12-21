@@ -29,6 +29,16 @@ dialog was removed because it repeated the Beginner card. The style help dialog
 states once that styles are not roadmap stages. The top-bar **Edit** action is hidden on
 the Programs tab, where editing controls are already on the screen.
 
+Revision 6: **Programs tab overview and quick exercise swap.** The Workout tab stays
+minimal, but the Programs tab now shows the active program at a glance: program name,
+summary, day cards with exercises and weights, then the secondary browse/create
+actions, and finally the Training style card. Each exercise row has a **Swap** action
+that opens a picker with the other main lifts and a custom name field. Swapping in a
+built-in program saves a copy in My programs and makes it active; swapping in a custom
+program edits it in place. History and the weights of other exercises stay. The
+template syntax help and built-in template comments now describe one language only;
+older custom programs with language tags still parse for compatibility (section 3.10).
+
 This note plans two related pieces of work:
 
 1. A beginner-to-advanced **5×5 Strength roadmap**. A complete beginner follows the
@@ -497,6 +507,72 @@ On the Programs tab the action is hidden because that screen already has its own
   does not replace it.
 - This action is an entry point only. Phase 4 adds clipboard copy and paste to the same
   editor.
+
+### 3.10 Programs tab overview and quick exercise swap (Phase 1 follow-up)
+
+User feedback: the Workout tab should stay minimal, but the Programs tab must show the
+active training program at a glance, and changing a few exercises (for example, no
+equipment for bench press) must be easy.
+
+**Layout order in `ProgramActive`**
+
+1. Roadmap row (unchanged).
+2. Active program card: name, **Active** badge, description, summary line
+   `programs.overview_meta` — "{count} days · Next: {next}", and the existing
+   **Edit** / **Copy and edit** and **Delete** actions. The duplicate "Current program"
+   label was removed because the card already says **Active**.
+3. Day cards with the current weights and compact exercise rows.
+4. Secondary row: **Find programs** and **Create a program**.
+5. **Training style** card (`PeriodizationProgramSection`) last, so rule settings no
+   longer push the program itself below the first screen.
+
+**Exercise row**
+
+- Left: exercise name, sets × reps, and for weighted exercises an inline text button
+  combining the increment and **Change** (for example "Increment +2.5 kg · Change ›")
+  that opens the existing increment dialog.
+- Right: current weight and a **Swap** text button (`programs.swap_action`).
+- Swap is hidden while a workout is active (`programs.locked_active_workout` is shown
+  in the program card). This keeps one rule: during a workout, only logging changes
+  the session; lasting plan changes happen outside a workout.
+
+**Swap dialog**
+
+- Title: `programs.swap_title` with the current exercise name.
+- Body: `programs.swap_description`; a copy note (`programs.swap_copy_note`) only when
+  the active program is built-in.
+- Built-in choices: the five catalog lifts (`squat`, `bench`, `row`, `ohp`, `deadlift`)
+  except the current exercise and lifts already present on that day. Unusable choices
+  are hidden instead of shown disabled.
+- Custom choice: a single-line name field (`programs.swap_custom_label`,
+  `programs.swap_custom_hint`) and `programs.swap_confirm`.
+- Parser errors (for example a duplicate exercise on the same day) appear in the
+  dialog; the dialog stays open for a new choice.
+
+**How a swap is saved**
+
+- `ProgramTemplateEditor.replaceExerciseName(text, dayIndex, exerciseIndex, newName)`
+  in `core/ProgramTemplate.kt` replaces only the first field of the selected exercise
+  line. Sets, reps, starting weight, increment, rest, comments, and indentation stay.
+- `FreeLiftViewModel.swapActiveExercise` validates the edited text with
+  `ProgramTemplateParser`. For a built-in program it saves a copy in My programs and
+  activates it; for a custom program it edits that program in place.
+- History is never changed. Progress entries for exercises that remain keep their
+  weights. A newly added exercise starts at its template line weight or its existing
+  saved weight when the app already knows it.
+- Research pattern: Hevy, Strong, Boostcamp, StrongLifts, Liftosaur, and Jefit all put
+  the routine or program structure in an overview and offer an exercise swap close to
+  the exercise; built-in or coach programs are copied or saved as the user's version
+  before lasting changes. FreeLift follows a text-first version of that pattern without
+  a drag-and-drop builder.
+
+**Template help language bug**
+
+The editor help (`editor.help` in every pack) and built-in template comments no longer
+show `[ko] ... | [en] ...` examples or other-language instructions. The help describes
+one language, and built-in exercises use an ID or the name in the current language.
+The parser still accepts language tags and legacy untagged multilingual text for old
+custom programs and imports, but the editor no longer advertises that syntax.
 
 ### 3.6 Stall detection and stage transition (Phase 2 and Phase 3)
 

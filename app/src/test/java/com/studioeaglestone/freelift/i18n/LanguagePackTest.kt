@@ -149,6 +149,23 @@ class LanguagePackTest {
     }
 
     @Test
+    fun `template syntax help and built-in templates do not describe other languages`() {
+        val localeTag = Regex("\\[[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?]")
+        for ((locale, pack) in loadPacks()) {
+            val help = pack.strings.getValue("editor.help")
+            assertFalse("$locale help has locale tags", localeTag.containsMatchIn(help))
+            assertFalse("$locale help mentions [locale]", help.contains("[locale]"))
+            assertFalse("$locale help has language tag hint", help.contains("[언어코드]"))
+        }
+        for ((locale, templates) in TestLanguagePacks.templates) {
+            for ((id, text) in templates) {
+                assertFalse("$locale/$id has locale tags", localeTag.containsMatchIn(text))
+                assertFalse("$locale/$id mentions [locale]", text.contains("[locale]"))
+            }
+        }
+    }
+
+    @Test
     fun `every term marker has glossary entries in its pack`() {
         val marker = Regex("\\{term_([a-z0-9_]+)\\}")
         val packs = loadPacks()
