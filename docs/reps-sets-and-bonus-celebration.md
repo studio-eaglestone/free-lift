@@ -56,7 +56,7 @@ The per-set work from the previous change already covers most of the input needs
   (`WorkoutScreen.kt:1448`). The overlay draws 90 rectangles for 1600 ms
   (`Celebration.kt:21-22`, `Celebration.kt:59-108`) and stops when system animators are off
   (`Celebration.kt:66`). The celebration setting and `!hasFailure(session)` gate both the
-  overlay (`MainActivity.kt:215-216`). The cheer sound was later removed.
+  overlay and the completion chime (`MainActivity.kt:215-216`).
 
 Gaps found against the user's questions:
 
@@ -235,7 +235,7 @@ alone: the status label and the next-weight line carry the meaning.
 | Duration | 1.6 s | 2.4 s |
 | Emission | one top spread | top spread plus two side bursts |
 | Palette | current 6 colors | current colors plus gold and white sparkles |
-| Sound | none | none |
+| Sound | short chime once | short chime once (no new sound asset) |
 | Summary | title + stats | title + stats + bonus line |
 
 Sparkle layer:
@@ -255,7 +255,7 @@ Gates (all must pass for any motion):
 2. The **Workout celebration animation** setting is on.
 3. System animators are enabled (`ValueAnimator.areAnimatorsEnabled()`).
 
-The bonus line follows the existing celebration rule: the celebration shows only
+The bonus line and the chime follow the existing celebration rule: the chime plays only
 when the setting is on and the session has no failure. With system animations off, the
 motion is skipped and the bonus line remains.
 
@@ -321,9 +321,9 @@ Add pure functions in core for the derived values so UI and tests share one sour
 2. **Two celebration tiers: Met plan and Above plan.** Above plan uses 180 paper pieces,
    48 sparkles, 2.4 seconds, top and side bursts, gold/white accents, and an **Above plan**
    card with the exact bonus. No rare **Big day** tier was added.
-3. **No sound.** Both tiers are silent. No sound
+3. **One short chime only.** Both tiers play the same short two-note chime once. No new sound
    asset or louder fanfare is used; research favors restraint in repeated gym feedback and
-   the existing celebration switch already turns both motion and sound off. The settings
+   the existing celebration switch turns both motion and sound off. The settings
    description now states that extra reps show a larger burst with sparkles.
 4. **Remove an uncompleted extra set.** When an added set is not completed, the exercise
    card shows **Remove extra set**. A completed extra set also gets **Delete** in its edit

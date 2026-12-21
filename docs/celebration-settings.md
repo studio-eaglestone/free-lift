@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; the cheer sound was removed, so completion is silent; vibration switch deferred).
+Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; short original two-note chime `res/raw/celebration_chime.ogg`; vibration switch deferred).
 
 Status date: 2026-12-20
 
@@ -53,7 +53,7 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   accent colors plus a few neutrals. No endless rain.
 - Render as a non-blocking overlay behind/around the summary. Do not block buttons or steal focus.
 - Always show the normal completion title and summary without animation. Confetti is decorative.
-- Skip confetti when any set failed or was left incomplete (including an early
+- Skip confetti and the chime when any set failed or was left incomplete (including an early
   finish), so a failed workout does not get a celebration.
 - Skip confetti when any of these conditions is true:
   - the workout has a failed or incomplete set (`WorkoutInsights.hasFailure(session)`), or
@@ -64,7 +64,11 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   are off, show the static completion state and optionally a short note in Settings.
 - Stop the effect when the screen leaves composition or the app is backgrounded. Do not keep a
   frame loop running after the burst.
-- Finishing a workout plays no sound. The celebration is visual only and follows the switch and system animation setting above.
+- The celebration switch also plays a short two-note chime ("ba-bam", about half a second) when a
+  successful summary opens (no failed or incomplete sets). It has no voice. `CelebrationSound` plays it with media usage, so it follows media
+  volume and mute. It plays even when system animations are off, because only the confetti motion is
+  skipped then. Both celebration tiers play this same chime once; no extra sound asset is added.
+- Sound source: an original two-note chime generated for FreeLift (G5 then C6, about 0.5 s OGG Vorbis). No third-party recording is used.
 - Above plan tier: when the session is clean and extra reps or seconds exceed the plan, the
   overlay uses 180 paper pieces, 48 slowly twinkling gold/white sparkles, 2.4 seconds, and top
   plus side bursts. The summary also shows an **Above plan** card with the exact bonus reps

@@ -338,7 +338,7 @@
       "rest_timer_sound": "Rest timer sound",
       "rest_timer_sound_description": "Play the boxing-bell sound when a rest period ends.",
       "celebration_animation": "Workout celebration animation",
-      "celebration_animation_description": "Complete every set without a miss for confetti. Above-plan sets get a bigger show.",
+      "celebration_animation_description": "Complete every set without a miss for confetti and a short two-note chime. Above-plan sets get a bigger show.",
       "periodization": "Planned deload",
       "periodization_description": "Add a lighter deload week after training.",
       "periodization_enabled": "Plan deload weeks",

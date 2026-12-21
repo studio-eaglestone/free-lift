@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -86,6 +87,7 @@ import com.studioeaglestone.freelift.core.isRoadmapProgram
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
+import com.studioeaglestone.freelift.data.CelebrationSound
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.cycleWeeksFor
 import com.studioeaglestone.freelift.data.failureMode
@@ -1705,6 +1707,12 @@ fun WorkoutSummaryDialog(
     onDismiss: () -> Unit,
 ) {
     var celebrationVisible by remember(session.finishedAt) { mutableStateOf(true) }
+    val context = LocalContext.current
+    LaunchedEffect(session.finishedAt, celebrationEnabled) {
+        if (celebrationEnabled) {
+            CelebrationSound.play(context)
+        }
+    }
     val stats = remember(session) { WorkoutInsights.summaryStats(session) }
     val sessionBonus = remember(session) { WorkoutInsights.sessionBonus(session) }
     val abovePlan = sessionBonus.hasBonus

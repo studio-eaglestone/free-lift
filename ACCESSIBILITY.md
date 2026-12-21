@@ -19,11 +19,11 @@ accessibility support in the app, known limits, and how to report a barrier.
   cycle cards and history calendar days also provide combined descriptions. Tab
   icons are decorative and are paired with visible text labels.
 - **Workout feedback controls:** the rest timer bell and the workout celebration
-  (confetti, with no sound) can be turned off in **Settings > Workout feedback**.
-  Vibration stays on. When system animations are off, confetti and sparkles do not
-  move and the completion summary, including the Above plan card, still works.
-  The Above plan celebration is short, non-blocking, plays no sound, and twinkles
-  slowly without rapid flashes.
+  (confetti and a short chime, with no voice) can be turned off in
+  **Settings > Workout feedback**. Vibration stays on. When system animations are
+  off, confetti and sparkles do not move and the completion summary, including the
+  Above plan card, still works. The Above plan celebration is short, non-blocking,
+  uses the same single chime, and twinkles slowly without rapid flashes.
 - **Text and controls:** screens use Android Compose text that follows system
   font scaling, and standard Material 3 buttons, switches, chips, and text
   fields follow Android touch target guidance.
@@ -42,8 +42,8 @@ accessibility support in the app, known limits, and how to report a barrier.
   screen and language. Some dense rows may wrap or scroll awkwardly.
 - Rest timer vibration cannot be turned off separately from the timer. The bell
   sound can be turned off.
-- Confetti is skipped or still when system animations are off. Workout completion
-  plays no sound.
+- Confetti is skipped or still when system animations are off; the chime still
+  plays unless the celebration switch is off.
 - Accessibility testing with external keyboards and switch devices is not done.
 
 ## Report an accessibility barrier
