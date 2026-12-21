@@ -300,4 +300,140 @@ class WorkoutEngineTest {
         data = engine.adjustWeight(data, plank, -2.5, WeightUnit.KG)
         assertEquals(0.0, data.weightFor(plank), 0.001)
     }
+
+    @Test
+    fun `actual reps are stored per set and used for volume`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 7)
+        repeat(4) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(listOf(7, 5, 5, 5, 5), entry.repsPerSet)
+        assertEquals(5, entry.completedSets)
+        assertEquals(0, entry.extraSets)
+        assertFalse(entry.failed)
+        assertEquals(60.0 * 27, HistoryStats.entryVolumeKg(entry), 0.001)
+        assertEquals(62.5, finished.progress.getValue("squat").weightKg, 0.001)
+    }
+
+    @Test
+    fun `reps below target mark the exercise failed and keep the weight`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 4)
+        repeat(4) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertTrue(entry.failed)
+        assertEquals(60.0, finished.progress.getValue("squat").weightKg, 0.001)
+        assertEquals(1, finished.progress.getValue("squat").consecutiveFailures)
+    }
+
+    @Test
+    fun `completed set reps can be corrected before finishing`() {
+        var data = AppData()
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program)
+        data = engine.setCompletedReps(data, "squat", setIndex = 0, reps = 8, now = 100L, program = program)
+        assertEquals(listOf(8), data.activeWorkout?.completedReps?.get("squat"))
+
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+        assertEquals(8, finished.history.first().entries.first { it.exerciseId == "squat" }.repsPerSet.first())
+    }
+
+    @Test
+    fun `extra set is available after planned sets and does not fail a short extra set`() {
+        val squat = program.exercisesFor(0).first { it.id == "squat" }
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        repeat(2) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        assertEquals(data, engine.addExtraSet(data, "squat", now = 100L, program = program))
+
+        repeat(3) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        assertEquals(1, data.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(6, data.activeWorkout?.totalSets(squat))
+        assertEquals(data, engine.addExtraSet(data, "squat", now = 100L, program = program))
+
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 3)
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(6, entry.completedSets)
+        assertEquals(5, entry.targetSets)
+        assertEquals(1, entry.extraSets)
+        assertEquals(listOf(5, 5, 5, 5, 5, 3), entry.repsPerSet)
+        assertFalse(entry.failed)
+        assertEquals(62.5, finished.progress.getValue("squat").weightKg, 0.001)
+    }
+
+    @Test
+    fun `remove extra set removes only an uncompleted added set`() {
+        val squat = program.exercisesFor(0).first { it.id == "squat" }
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        assertEquals(data, engine.removeExtraSet(data, "squat", now = 100L, program = program))
+
+        repeat(5) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        assertEquals(1, data.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(6, data.activeWorkout?.totalSets(squat))
+
+        val removed = engine.removeExtraSet(data, "squat", now = 100L, program = program)
+        assertNull(removed.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(5, removed.activeWorkout?.totalSets(squat))
+        assertEquals(removed, engine.removeExtraSet(removed, "squat", now = 100L, program = program))
+
+        var completedExtra = engine.addExtraSet(removed, "squat", now = 100L, program = program)
+        completedExtra = engine.completeSet(completedExtra, "squat", now = 100L, program = program, reps = 7)
+        assertEquals(6, completedExtra.activeWorkout?.completedSets?.get("squat"))
+        assertEquals(completedExtra, engine.removeExtraSet(completedExtra, "squat", now = 100L, program = program))
+
+        val finished = engine.finishWorkout(removed, now = 200L, unit = WeightUnit.KG, program = program)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(0, entry.extraSets)
+        assertEquals(5, entry.completedSets)
+        assertFalse(entry.failed)
+    }
+
+    @Test
+    fun `remove completed extra set deletes only a completed added set`() {
+        var data = AppData(progress = mapOf("squat" to ExerciseProgress(60.0)))
+        data = engine.startWorkout(data, now = 100L)
+        repeat(5) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        assertEquals(data, engine.removeCompletedExtraSet(data, "squat", setIndex = 4, now = 100L, program = program))
+
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 7)
+        assertEquals(data, engine.removeCompletedExtraSet(data, "squat", setIndex = 6, now = 100L, program = program))
+
+        val removed = engine.removeCompletedExtraSet(data, "squat", setIndex = 5, now = 100L, program = program)
+        assertEquals(5, removed.activeWorkout?.completedSets?.get("squat"))
+        assertNull(removed.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(listOf(5, 5, 5, 5, 5), removed.activeWorkout?.completedReps?.get("squat"))
+        val finished = engine.finishWorkout(removed, now = 200L, unit = WeightUnit.KG, program = program)
+        val entry = finished.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(0, entry.extraSets)
+        assertEquals(5, entry.completedSets)
+        assertFalse(entry.failed)
+
+        var twoExtras = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        twoExtras = engine.completeSet(twoExtras, "squat", now = 100L, program = program, reps = 8)
+        val removedFirst = engine.removeCompletedExtraSet(twoExtras, "squat", setIndex = 5, now = 100L, program = program)
+        assertEquals(1, removedFirst.activeWorkout?.extraSets?.get("squat"))
+        assertEquals(6, removedFirst.activeWorkout?.completedSets?.get("squat"))
+        assertEquals(listOf(5, 5, 5, 5, 5, 8), removedFirst.activeWorkout?.completedReps?.get("squat"))
+    }
+
+    @Test
+    fun `weight lower limit follows the equipment bar weight`() {
+        val squat = program.exercisesFor(0).first { it.id == "squat" }
+        val data = AppData(progress = mapOf("squat" to ExerciseProgress(15.0)))
+        val customBar = engine.adjustWeight(data, squat, -2.5, WeightUnit.KG, barWeightKg = 15.0)
+        assertEquals(15.0, customBar.weightFor(squat), 0.001)
+        val defaultBar = engine.adjustWeight(data, squat, -2.5, WeightUnit.KG)
+        assertEquals(20.0, defaultBar.weightFor(squat), 0.001)
+    }
 }

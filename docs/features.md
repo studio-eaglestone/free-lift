@@ -13,31 +13,36 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Workout logging
 
-- The Workout tab shows the current program, next workout day, and exercises with sets, reps, and target weight.
-- Mark a set done with the round button. Each set is saved immediately.
-- Mark a set as failed. Choose the failure rule in the Programs tab's **훈련 방식** card: repeat the weight and deload 10% after three consecutive failures (default), repeat with no automatic deload, or increase the next weight by the **매 운동 증량** amount (1–10 steps of 2.5 kg or 5 lb). Planned recovery weeks are a separate switch.
-- The **훈련 방식** card also has one-tap presets (beginner 5×5, 5×5 + recovery week, wave 5×5), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase.
+- The Workout tab starts with a week strip whose header shows the weekly goal and days left, a compact planned-deload strip with expandable details, then the next workout with today's weights and a `Last:` line from the latest normal session.
+- Start workout, Complete set, and Finish workout share one docked action area at the bottom. A muted Finish early action stays at the end of the list while sets remain.
+- During a workout the header shows the day and completed working sets. Only the current exercise shows warm-up rows before its first working set, the `Last:` line, an optional goal line, and the plate calculator button. Set circles show the count inside (target before the set, actual after it), not the set number, and have 48 dp touch targets and TalkBack labels.
+- Mark a set done with a set circle or the docked button. The current exercise card has a − / + stepper for the next set's reps (5-second steps for timed exercises), with a below/above-target hint. The docked button shows the count it saves, such as **Complete set · 7 reps**.
+- Tap a completed set circle to correct its recorded reps later with the stepper dialog. Lowering any set below target marks the exercise as failed.
+- After all planned sets of an exercise are done, **+ Add set** appears on that exercise card. An extra set is optional, does not change progression, and is stored with the other recorded sets. While an added set is not completed, **Remove extra set** removes it before you finish. A completed extra set can be deleted with **Delete** in its edit dialog. Planned sets cannot be removed.
+- Mark a set as failed. Choose the failure rule in the Programs tab's **Training style** card: repeat the weight and deload 10% after three consecutive failures (default), repeat with no automatic deload, or increase the next weight by the **Increase each workout** amount (1–10 steps of 2.5 kg or 5 lb). Planned deload weeks are a separate switch.
+- The **Training style** card also has one-tap presets (beginner 5×5, 5×5 + deload week, wave 5×5), a plain-language rule summary, and a wave cycle option that starts each new cycle from the cycle start weight plus the cycle increase.
 - When a workout succeeds, the weight for the next session goes up automatically.
 - Bodyweight exercises track reps and timed exercises track seconds. Each success adds reps or seconds to the target as the program defines.
-- Cancel a workout started by mistake. Unfinished sets are recorded as failed when you finish early.
-- The workout summary shows increases, failures, deloads, the next workout, and any new badges. A short paper-confetti celebration and a CC0 cheer sound play when it opens if the celebration switch is on (confetti also needs system animations enabled).
-- The 12-week starter block tracks 36 workouts, the current week, remaining workouts, and an optional goal if every session succeeds. It is hidden on the Workout tab while planned recovery weeks are on, because the recovery card then tracks the current cycle.
-- Optional periodic recovery weeks: set them up in the Programs tab. After 4–8 training weeks (default 8), take 1–2 recovery weeks (default 1) at 90% weight with fewer sets (3 instead of 5). The training and recovery periods also accept custom values (1–24 and 1–8 weeks). Progress is frozen during recovery and normal weights return afterward. Recovery weeks can also be started early with confirmation. The Programs tab card shows the time until the recovery week, block progress, the last workout's target weights, and the cycle start date (changeable with a date picker dialog that recounts training sessions from that day). It also has a **다음 주기에 증량** switch with a **주기 증량** amount that adds weight to all weighted exercises when the next cycle starts. On the Workout tab, a recovery week shows **지금은 회복 주입니다** without blocking the workout, and the card shows the current week's goal and days left.
+- Cancel a workout started by mistake. Unfinished planned sets count as incomplete (failure for progression) when you finish early, and the finish confirmation states whether the weight repeats or still increases under the selected failure rule.
+- The workout summary shows duration and total volume (or the set count when volume is 0), per-exercise outcomes (Met plan, Above plan, Missed target, Incomplete, Marked failed), planned vs actual reps or sets, deloads, the next workout, and any new badges. Extra reps or sets add an **Above plan** card with the exact bonus reps or seconds and bonus volume. A short paper-confetti celebration and a CC0 cheer sound play when it opens only if every planned set succeeded and the celebration switch is on (confetti also needs system animations enabled). Above-plan sessions get a longer, larger burst with sparkles and side bursts, with the same single cheer sound.
+- The 12-week starter block tracks 36 workouts, the current week, remaining workouts, and an optional goal if every session succeeds. It is hidden on the Workout tab while planned deload weeks are on, because the deload strip then tracks the current cycle.
+- Optional planned deload weeks: set them up in the Programs tab. After 4–8 training weeks (default 8), take 1–2 deload weeks (default 1) at 90% weight with fewer sets (3 instead of 5). The training and deload periods also accept custom values (1–24 and 1–8 weeks). Progress is frozen during deload and normal weights return afterward. Deload weeks are training weeks, not rest weeks, and can be started early with confirmation. The Programs tab card shows the time until the deload week, cycle progress, the last workout's target weights, and the cycle start date (changeable with a date picker dialog that recounts training sessions from that day). It also has an **Increase weight next cycle** switch with a **Cycle increase** amount that adds weight to all weighted exercises when the next cycle starts. On the Workout tab, the compact deload strip has countdown and progress with expandable details; the underlined Deload word is a link that opens a short plain-language explanation dialog. During a deload workout a short banner shows the completed count, reduced load, and reduced set count without blocking the workout.
 
 ## Rest timer
 
-- Starts after each set and after each warm-up set.
-- Shows the remaining time in a bar at the bottom of the workout screen.
-- Add or subtract 15 seconds, or skip the rest.
+- Starts after every working set except the last working set of the workout, and after each warm-up set.
+- The rest panel replaces the docked action area and names the next set, warm-up, or exercise with its target.
+- Add or subtract 15 seconds, or skip the rest. Completing the final working set stops any running rest.
 - A failed set gets extra rest.
 - Plays a CC0 boxing-bell sound and vibrates when it finishes. The sound can be turned off in Settings; vibration stays on.
 
 ## Warm-ups and calculators
 
-- Warm-up rows appear before working sets for each exercise when warm-up display is on in Settings. The Settings toggle includes its source note.
-- Warm-up sets use working-weight percentages: empty bar × 5, 50% × 3, 75% × 1 (deadlift 70% × 2). This is a simplified mix of ExRx.net and Starting Strength/StrongLifts practice, not an official standard. See [warmup-review.md](warmup-review.md).
-- Warm-up calculator and plate calculator are available during a workout.
-- The plate calculator shows plates per side and reports weight that cannot be loaded with the selected plates.
+- Warm-up rows appear only on the current exercise card before its first working set while a workout is active when warm-up display is on in Settings. The Settings toggle includes its source note.
+- Warm-up sets use working-weight percentages: empty bar × 5, 50% × 3, 75% × 1 (deadlift 70% × 2). The bar weight comes from the saved **My equipment** setting for the current unit, and the same bar is the lowest working weight in the workout. This is a simplified mix of ExRx.net and Starting Strength/StrongLifts practice, not an official standard. See [warmup-review.md](warmup-review.md).
+- Warm-up calculator and plate calculator are available for the current exercise during a workout.
+- The plate calculator opens as a bottom sheet with the exact or closest load, a per-side plate diagram and text list, an editable target weight, a bar weight change action, and a link to **My equipment**. It uses the saved bar weight and plate counts for the current unit (kg or lb), never suggests plates the user does not own, and never changes the workout weight.
+- **My equipment** is available from the calculator and from Settings › Plate calculator. It stores one bar weight, plate sizes, and pairs per side separately for kg and lb. Any plate size can be removed, including standard sizes, and added again later; **Reset to typical gym** restores the default bar weight and plate list. Equipment settings are saved on the device and included in JSON backups.
 - Switch between kg and lb in Settings. The change applies to weights, increments, and calculators.
 
 ## Schedule and reminders
@@ -58,7 +63,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 - Weekly report with sessions, volume, and comparison with last week.
 - Attendance calendar with workout, rest day, scheduled, today, and in-progress markers. Recovery-week workout days use a separate color and are grouped together per week, with the recovery count in the month summary.
 - Weekly streak, total workouts, total volume, badges, and goal weights.
-- Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order.
+- Open a session from the list or calendar to edit its weights, targets, completed sets, or failure mark, or delete it with confirmation and an Undo snackbar. Editing does not change current working weights or the next workout order. Sessions with actual reps that differ from the target or with extra sets show the reps recorded per set, and volume uses the recorded reps.
 - Export your history as JSON.
 
 ## Onboarding
@@ -70,7 +75,7 @@ FreeLift is a local-first strength training log for Android. Every feature is fr
 
 ## Backup and import
 
-- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback switches, periodic recovery week settings, failure rule, per-workout increase, next-cycle increase, cycle start weight mode, per-exercise increments, and workout reminder settings.
+- Export and import FreeLift JSON backups from Settings. Backups include workout history, custom programs, language choice, weight unit, default rest time, warm-up display, workout feedback switches, planned deload settings, equipment profiles, failure rule, per-workout increase, next-cycle increase, cycle start weight mode, per-exercise increments, and workout reminder settings.
 - Import workout history in CSV or JSON format exported from other apps. The app detects the format automatically and skips duplicate sessions.
 - Older saved data and backups are cleaned of an old third-party app name on load or import.
 - Restore a backup or import history only when you choose a file.

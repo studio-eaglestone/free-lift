@@ -3,16 +3,20 @@ package com.studioeaglestone.freelift.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,8 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -40,7 +46,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,14 +60,20 @@ import com.studioeaglestone.freelift.core.Achievement
 import com.studioeaglestone.freelift.core.ActiveWorkout
 import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
+import com.studioeaglestone.freelift.core.DeloadPhase
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
-import com.studioeaglestone.freelift.core.PlateCalculator
+import com.studioeaglestone.freelift.core.HistoryStats
+import com.studioeaglestone.freelift.core.PeriodizationCalculator
+import com.studioeaglestone.freelift.core.SessionBonus
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WarmupCalculator
 import com.studioeaglestone.freelift.core.WarmupSet
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
+import com.studioeaglestone.freelift.core.WorkoutEngine
+import com.studioeaglestone.freelift.core.WorkoutInsights
+import com.studioeaglestone.freelift.core.WorkoutOutcome
 import com.studioeaglestone.freelift.core.WorkoutSchedule
 import com.studioeaglestone.freelift.core.WorkoutSession
 import com.studioeaglestone.freelift.core.dayAnchorMillis
@@ -70,6 +85,7 @@ import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutScreen(
     viewModel: FreeLiftViewModel,
@@ -78,6 +94,7 @@ fun WorkoutScreen(
 ) {
     val data = viewModel.data
     val unit = viewModel.settings.unit
+    val barWeightKg = viewModel.equipmentBarKg(unit)
     val active = data.activeWorkout
     val program = viewModel.program(data.activeProgramId, strings.current.locale)
         ?: viewModel.activeProgram(strings.current.locale)
@@ -88,15 +105,50 @@ fun WorkoutScreen(
     val showCycle = data.activeProgramId == DEFAULT_PROGRAM_ID
     val showStarterCycle = showCycle && !viewModel.settings.periodicDeloadEnabled
     val failureDeloadActive = viewModel.settings.failureMode() == FailureMode.REPEAT_DELOAD
+    val failureIncreases = viewModel.settings.failureMode() == FailureMode.INCREASE
 
     var plateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var returnPlateExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var equipmentReturnToPlate by rememberSaveable { mutableStateOf(false) }
+    var showEquipmentEditor by rememberSaveable { mutableStateOf(false) }
     var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
     var showCancelConfirm by rememberSaveable { mutableStateOf(false) }
     var showEarlyDeloadConfirm by rememberSaveable { mutableStateOf(false) }
+    var repsDialogExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var repsDialogSetIndex by rememberSaveable { mutableStateOf(-1) }
+    var pendingRepsKey by rememberSaveable { mutableStateOf("") }
+    var pendingRepsValue by rememberSaveable { mutableStateOf(0) }
 
-    val allSetsDone = active != null && exercises.all { exercise ->
-        (active.completedSets[exercise.id] ?: 0) >= exercise.sets
+    val allSetsDone = active != null && !WorkoutInsights.hasRemainingSets(exercises, active)
+    val progress = active?.let { WorkoutInsights.setProgress(exercises, it) }
+    val currentExercise = active?.let { workout ->
+        exercises.firstOrNull { exercise ->
+            (workout.completedSets[exercise.id] ?: 0) < workout.totalSets(exercise)
+        }
     }
+    val currentSetKey = currentExercise?.let { exercise ->
+        "${exercise.id}#${active.startedAt}#${active.completedSets[exercise.id] ?: 0}"
+    }
+    val currentTargetValue = currentExercise?.let { data.targetFor(it) } ?: 0
+    val currentPendingValue = if (currentSetKey != null && pendingRepsKey == currentSetKey && pendingRepsValue > 0) {
+        pendingRepsValue.coerceIn(1, WorkoutEngine.MAX_SET_VALUE)
+    } else {
+        currentTargetValue
+    }
+    val restTarget = active?.let { workout ->
+        WorkoutInsights.nextRestTarget(
+            exercises = exercises,
+            active = workout,
+            warmupEnabled = viewModel.settings.warmupEnabled,
+            unit = unit,
+            weightFor = { exercise -> viewModel.workingWeightKg(exercise) },
+            targetFor = { exercise -> data.targetFor(exercise) },
+            barWeightKg = barWeightKg,
+        )
+    }
+    val restSeconds = viewModel.restRemainingSeconds
+    val showRestPanel = active != null && restSeconds != null && !allSetsDone && restTarget != null
+
     val now = System.currentTimeMillis()
     val todayStart = CycleMath.startOfDayMillis(now)
     val finishedToday = data.history.any { session -> session.dayAnchorMillis() >= todayStart }
@@ -125,14 +177,35 @@ fun WorkoutScreen(
         }
         else -> null
     }
+    val lastFinished = data.history.maxByOrNull { it.finishedAt }
+    val showOverdueHint = active == null &&
+        lastFinished != null &&
+        WorkoutSchedule.daysUntil(lastFinished.dayAnchorMillis(), now) >= 7
+    val lastResultLines = exercises.associate { exercise ->
+        exercise.id to WorkoutInsights.lastNormalEntry(data.history, exercise.id)
+            ?.let { entry -> lastResultLine(entry, strings, unit) }
+    }
+    val periodizationDeloadSets = maxDeloadSetsFor(
+        program.days.flatMap { it.exercises }.maxOfOrNull { it.sets } ?: 5,
+    )
+    val periodizationStatus = if (viewModel.settings.periodicDeloadEnabled) {
+        PeriodizationCalculator.status(
+            data = data,
+            periodicDeloadEnabled = true,
+            trainingWeeks = viewModel.settings.trainingWeeks,
+            deloadWeeks = viewModel.settings.deloadWeeks,
+        )
+    } else {
+        null
+    }
 
-    Box(modifier = modifier) {
+    Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-                .padding(bottom = if (viewModel.restRemainingSeconds != null) 88.dp else 0.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (active == null) {
@@ -143,32 +216,63 @@ fun WorkoutScreen(
                         unit = unit,
                         strings = strings,
                         now = now,
-                        showWeekDaysLeft = viewModel.settings.periodicDeloadEnabled,
                     )
                 }
-            } else {
-                WeekStrip(data = data, strings = strings, now = now, compact = true)
-            }
+                PeriodizationCard(
+                    data = data,
+                    settings = viewModel.settings,
+                    strings = strings,
+                    now = now,
+                    activeWorkout = false,
+                    deloadSets = periodizationDeloadSets,
+                    onStartEarly = { showEarlyDeloadConfirm = true },
+                )
 
-            val periodizationDeloadSets = maxDeloadSetsFor(
-                program.days.flatMap { it.exercises }.maxOfOrNull { it.sets } ?: 5,
-            )
-            PeriodizationCard(
-                data = data,
-                settings = viewModel.settings,
-                strings = strings,
-                now = now,
-                activeWorkout = active != null,
-                deloadSets = periodizationDeloadSets,
-                onStartEarly = { showEarlyDeloadConfirm = true },
-            )
-
-            if (active == null) {
                 Text(
                     text = strings["workout.next"],
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    text = strings.format(
+                        "workout.next_date",
+                        "date" to nextDateLabel,
+                        "day" to dayTitle,
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                nextSubline?.let { subline ->
+                    Text(
+                        text = subline,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (showOverdueHint) {
+                    val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT
+                    Text(
+                        text = strings.format("periodization.overdue_hint", "load" to load.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                exercises.forEach { exercise ->
+                    PreviewExerciseCard(
+                        exercise = exercise,
+                        weightKg = viewModel.workingWeightKg(exercise),
+                        targetValue = data.targetFor(exercise),
+                        lastResultText = lastResultLines[exercise.id],
+                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS && failureDeloadActive) {
+                            data.progress[exercise.id]?.consecutiveFailures ?: 0
+                        } else {
+                            0
+                        },
+                        unit = unit,
+                        strings = strings,
+                    )
+                }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -187,164 +291,275 @@ fun WorkoutScreen(
                         )
                     }
                 }
-            }
-            Text(
-                text = if (active == null) {
-                    strings.format(
-                        "workout.next_date",
-                        "date" to nextDateLabel,
-                        "day" to dayTitle,
-                    )
-                } else {
-                    dayTitle
-                },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            nextSubline?.let { subline ->
-                Text(
-                    text = subline,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val setsDone = strings.format(
+                    "workout.sets_done",
+                    "done" to (progress?.done ?: 0).toString(),
+                    "total" to (progress?.total ?: 0).toString(),
                 )
-            }
-            if (active != null && showStarterCycle) {
                 Text(
-                    text = cycleActiveSummary(data, strings, now),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = if (dayTitle.isBlank()) setsDone else "$dayTitle · $setsDone",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                 )
-            }
-
-            if (active == null) {
-                exercises.forEach { exercise ->
-                    PreviewExerciseCard(
-                        exercise = exercise,
-                        weightKg = viewModel.workingWeightKg(exercise),
-                        targetValue = data.targetFor(exercise),
-                        failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS && failureDeloadActive) {
-                            data.progress[exercise.id]?.consecutiveFailures ?: 0
-                        } else {
-                            0
-                        },
-                        unit = unit,
-                        strings = strings,
-                    )
-                }
-                Button(
-                    onClick = viewModel::startWorkout,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                ) {
-                    Text(strings["workout.start"])
-                }
-            } else {
-                val currentExercise = exercises.firstOrNull { exercise ->
-                    (active.completedSets[exercise.id] ?: 0) < exercise.sets
-                }
+                PeriodizationCard(
+                    data = data,
+                    settings = viewModel.settings,
+                    strings = strings,
+                    now = now,
+                    activeWorkout = true,
+                    deloadSets = periodizationDeloadSets,
+                    onStartEarly = { showEarlyDeloadConfirm = true },
+                )
 
                 exercises.forEach { exercise ->
+                    val isCurrent = exercise.id == currentExercise?.id
+                    val weightKg = viewModel.workingWeightKg(exercise)
+                    val goalText = if (isCurrent) {
+                        WorkoutInsights.goalRemainingKg(data.goalWeightsKg[exercise.id], weightKg)?.let { remaining ->
+                            strings.format(
+                                "workout.goal_remaining",
+                                "goal" to WeightMath.format(data.goalWeightsKg.getValue(exercise.id), unit),
+                                "remaining" to WeightMath.formatPrecise(remaining, unit),
+                            )
+                        }
+                    } else {
+                        null
+                    }
                     ExerciseCard(
                         exercise = exercise,
                         activeWorkout = active,
-                        weightKg = viewModel.workingWeightKg(exercise),
+                        weightKg = weightKg,
                         targetValue = data.targetFor(exercise),
                         failureCount = if (exercise.type == ExerciseType.WEIGHT_REPS && failureDeloadActive) {
                             data.progress[exercise.id]?.consecutiveFailures ?: 0
                         } else {
                             0
                         },
-                        isCurrent = exercise.id == currentExercise?.id,
+                        isCurrent = isCurrent,
                         unit = unit,
                         strings = strings,
-                        onCompleteSet = { viewModel.completeSet(exercise.id) },
+                        lastResultText = if (isCurrent) lastResultLines[exercise.id] else null,
+                        goalText = goalText,
+                        pendingValue = if (isCurrent) currentPendingValue else data.targetFor(exercise),
+                        increasesOnFailure = failureIncreases,
+                        onAdjustPendingReps = { direction ->
+                            val key = "${exercise.id}#${active.startedAt}#${active.completedSets[exercise.id] ?: 0}"
+                            val target = data.targetFor(exercise)
+                            val base = if (pendingRepsKey == key && pendingRepsValue > 0) {
+                                pendingRepsValue
+                            } else {
+                                target
+                            }
+                            val step = if (exercise.type == ExerciseType.TIME) 5 else 1
+                            pendingRepsKey = key
+                            pendingRepsValue = (base + direction * step).coerceIn(1, WorkoutEngine.MAX_SET_VALUE)
+                        },
+                        onCompleteSet = { viewModel.completeSet(exercise.id, currentPendingValue) },
+                        onEditSetReps = { index ->
+                            repsDialogExerciseId = exercise.id
+                            repsDialogSetIndex = index
+                        },
+                        onAddExtraSet = { viewModel.addExtraSet(exercise.id) },
+                        onRemoveExtraSet = { viewModel.removeExtraSet(exercise.id) },
                         onCompleteWarmup = { viewModel.completeWarmupSet(exercise.id) },
                         onToggleFailed = { viewModel.toggleFailed(exercise.id) },
                         onAdjustWeight = { direction -> viewModel.adjustWeight(exercise.id, direction) },
                         warmupEnabled = viewModel.settings.warmupEnabled,
+                        barWeightKg = barWeightKg,
                         weightAdjustEnabled = !deloadActive,
                         onOpenPlate = { plateExerciseId = exercise.id },
                     )
                 }
 
-                if (allSetsDone) {
-                    Text(
-                        text = strings["workout.all_done"],
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        if (allSetsDone) viewModel.finishWorkout() else showFinishConfirm = true
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                ) {
-                    Text(strings["workout.finish"])
+                if (!allSetsDone) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TextButton(
+                            onClick = { showFinishConfirm = true },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                text = strings["workout.finish_early"],
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        viewModel.restRemainingSeconds?.let { seconds ->
-            RestTimerBar(
-                seconds = seconds,
+        if (showRestPanel) {
+            RestPanel(
+                seconds = restSeconds,
                 afterFailed = viewModel.restAfterFailed,
+                target = restTarget,
+                unit = unit,
                 strings = strings,
                 onSubtract = { viewModel.addRestTime(-15) },
                 onAdd = { viewModel.addRestTime(15) },
                 onSkip = viewModel::skipRest,
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
+        } else {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        when {
+                            active == null -> {
+                                Button(
+                                    onClick = viewModel::startWorkout,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp),
+                                ) {
+                                    Text(strings["workout.start"])
+                                }
+                            }
+                            allSetsDone -> {
+                                Text(
+                                    text = strings["workout.all_done"],
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Button(
+                                    onClick = viewModel::finishWorkout,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp),
+                                ) {
+                                    Text(strings["workout.finish"])
+                                }
+                            }
+                            currentExercise != null -> {
+                                Text(
+                                    text = actionContext(
+                                        exercise = currentExercise,
+                                        activeWorkout = active,
+                                        weightKg = viewModel.workingWeightKg(currentExercise),
+                                        targetValue = currentPendingValue,
+                                        unit = unit,
+                                        strings = strings,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(
+                                    onClick = { viewModel.completeSet(currentExercise.id, currentPendingValue) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp),
+                                ) {
+                                    Text(
+                                        strings.format(
+                                            if (currentExercise.type == ExerciseType.TIME) {
+                                                "workout.complete_set_with_seconds"
+                                            } else {
+                                                "workout.complete_set_with_reps"
+                                            },
+                                            "value" to currentPendingValue.toString(),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     plateExerciseId?.let { id ->
         val exercise = program.allExercises().firstOrNull { it.id == id } ?: return@let
-        val weightKg = viewModel.workingWeightKg(exercise)
-        AlertDialog(
-            onDismissRequest = { plateExerciseId = null },
-            title = { Text("${strings["workout.plate_calculator"]} · ${exercise.displayName(strings)}") },
-            text = {
-                val result = PlateCalculator.calculate(weightKg, unit)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        strings.format(
-                            "workout.plate_bar",
-                            "weight" to WeightMath.format(result.barKg, unit),
-                        ),
-                    )
-                    if (result.perSideKg.isEmpty()) {
-                        Text(strings["workout.plate_none"])
-                    } else {
-                        Text(
-                            "${strings["workout.plate_per_side"]}: " +
-                                result.perSideKg.joinToString(" + ") {
-                                    WeightMath.formatValue(it, unit)
-                                } +
-                                " ${unit.code}",
-                        )
-                    }
-                    if (WeightMath.toDisplay(result.leftoverKg, unit) > 0.01) {
-                        Text(
-                            strings.format(
-                                "workout.plate_leftover",
-                                "weight" to WeightMath.format(result.leftoverKg, unit),
-                            ),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
+        PlateCalculatorSheet(
+            exerciseName = exercise.displayName(strings),
+            workingWeightKg = viewModel.workingWeightKg(exercise),
+            unit = unit,
+            profile = viewModel.equipmentProfile(unit),
+            strings = strings,
+            onSetBarWeight = { weight -> viewModel.setBarWeight(unit, weight) },
+            onEditEquipment = {
+                returnPlateExerciseId = id
+                equipmentReturnToPlate = true
+                plateExerciseId = null
+                showEquipmentEditor = true
             },
-            confirmButton = {
-                TextButton(onClick = { plateExerciseId = null }) {
-                    Text(strings["common.close"])
+            onDismiss = { plateExerciseId = null },
+        )
+    }
+
+    if (showEquipmentEditor) {
+        EquipmentEditorDialog(
+            unit = unit,
+            profile = viewModel.equipmentProfile(unit),
+            strings = strings,
+            onSetBarWeight = { weight -> viewModel.setBarWeight(unit, weight) },
+            onSetPlatePairs = { weight, pairs -> viewModel.setPlatePairs(unit, weight, pairs) },
+            onAddPlate = { weight, pairs -> viewModel.addPlateSize(unit, weight, pairs) },
+            onRemovePlate = { weight -> viewModel.removePlateSize(unit, weight) },
+            onReset = { viewModel.resetEquipment(unit) },
+            onDismiss = {
+                showEquipmentEditor = false
+                if (equipmentReturnToPlate) {
+                    equipmentReturnToPlate = false
+                    plateExerciseId = returnPlateExerciseId
+                    returnPlateExerciseId = null
                 }
             },
         )
+    }
+
+    repsDialogExerciseId?.let { id ->
+        val exercise = program.allExercises().firstOrNull { it.id == id }
+        if (exercise != null) {
+            val activeNow = data.activeWorkout
+            val target = data.targetFor(exercise)
+            val isEdit = repsDialogSetIndex >= 0
+            val completed = activeNow?.completedSets?.get(id) ?: 0
+            val setNumber = if (isEdit) repsDialogSetIndex + 1 else completed + 1
+            val initial = if (isEdit) {
+                activeNow?.completedReps?.get(id)?.getOrNull(repsDialogSetIndex) ?: target
+            } else {
+                target
+            }
+            RepsInputDialog(
+                title = strings.format(
+                    if (exercise.type == ExerciseType.TIME) "workout.time_dialog_title" else "workout.reps_dialog_title",
+                    "set" to setNumber.toString(),
+                ),
+                initial = initial,
+                target = target,
+                isTime = exercise.type == ExerciseType.TIME,
+                isEdit = isEdit,
+                canDelete = isEdit && repsDialogSetIndex >= exercise.sets,
+                increasesOnFailure = failureIncreases,
+                strings = strings,
+                onConfirm = { value ->
+                    if (isEdit) {
+                        viewModel.setCompletedReps(id, repsDialogSetIndex, value)
+                    } else {
+                        viewModel.completeSet(id, value)
+                    }
+                    repsDialogExerciseId = null
+                },
+                onDelete = {
+                    viewModel.removeCompletedExtraSet(id, repsDialogSetIndex)
+                    repsDialogExerciseId = null
+                },
+                onDismiss = { repsDialogExerciseId = null },
+            )
+        }
     }
 
     if (showCancelConfirm) {
@@ -377,7 +592,17 @@ fun WorkoutScreen(
         AlertDialog(
             onDismissRequest = { showFinishConfirm = false },
             title = { Text(strings["workout.finish_confirm_title"]) },
-            text = { Text(strings["workout.finish_incomplete"]) },
+            text = {
+                Text(
+                    strings[
+                        if (failureIncreases) {
+                            "workout.finish_incomplete_increase"
+                        } else {
+                            "workout.finish_incomplete"
+                        }
+                    ],
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -397,34 +622,147 @@ fun WorkoutScreen(
     }
 
     if (showEarlyDeloadConfirm) {
-        val load = com.studioeaglestone.freelift.core.PeriodizationCalculator.DELOAD_LOAD_PERCENT
-        AlertDialog(
-            onDismissRequest = { showEarlyDeloadConfirm = false },
-            title = { Text(strings["periodization.start_early_confirm_title"]) },
-            text = {
-                Text(
-                    strings.format(
-                        "periodization.start_early_confirm_body",
-                        "load" to load.toString(),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showEarlyDeloadConfirm = false
-                        viewModel.startDeloadEarly()
-                    },
-                ) {
-                    Text(strings["periodization.start_early_action"])
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEarlyDeloadConfirm = false }) {
-                    Text(strings["common.cancel"])
-                }
-            },
+        val status = periodizationStatus
+        if (status != null) {
+            val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT
+            AlertDialog(
+                onDismissRequest = { showEarlyDeloadConfirm = false },
+                title = { Text(strings["periodization.start_early_confirm_title"]) },
+                text = {
+                    Text(
+                        strings.format(
+                            "periodization.start_early_confirm_body",
+                            "done" to status.trainingCompleted.toString(),
+                            "total" to status.trainingTarget.toString(),
+                            "remaining" to status.trainingRemaining.toString(),
+                            "deloadTotal" to status.deloadTarget.toString(),
+                            "load" to load.toString(),
+                            "sets" to periodizationDeloadSets.toString(),
+                            "next" to (status.blockNumber + 1).toString(),
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showEarlyDeloadConfirm = false
+                            viewModel.startDeloadEarly()
+                        },
+                    ) {
+                        Text(strings["periodization.start_early_action"])
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEarlyDeloadConfirm = false }) {
+                        Text(strings["periodization.keep_training"])
+                    }
+                },
+            )
+        }
+    }
+}
+
+private fun lastResultLine(entry: SessionEntry, strings: AppStrings, unit: WeightUnit): String? {
+    val done = entry.completedSets.toString()
+    val total = entry.targetSets.toString()
+    return when (entry.exerciseType) {
+        ExerciseType.WEIGHT_REPS -> strings.format(
+            "workout.last_result_weight",
+            "weight" to WeightMath.formatPrecise(entry.weightKg, unit),
+            "done" to done,
+            "total" to total,
         )
+        ExerciseType.REPS -> strings.format(
+            "workout.last_result_reps",
+            "done" to done,
+            "total" to total,
+            "reps" to entry.targetReps.toString(),
+        )
+        ExerciseType.TIME -> strings.format(
+            "workout.last_result_time",
+            "done" to done,
+            "total" to total,
+            "seconds" to entry.targetReps.toString(),
+        )
+    }
+}
+
+private fun actionContext(
+    exercise: Exercise,
+    activeWorkout: ActiveWorkout,
+    weightKg: Double,
+    targetValue: Int,
+    unit: WeightUnit,
+    strings: AppStrings,
+): String {
+    val total = activeWorkout.totalSets(exercise)
+    val nextSet = ((activeWorkout.completedSets[exercise.id] ?: 0) + 1).coerceAtMost(total)
+    return if (exercise.type == ExerciseType.WEIGHT_REPS) {
+        strings.format(
+            "workout.action_context_weight",
+            "exercise" to exercise.displayName(strings),
+            "set" to nextSet.toString(),
+            "total" to total.toString(),
+            "weight" to WeightMath.format(weightKg, unit),
+            "reps" to targetValue.toString(),
+        )
+    } else {
+        strings.format(
+            "workout.action_context_value",
+            "exercise" to exercise.displayName(strings),
+            "set" to nextSet.toString(),
+            "total" to total.toString(),
+            "target" to targetValueLabel(exercise.type, targetValue, strings),
+        )
+    }
+}
+
+private fun restTargetLine(
+    target: WorkoutInsights.RestTarget,
+    unit: WeightUnit,
+    strings: AppStrings,
+): String = when (target) {
+    is WorkoutInsights.RestTarget.Warmup -> strings.format(
+        "workout.rest_next_warmup",
+        "set" to target.setNumber.toString(),
+        "total" to target.totalSets.toString(),
+        "weight" to WeightMath.format(target.weightKg, unit),
+        "reps" to target.reps.toString(),
+    )
+    is WorkoutInsights.RestTarget.WorkingSet -> {
+        if (target.weightKg != null) {
+            strings.format(
+                "workout.rest_next_set_weight",
+                "set" to target.setNumber.toString(),
+                "total" to target.totalSets.toString(),
+                "exercise" to target.exercise.displayName(strings),
+                "weight" to WeightMath.format(target.weightKg, unit),
+                "reps" to target.targetValue.toString(),
+            )
+        } else {
+            strings.format(
+                "workout.rest_next_set_value",
+                "set" to target.setNumber.toString(),
+                "total" to target.totalSets.toString(),
+                "exercise" to target.exercise.displayName(strings),
+                "target" to targetValueLabel(target.exercise.type, target.targetValue, strings),
+            )
+        }
+    }
+    is WorkoutInsights.RestTarget.NextExercise -> {
+        if (target.weightKg != null) {
+            strings.format(
+                "workout.rest_next_exercise_weight",
+                "exercise" to target.exercise.displayName(strings),
+                "weight" to WeightMath.format(target.weightKg, unit),
+            )
+        } else {
+            strings.format(
+                "workout.rest_next_exercise_value",
+                "exercise" to target.exercise.displayName(strings),
+                "target" to targetValueLabel(target.exercise.type, target.targetValue, strings),
+            )
+        }
     }
 }
 
@@ -433,6 +771,7 @@ private fun PreviewExerciseCard(
     exercise: Exercise,
     weightKg: Double,
     targetValue: Int,
+    lastResultText: String?,
     failureCount: Int,
     unit: WeightUnit,
     strings: AppStrings,
@@ -458,6 +797,13 @@ private fun PreviewExerciseCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                lastResultText?.let { line ->
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (failureCount > 0) {
                     Text(
                         text = failureHint(failureCount, strings),
@@ -489,15 +835,26 @@ private fun ExerciseCard(
     isCurrent: Boolean,
     unit: WeightUnit,
     strings: AppStrings,
+    lastResultText: String?,
+    goalText: String?,
+    pendingValue: Int,
+    increasesOnFailure: Boolean,
+    onAdjustPendingReps: (Int) -> Unit,
     onCompleteSet: () -> Unit,
+    onEditSetReps: (Int) -> Unit,
+    onAddExtraSet: () -> Unit,
+    onRemoveExtraSet: () -> Unit,
     onCompleteWarmup: () -> Unit,
     onToggleFailed: () -> Unit,
     onAdjustWeight: (Int) -> Unit,
     warmupEnabled: Boolean,
+    barWeightKg: Double = WeightMath.barKg(unit),
     weightAdjustEnabled: Boolean = true,
     onOpenPlate: () -> Unit,
 ) {
     val completedSets = activeWorkout.completedSets[exercise.id] ?: 0
+    val totalSets = activeWorkout.totalSets(exercise)
+    val completedReps = activeWorkout.completedReps[exercise.id].orEmpty()
     val failed = exercise.id in activeWorkout.failedExercises
 
     Card(
@@ -529,6 +886,20 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    lastResultText?.let { line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    goalText?.let { line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (failureCount > 0) {
                         Text(
                             text = failureHint(failureCount, strings),
@@ -541,15 +912,20 @@ private fun ExerciseCard(
                     text = strings.format(
                         "workout.set_progress",
                         "done" to completedSets.toString(),
-                        "total" to exercise.sets.toString(),
+                        "total" to totalSets.toString(),
                     ),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            if (warmupEnabled && exercise.type == ExerciseType.WEIGHT_REPS) {
-                val warmups = WarmupCalculator.calculate(weightKg, unit, exercise.id)
+            if (isCurrent && completedSets == 0 && warmupEnabled && exercise.type == ExerciseType.WEIGHT_REPS) {
+                val warmups = WarmupCalculator.calculate(
+                    weightKg,
+                    unit,
+                    exercise.id,
+                    barWeightKg = barWeightKg,
+                )
                 val completedWarmups = activeWorkout.completedWarmupSets[exercise.id] ?: 0
                 if (warmups.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -575,24 +951,96 @@ private fun ExerciseCard(
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(exercise.sets) { index ->
+                repeat(totalSets) { index ->
                     val done = index < completedSets
                     val current = isCurrent && index == completedSets
                     SetCircle(
-                        index = index,
+                        setNumber = index + 1,
+                        totalSets = totalSets,
                         done = done,
                         current = current,
-                        onClick = onCompleteSet,
+                        reps = if (done) completedReps.getOrNull(index) else null,
+                        targetValue = if (current && !done) pendingValue else targetValue,
+                        isTime = exercise.type == ExerciseType.TIME,
+                        strings = strings,
+                        onClick = {
+                            if (done) onEditSetReps(index) else onCompleteSet()
+                        },
                     )
+                }
+            }
+
+            if (isCurrent && completedSets < totalSets) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SquareButton(
+                        label = "−",
+                        enabled = pendingValue > 1,
+                        a11yLabel = strings["workout.value_decrease_a11y"],
+                        onClick = { onAdjustPendingReps(-1) },
+                    )
+                    Text(
+                        text = if (exercise.type == ExerciseType.TIME) {
+                            strings.format("workout.seconds_value", "seconds" to pendingValue.toString())
+                        } else {
+                            strings.format("workout.reps_value", "reps" to pendingValue.toString())
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SquareButton(
+                        label = "+",
+                        enabled = pendingValue < WorkoutEngine.MAX_SET_VALUE,
+                        a11yLabel = strings["workout.value_increase_a11y"],
+                        onClick = { onAdjustPendingReps(1) },
+                    )
+                }
+                ValueDiffHint(
+                    value = pendingValue,
+                    target = targetValue,
+                    isTime = exercise.type == ExerciseType.TIME,
+                    increasesOnFailure = increasesOnFailure,
+                    strings = strings,
+                )
+            }
+
+            val hasUncompletedExtraSet = totalSets > exercise.sets && completedSets < totalSets
+            if (hasUncompletedExtraSet) {
+                TextButton(
+                    onClick = onRemoveExtraSet,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings["workout.remove_extra_set"])
+                }
+            }
+            if (completedSets >= totalSets) {
+                TextButton(
+                    onClick = onAddExtraSet,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings["workout.add_set"])
                 }
             }
 
             if (exercise.type == ExerciseType.WEIGHT_REPS) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SquareButton(label = "−", enabled = isCurrent && weightAdjustEnabled, onClick = { onAdjustWeight(-1) })
+                    SquareButton(
+                        label = "−",
+                        enabled = isCurrent && weightAdjustEnabled,
+                        onClick = { onAdjustWeight(-1) },
+                    )
                     Text(
                         text = WeightMath.format(weightKg, unit),
                         style = MaterialTheme.typography.headlineSmall,
@@ -600,11 +1048,26 @@ private fun ExerciseCard(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
-                    SquareButton(label = "+", enabled = isCurrent && weightAdjustEnabled, onClick = { onAdjustWeight(1) })
+                    SquareButton(
+                        label = "+",
+                        enabled = isCurrent && weightAdjustEnabled,
+                        onClick = { onAdjustWeight(1) },
+                    )
                 }
             }
 
-            if (failed) {
+            if (isCurrent && exercise.type == ExerciseType.WEIGHT_REPS) {
+                OutlinedButton(
+                    onClick = onOpenPlate,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings["workout.plate_calculator"])
+                }
+            }
+
+            if (failed && isCurrent) {
                 Text(
                     text = strings["workout.failed_marked"],
                     color = MaterialTheme.colorScheme.error,
@@ -613,29 +1076,13 @@ private fun ExerciseCard(
             }
 
             if (isCurrent) {
-                if (completedSets < exercise.sets) {
-                    Button(
-                        onClick = onCompleteSet,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                    ) {
-                        Text(strings["workout.complete_set"])
-                    }
-                }
                 OutlinedButton(
                     onClick = onToggleFailed,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
                 ) {
                     Text(strings[if (failed) "workout.clear_failed" else "workout.failed_set"])
-                }
-                if (exercise.type == ExerciseType.WEIGHT_REPS) {
-                    OutlinedButton(
-                        onClick = onOpenPlate,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(strings["workout.plate_calculator"])
-                    }
                 }
             }
         }
@@ -653,7 +1100,7 @@ private fun WarmupRow(
     strings: AppStrings,
     onClick: () -> Unit,
 ) {
-    val weightText = WeightMath.format(set.weightKg, unit)
+    val weightText = WeightMath.formatDisplay(WeightMath.toDisplay(set.weightKg, unit), unit)
     val label = "$weightText × ${set.reps}"
     val a11y = if (done) {
         strings.format("workout.warmup_done_a11y", "index" to (index + 1).toString())
@@ -681,6 +1128,7 @@ private fun WarmupRow(
         ),
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .semantics(mergeDescendants = true) { contentDescription = a11y },
     ) {
         Row(
@@ -723,7 +1171,7 @@ private fun WarmupRow(
                     width = 1.5.dp,
                     color = if (done || current) accent else MaterialTheme.colorScheme.outlineVariant,
                 ),
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(32.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -739,35 +1187,234 @@ private fun WarmupRow(
 
 @Composable
 private fun SetCircle(
-    index: Int,
+    setNumber: Int,
+    totalSets: Int,
     done: Boolean,
     current: Boolean,
+    reps: Int?,
+    targetValue: Int,
+    isTime: Boolean,
+    strings: AppStrings,
     onClick: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    Surface(
-        onClick = onClick,
-        enabled = current,
-        shape = CircleShape,
-        color = if (done) accent else MaterialTheme.colorScheme.surface,
-        contentColor = when {
-            done -> MaterialTheme.colorScheme.onPrimary
-            current -> accent
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        border = BorderStroke(
-            width = 2.dp,
-            color = if (done || current) accent else MaterialTheme.colorScheme.outlineVariant,
-        ),
-        modifier = Modifier.size(40.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = if (done) "✓" else "${index + 1}",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
+    val error = MaterialTheme.colorScheme.error
+    val belowTarget = done && reps != null && reps < targetValue
+    val label = if (done) {
+        strings.format(
+            if (isTime) "workout.time_a11y_done" else "workout.reps_a11y_done",
+            "set" to setNumber.toString(),
+            "total" to totalSets.toString(),
+            "value" to (reps ?: targetValue).toString(),
+        )
+    } else {
+        strings.format(
+            "workout.set_a11y_pending",
+            "set" to setNumber.toString(),
+            "total" to totalSets.toString(),
+        )
+    }
+    val clickEnabled = done || current
+    val circleColor = when {
+        belowTarget -> error
+        done -> accent
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val circleText = (if (done) reps ?: targetValue else targetValue).toString()
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clickable(
+                enabled = clickEnabled,
+                role = Role.Button,
+                onClick = onClick,
             )
+            .semantics {
+                contentDescription = label
+                if (!clickEnabled) disabled()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = circleColor,
+            contentColor = when {
+                done -> MaterialTheme.colorScheme.onPrimary
+                current -> accent
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            border = BorderStroke(
+                width = 2.dp,
+                color = when {
+                    belowTarget -> error
+                    done || current -> accent
+                    else -> MaterialTheme.colorScheme.outlineVariant
+                },
+            ),
+            modifier = Modifier.size(38.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = circleText,
+                    style = if (circleText.length > 2) {
+                        MaterialTheme.typography.labelMedium
+                    } else {
+                        MaterialTheme.typography.labelLarge
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun RepsInputDialog(
+    title: String,
+    initial: Int,
+    target: Int,
+    isTime: Boolean,
+    isEdit: Boolean,
+    canDelete: Boolean = false,
+    increasesOnFailure: Boolean = false,
+    strings: AppStrings,
+    onConfirm: (Int) -> Unit,
+    onDelete: () -> Unit = {},
+    onDismiss: () -> Unit,
+) {
+    var value by rememberSaveable(initial, target) { mutableStateOf(initial) }
+    val step = if (isTime) 5 else 1
+    val unitLabel = { number: Int ->
+        if (isTime) {
+            strings.format("workout.seconds_value", "seconds" to number.toString())
+        } else {
+            strings.format("workout.reps_value", "reps" to number.toString())
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = strings.format("workout.reps_target_hint", "target" to unitLabel(target)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { value = (value - step).coerceAtLeast(1) },
+                        enabled = value > 1,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .semantics { contentDescription = strings["workout.value_decrease_a11y"] },
+                    ) {
+                        Text("−", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    Text(
+                        text = unitLabel(value),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = { value = (value + step).coerceAtMost(WorkoutEngine.MAX_SET_VALUE) },
+                        enabled = value < WorkoutEngine.MAX_SET_VALUE,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .semantics { contentDescription = strings["workout.value_increase_a11y"] },
+                    ) {
+                        Text("+", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+                ValueDiffHint(
+                    value = value,
+                    target = target,
+                    isTime = isTime,
+                    increasesOnFailure = increasesOnFailure,
+                    strings = strings,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(value) }) {
+                Text(
+                    if (isEdit) {
+                        strings["workout.reps_save"]
+                    } else {
+                        strings.format(
+                            if (isTime) "workout.complete_set_with_seconds" else "workout.complete_set_with_reps",
+                            "value" to value.toString(),
+                        )
+                    },
+                )
+            }
+        },
+        dismissButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canDelete) {
+                    TextButton(onClick = onDelete) {
+                        Text(
+                            text = strings["workout.delete_set"],
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(strings["common.cancel"])
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun ValueDiffHint(
+    value: Int,
+    target: Int,
+    isTime: Boolean,
+    increasesOnFailure: Boolean,
+    strings: AppStrings,
+) {
+    val diff = value - target
+    when {
+        diff < 0 -> Text(
+            text = strings.format(
+                when {
+                    isTime && increasesOnFailure -> "workout.time_below_target_increase"
+                    isTime -> "workout.time_below_target"
+                    increasesOnFailure -> "workout.reps_below_target_increase"
+                    else -> "workout.reps_below_target"
+                },
+                "count" to (-diff).toString(),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        diff > 0 -> Text(
+            text = strings.format(
+                if (isTime) "workout.time_above_target" else "workout.reps_above_target",
+                "count" to diff.toString(),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -776,57 +1423,115 @@ private fun SquareButton(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    a11yLabel: String? = null,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         contentPadding = PaddingValues(0.dp),
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .then(
+                if (a11yLabel != null) {
+                    Modifier.semantics { contentDescription = a11yLabel }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Text(label, style = MaterialTheme.typography.titleLarge)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RestTimerBar(
+private fun RestPanel(
     seconds: Int,
     afterFailed: Boolean,
+    target: WorkoutInsights.RestTarget,
+    unit: WeightUnit,
     strings: AppStrings,
     onSubtract: () -> Unit,
     onAdd: () -> Unit,
     onSkip: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
+    val statusLabel = strings[if (afterFailed) "workout.rest_after_failed" else "workout.rest_remaining"]
+    val timeText = formatRestTime(seconds)
+    val nextLine = restTargetLine(target, unit, strings)
+    val panelA11y = "$statusLabel. $timeText. $nextLine"
+
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(12.dp),
-        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         tonalElevation = 6.dp,
         shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { contentDescription = panelA11y },
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
-                    text = strings[if (afterFailed) "workout.rest_after_failed" else "workout.rest_remaining"],
+                    text = statusLabel,
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(
-                    text = formatRestTime(seconds),
+                    text = timeText,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )
+                Text(
+                    text = nextLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
             }
-            TextButton(onClick = onSubtract) { Text(strings["workout.rest_sub"]) }
-            TextButton(onClick = onAdd) { Text(strings["workout.rest_add"]) }
-            TextButton(onClick = onSkip) { Text(strings["workout.rest_skip"]) }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(
+                    onClick = onSubtract,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = strings["workout.rest_sub_a11y"] },
+                ) {
+                    Text(strings["workout.rest_sub"])
+                }
+                TextButton(
+                    onClick = onAdd,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = strings["workout.rest_add_a11y"] },
+                ) {
+                    Text(strings["workout.rest_add"])
+                }
+                Button(
+                    onClick = onSkip,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(strings["workout.rest_skip"])
+                }
+            }
         }
     }
 }
@@ -852,6 +1557,23 @@ fun WorkoutSummaryDialog(
             CelebrationSound.play(context)
         }
     }
+    val stats = remember(session) { WorkoutInsights.summaryStats(session) }
+    val sessionBonus = remember(session) { WorkoutInsights.sessionBonus(session) }
+    val abovePlan = sessionBonus.hasBonus
+    val bonusDetail = if (abovePlan) sessionBonusDetail(sessionBonus, strings, unit) else null
+    val statsLine = if (stats.volumeKg > 0.0) {
+        strings.format(
+            "workout.summary_stats_time_volume",
+            "minutes" to stats.minutes.toString(),
+            "volume" to formatSummaryVolume(stats.volumeKg, unit),
+        )
+    } else {
+        strings.format(
+            "workout.summary_stats_time_sets",
+            "minutes" to stats.minutes.toString(),
+            "sets" to stats.sets.toString(),
+        )
+    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -870,6 +1592,7 @@ fun WorkoutSummaryDialog(
             CelebrationOverlay(
                 visible = celebrationVisible,
                 enabled = celebrationEnabled,
+                tier = if (abovePlan) CelebrationTier.ABOVE_PLAN else CelebrationTier.STANDARD,
                 onFinished = { celebrationVisible = false },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -895,6 +1618,35 @@ fun WorkoutSummaryDialog(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    Text(
+                        text = statsLine,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (abovePlan && bonusDetail != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = strings["workout.summary_above_plan"],
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = bonusDetail,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
                     session.entries.forEach { entry ->
                         SummaryEntryRow(
                             entry = entry,
@@ -963,6 +1715,29 @@ fun WorkoutSummaryDialog(
     }
 }
 
+private fun formatSummaryVolume(kg: Double, unit: WeightUnit): String =
+    "${String.format(Locale.US, "%.0f", WeightMath.toDisplay(kg, unit))} ${unit.code}"
+
+private fun sessionBonusDetail(bonus: SessionBonus, strings: AppStrings, unit: WeightUnit): String {
+    val parts = buildList {
+        if (bonus.bonusReps > 0) {
+            add(strings.format("workout.summary_bonus_reps", "count" to bonus.bonusReps.toString()))
+        }
+        if (bonus.bonusSeconds > 0) {
+            add(strings.format("workout.summary_bonus_seconds", "count" to bonus.bonusSeconds.toString()))
+        }
+        if (bonus.bonusVolumeKg > 0.0) {
+            add(
+                strings.format(
+                    "workout.summary_bonus_volume",
+                    "volume" to WeightMath.formatPrecise(bonus.bonusVolumeKg, unit),
+                ),
+            )
+        }
+    }
+    return parts.joinToString(" · ")
+}
+
 @Composable
 private fun SummaryEntryRow(
     entry: SessionEntry,
@@ -972,12 +1747,20 @@ private fun SummaryEntryRow(
     recoveryWeek: Boolean = false,
 ) {
     val exerciseName = entry.displayName(strings)
+    val result = remember(entry) { WorkoutInsights.entryOutcome(entry) }
+    val failedOutcome = result.outcome == WorkoutOutcome.INCOMPLETE ||
+        result.outcome == WorkoutOutcome.MISSED_REPS ||
+        result.outcome == WorkoutOutcome.MARKED_FAILED
     val failedIncreased = entry.failed && !recoveryWeek &&
         entry.exerciseType == ExerciseType.WEIGHT_REPS && entry.nextWeightKg > entry.weightKg
     val statusKey = when {
         recoveryWeek -> "workout.summary_recovery"
         entry.deloaded -> "workout.summary_deloaded"
         failedIncreased -> "workout.summary_failed_increased"
+        result.outcome == WorkoutOutcome.INCOMPLETE -> "workout.summary_incomplete"
+        result.outcome == WorkoutOutcome.MISSED_REPS -> "workout.summary_missed_target"
+        result.outcome == WorkoutOutcome.MARKED_FAILED -> "workout.summary_marked_failed"
+        result.outcome == WorkoutOutcome.ABOVE_PLAN -> "workout.summary_above_plan"
         entry.exerciseType != ExerciseType.WEIGHT_REPS && !entry.failed -> "history.record_success"
         entry.failed -> "workout.summary_failed"
         else -> "workout.summary_increased"
@@ -985,7 +1768,7 @@ private fun SummaryEntryRow(
     val statusColor = when {
         entry.deloaded -> MaterialTheme.colorScheme.error
         failedIncreased -> MaterialTheme.colorScheme.primary
-        entry.failed -> MaterialTheme.colorScheme.onSurfaceVariant
+        entry.failed || failedOutcome -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.primary
     }
     Column {
@@ -1021,7 +1804,56 @@ private fun SummaryEntryRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (entry.failed && !entry.deloaded && !recoveryWeek && failureCount > 0) {
+        if (!recoveryWeek && result.outcome == WorkoutOutcome.MISSED_REPS) {
+            Text(
+                text = strings.format(
+                    if (entry.exerciseType == ExerciseType.TIME) {
+                        "workout.summary_planned_actual_seconds"
+                    } else {
+                        "workout.summary_planned_actual_reps"
+                    },
+                    "actual" to result.actualValue.toString(),
+                    "planned" to result.plannedValue.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!recoveryWeek && result.outcome == WorkoutOutcome.INCOMPLETE) {
+            Text(
+                text = strings.format(
+                    "workout.summary_incomplete_sets",
+                    "actual" to entry.completedSets.coerceAtLeast(0).toString(),
+                    "planned" to entry.targetSets.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!recoveryWeek && result.completedExtraSets > 0) {
+            Text(
+                text = strings.format(
+                    "workout.summary_extra_sets",
+                    "sets" to entry.completedSets.toString(),
+                    "extra" to result.completedExtraSets.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (HistoryStats.hasCustomReps(entry)) {
+            val perSet = HistoryStats.repsPerSet(entry).joinToString(" · ")
+            Text(
+                text = if (entry.exerciseType == ExerciseType.TIME) {
+                    strings.format("history.seconds_per_set", "values" to perSet)
+                } else {
+                    strings.format("history.reps_per_set", "values" to perSet)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if ((entry.failed || failedOutcome) && !entry.deloaded && !recoveryWeek && failureCount > 0) {
             Text(
                 text = failureHint(failureCount, strings),
                 style = MaterialTheme.typography.bodySmall,

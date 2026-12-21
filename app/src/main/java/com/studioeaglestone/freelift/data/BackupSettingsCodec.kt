@@ -1,6 +1,8 @@
 package com.studioeaglestone.freelift.data
 
 import com.studioeaglestone.freelift.core.CycleWeightMode
+import com.studioeaglestone.freelift.core.EquipmentCodec
+import com.studioeaglestone.freelift.core.EquipmentProfile
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.WeightUnit
 import org.json.JSONObject
@@ -50,6 +52,13 @@ object BackupSettingsCodec {
                     settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
                 )
                 put("cycleWeightMode", settings.cycleWeightMode.code)
+                put(
+                    "equipment",
+                    JSONObject().apply {
+                        put("kg", EquipmentCodec.toJson(settings.equipmentKg))
+                        put("lb", EquipmentCodec.toJson(settings.equipmentLb))
+                    },
+                )
             },
         )
         root.put(
@@ -100,7 +109,17 @@ object BackupSettingsCodec {
         cycleIncreaseSteps = obj.optInt("cycleIncreaseSteps", 1)
             .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS),
         cycleWeightMode = CycleWeightMode.fromCode(obj.optString("cycleWeightMode")),
+        equipmentKg = decodeEquipment(obj.optJSONObject("equipment")?.optJSONObject("kg"), WeightUnit.KG),
+        equipmentLb = decodeEquipment(obj.optJSONObject("equipment")?.optJSONObject("lb"), WeightUnit.LB),
     )
+
+    private fun decodeEquipment(obj: JSONObject?, unit: WeightUnit): EquipmentProfile =
+        if (obj == null) {
+            EquipmentProfile.typical(unit)
+        } else {
+            runCatching { EquipmentCodec.fromJson(obj, unit) }.getOrNull()
+                ?: EquipmentProfile.typical(unit)
+        }
 
     private fun decodeLanguage(obj: JSONObject): BackupLanguage {
         val locale = obj.optString("locale").trim().takeIf { it.isNotEmpty() }

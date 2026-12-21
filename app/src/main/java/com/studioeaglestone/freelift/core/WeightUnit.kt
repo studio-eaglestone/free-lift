@@ -73,4 +73,30 @@ object WeightMath {
     }
 
     fun formatExact(kg: Double, unit: WeightUnit): String = "${formatExactValue(kg, unit)} ${unit.code}"
+
+    /** Formats a weight in the display unit with up to two decimals, without step rounding. */
+    fun formatPreciseValue(kg: Double, unit: WeightUnit): String {
+        val value = (toDisplay(kg, unit) * 100).roundToInt() / 100.0
+        return formatDisplayNumber(value)
+    }
+
+    fun formatPrecise(kg: Double, unit: WeightUnit): String = "${formatPreciseValue(kg, unit)} ${unit.code}"
+
+    /** Formats a value already expressed in [unit] with up to two decimals. */
+    fun formatDisplayValue(value: Double, unit: WeightUnit): String {
+        val rounded = (value * 100).roundToInt() / 100.0
+        return formatDisplayNumber(rounded)
+    }
+
+    fun formatDisplay(value: Double, unit: WeightUnit): String =
+        "${formatDisplayValue(value, unit)} ${unit.code}"
+
+    private fun formatDisplayNumber(value: Double): String {
+        val safe = if (abs(value) < 1e-9) 0.0 else value
+        return if (abs(safe - safe.roundToInt()) < 1e-6) {
+            safe.roundToInt().toString()
+        } else {
+            String.format(Locale.US, "%.2f", safe).trimEnd('0').trimEnd('.')
+        }
+    }
 }

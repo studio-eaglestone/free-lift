@@ -12,6 +12,7 @@ import com.studioeaglestone.freelift.core.CycleMath
 import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DEFAULT_PROGRAM_ID
 import com.studioeaglestone.freelift.core.DeloadPhase
+import com.studioeaglestone.freelift.core.EquipmentProfile
 import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseCatalog
 import com.studioeaglestone.freelift.core.Achievement
@@ -33,6 +34,7 @@ import com.studioeaglestone.freelift.core.UserProfile
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
+import com.studioeaglestone.freelift.core.WorkoutInsights
 import com.studioeaglestone.freelift.core.WorkoutImport
 import com.studioeaglestone.freelift.core.WorkoutImportResult
 import com.studioeaglestone.freelift.core.WorkoutProgram
@@ -368,20 +370,77 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         update(engine.startWorkout(withCycleWeights, now()))
     }
 
-    fun completeSet(exerciseId: String) {
+    fun completeSet(exerciseId: String, reps: Int? = null) {
         val program = workoutProgram()
         val before = data.activeWorkout?.completedSets?.get(exerciseId) ?: 0
-        val updated = engine.completeSet(data, exerciseId, now(), program)
+        val updated = engine.completeSet(data, exerciseId, now(), program, reps)
         val after = updated.activeWorkout?.completedSets?.get(exerciseId) ?: 0
         update(updated)
         if (after > before) {
             val active = updated.activeWorkout
-            val exercise = program.exercisesFor(active?.dayIndex ?: 0).firstOrNull { it.id == exerciseId }
-            val afterFailed = exerciseId in (active?.failedExercises ?: emptySet())
+            if (active == null) {
+                stopRestTimer()
+                return
+            }
+            val exercises = program.exercisesFor(active.dayIndex)
+            if (!WorkoutInsights.hasRemainingSets(exercises, active)) {
+                stopRestTimer()
+                return
+            }
+            val exercise = exercises.firstOrNull { it.id == exerciseId }
+            val afterFailed = exerciseId in active.failedExercises
             val baseRest = exercise?.restSeconds ?: settings.restSeconds
             val seconds = RestTimerRules.durationSeconds(baseRest, afterFailed)
             startRestTimer(seconds, afterFailed)
         }
+    }
+
+    fun setCompletedReps(exerciseId: String, setIndex: Int, reps: Int) {
+        val program = workoutProgram()
+        val updated = engine.setCompletedReps(data, exerciseId, setIndex, reps, now(), program)
+        if (updated != data) update(updated)
+    }
+
+    fun addExtraSet(exerciseId: String) {
+        val program = workoutProgram()
+        val updated = engine.addExtraSet(data, exerciseId, now(), program)
+        if (updated == data) return
+        update(updated)
+        val active = updated.activeWorkout ?: return
+        val exercises = program.exercisesFor(active.dayIndex)
+        if (!WorkoutInsights.hasRemainingSets(exercises, active)) return
+        if (restRemainingSeconds == null) {
+            val exercise = exercises.firstOrNull { it.id == exerciseId }
+            val afterFailed = exerciseId in active.failedExercises
+            val baseRest = exercise?.restSeconds ?: settings.restSeconds
+            startRestTimer(RestTimerRules.durationSeconds(baseRest, afterFailed), afterFailed)
+        }
+    }
+
+    fun removeExtraSet(exerciseId: String) {
+        val program = workoutProgram()
+        val updated = engine.removeExtraSet(data, exerciseId, now(), program)
+        if (updated == data) return
+        update(updated)
+        val active = updated.activeWorkout ?: run {
+            stopRestTimer()
+            return
+        }
+        val exercises = program.exercisesFor(active.dayIndex)
+        if (!WorkoutInsights.hasRemainingSets(exercises, active)) stopRestTimer()
+    }
+
+    fun removeCompletedExtraSet(exerciseId: String, setIndex: Int) {
+        val program = workoutProgram()
+        val updated = engine.removeCompletedExtraSet(data, exerciseId, setIndex, now(), program)
+        if (updated == data) return
+        update(updated)
+        val active = updated.activeWorkout ?: run {
+            stopRestTimer()
+            return
+        }
+        val exercises = program.exercisesFor(active.dayIndex)
+        if (!WorkoutInsights.hasRemainingSets(exercises, active)) stopRestTimer()
     }
 
     fun completeWarmupSet(exerciseId: String) {
@@ -398,11 +457,18 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             program,
             settings.unit,
             workingWeightKg = workingWeight,
+            barWeightKg = equipmentBarKg(settings.unit),
         )
         val after = updated.activeWorkout?.completedWarmupSets?.get(exerciseId) ?: 0
         update(updated)
         if (after > before) {
-            startRestTimer(RestTimerRules.WARMUP_REST_SECONDS, afterFailed = false)
+            val active = updated.activeWorkout
+            val exercises = program.exercisesFor(active?.dayIndex ?: dayIndex)
+            if (active != null && WorkoutInsights.hasRemainingSets(exercises, active)) {
+                startRestTimer(RestTimerRules.WARMUP_REST_SECONDS, afterFailed = false)
+            } else {
+                stopRestTimer()
+            }
         }
     }
 
@@ -415,7 +481,15 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             ?: Exercises.byId(exerciseId)
             ?: return
         val delta = direction * WeightMath.incrementKg(settings.unit)
-        update(engine.adjustWeight(data, exercise, delta, settings.unit))
+        update(
+            engine.adjustWeight(
+                data,
+                exercise,
+                delta,
+                settings.unit,
+                barWeightKg = equipmentBarKg(settings.unit),
+            ),
+        )
     }
 
     fun setExerciseIncrement(exerciseId: String, incrementKg: Double) {
@@ -447,6 +521,7 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             increaseOnFailure = settings.failureIncreaseEnabled,
             deloadOnFailure = settings.failureDeloadEnabled,
             recoveryWeek = wasDeload,
+            barWeightKg = equipmentBarKg(settings.unit),
         )
         if (finishedRaw == data) return
         val finished = PeriodizationCalculator.onWorkoutFinished(
@@ -512,6 +587,72 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     fun setRestSeconds(seconds: Int) {
         settingsStore.saveRestSeconds(seconds)
         settings = settings.copy(restSeconds = seconds)
+    }
+
+    fun equipmentProfile(unit: WeightUnit = settings.unit): EquipmentProfile =
+        if (unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
+
+    /** Saved bar weight in kilograms, so warm-ups and weight limits use the equipment setting. */
+    fun equipmentBarKg(unit: WeightUnit = settings.unit): Double =
+        WeightMath.toKg(equipmentProfile(unit).barWeight, unit)
+
+    fun setBarWeight(unit: WeightUnit, weight: Double) {
+        if (!weight.isFinite() || weight <= 0.0) return
+        val profile = equipmentProfile(unit)
+        val rounded = EquipmentProfile.roundMilli(weight)
+        if (profile.barWeight == rounded) return
+        updateEquipment(unit, profile.copy(barWeight = rounded, customized = true))
+    }
+
+    fun setPlatePairs(unit: WeightUnit, plateWeight: Double, pairsPerSide: Int) {
+        val targetMilli = EquipmentProfile.toMilli(plateWeight)
+        val profile = equipmentProfile(unit)
+        var changed = false
+        val plates = profile.plates.map { stock ->
+            if (EquipmentProfile.toMilli(stock.weight) == targetMilli) {
+                val pairs = pairsPerSide.coerceIn(0, EquipmentProfile.MAX_PAIRS_PER_SIDE)
+                if (pairs != stock.pairsPerSide) changed = true
+                stock.copy(pairsPerSide = pairs)
+            } else {
+                stock
+            }
+        }
+        if (changed) updateEquipment(unit, profile.copy(plates = plates, customized = true))
+    }
+
+    fun addPlateSize(unit: WeightUnit, weight: Double, pairsPerSide: Int) {
+        if (!weight.isFinite() || weight <= 0.0) return
+        val targetMilli = EquipmentProfile.toMilli(weight)
+        val profile = equipmentProfile(unit)
+        if (profile.plates.any { EquipmentProfile.toMilli(it.weight) == targetMilli }) return
+        val stock = com.studioeaglestone.freelift.core.PlateStock(
+            weight = EquipmentProfile.roundMilli(weight),
+            pairsPerSide = pairsPerSide.coerceIn(0, EquipmentProfile.MAX_PAIRS_PER_SIDE),
+        )
+        updateEquipment(unit, profile.copy(plates = profile.plates + stock, customized = true))
+    }
+
+    fun removePlateSize(unit: WeightUnit, weight: Double) {
+        val targetMilli = EquipmentProfile.toMilli(weight)
+        val profile = equipmentProfile(unit)
+        val remaining = profile.plates.filterNot { EquipmentProfile.toMilli(it.weight) == targetMilli }
+        if (remaining.size == profile.plates.size) return
+        updateEquipment(unit, profile.copy(plates = remaining, customized = true))
+    }
+
+    fun resetEquipment(unit: WeightUnit) {
+        updateEquipment(unit, EquipmentProfile.typical(unit))
+    }
+
+    private fun updateEquipment(unit: WeightUnit, profile: EquipmentProfile) {
+        val safe = EquipmentProfile.sanitize(profile, unit)
+        val updated = if (unit == WeightUnit.KG) {
+            settings.copy(equipmentKg = safe)
+        } else {
+            settings.copy(equipmentLb = safe)
+        }
+        settingsStore.save(updated)
+        settings = updated
     }
 
     fun setWarmupEnabled(enabled: Boolean) {

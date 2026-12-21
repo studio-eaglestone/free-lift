@@ -7,8 +7,8 @@ object HistoryEditRules {
 
     fun clampTargetValue(value: Int): Int = value.coerceAtLeast(1)
 
-    fun clampCompletedSets(completedSets: Int, targetSets: Int): Int =
-        completedSets.coerceIn(0, targetSets.coerceAtLeast(0))
+    fun clampCompletedSets(completedSets: Int, targetSets: Int, extraSets: Int = 0): Int =
+        completedSets.coerceIn(0, (targetSets + extraSets.coerceAtLeast(0)).coerceAtLeast(0))
 
     fun editEntry(
         entry: SessionEntry,
@@ -16,12 +16,22 @@ object HistoryEditRules {
         targetReps: Int = entry.targetReps,
         completedSets: Int = entry.completedSets,
         failed: Boolean = entry.failed,
-    ): SessionEntry = entry.copy(
-        weightKg = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) clampWeightKg(weightKg) else entry.weightKg,
-        targetReps = clampTargetValue(targetReps),
-        completedSets = clampCompletedSets(completedSets, entry.targetSets),
-        failed = failed,
-    )
+    ): SessionEntry {
+        val safeTarget = clampTargetValue(targetReps)
+        val safeCompleted = clampCompletedSets(completedSets, entry.targetSets, entry.extraSets)
+        val syncedReps = if (entry.repsPerSet.isEmpty()) {
+            emptyList()
+        } else {
+            List(safeCompleted) { index -> entry.repsPerSet.getOrNull(index) ?: safeTarget }
+        }
+        return entry.copy(
+            weightKg = if (entry.exerciseType == ExerciseType.WEIGHT_REPS) clampWeightKg(weightKg) else entry.weightKg,
+            targetReps = safeTarget,
+            completedSets = safeCompleted,
+            failed = failed,
+            repsPerSet = syncedReps,
+        )
+    }
 
     fun editSessionEntry(
         session: WorkoutSession,

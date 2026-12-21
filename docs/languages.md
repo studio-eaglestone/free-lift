@@ -60,21 +60,23 @@ The language picker follows the pattern used by Android per-app language setting
 
 ## JSON format
 
+Placeholders in angle brackets stand for text in the target language.
+
 ```json
 {
-  "locale": "vi",
-  "name": "Tiếng Việt",
-  "englishName": "Vietnamese",
+  "locale": "xx",
+  "name": "<language name in that language>",
+  "englishName": "Example Language",
   "exerciseAliases": {
-    "bench": ["Đẩy ngực", "Bench Press"]
+    "bench": ["<localized bench name>", "Bench Press"]
   },
   "strings": {
     "app_name": "FreeLift",
     "exercise": {
-      "bench": "Đẩy ngực"
+      "bench": "<localized bench name>"
     },
     "nav": {
-      "workout": "Buổi tập"
+      "workout": "<localized Workout>"
     }
   }
 }
@@ -82,7 +84,7 @@ The language picker follows the pattern used by Android per-app language setting
 
 | Field | Description |
 | --- | --- |
-| `locale` | BCP 47 language tag. Short language codes (`ko`, `en`, `vi`) are preferred; region or script tags (`pt-BR`, `zh-Hant`) work too. Must match the folder and file name (`vi/vi.json` has `"vi"`) |
+| `locale` | BCP 47 language tag. Short language codes (`ko`, `en`, `vi`) are preferred; region or script tags (`pt-BR`, `zh-Hant`) work too. Must match the folder and file name (`pt-BR/pt-BR.json` has `"pt-BR"`) |
 | `name` | Native language name shown in the picker |
 | `englishName` | English language name used for search (`Korean`, `English`, `Vietnamese`) |
 | `exerciseAliases` | Optional map of built-in exercise ID to extra names (`exerciseAliases.<id>` arrays). Display names stay in `strings.exercise.<id>` |
@@ -107,14 +109,14 @@ The v1 optional `templates` field is no longer part of the format. The parser ig
 Each locale has one single-language template for each built-in program. A template file contains no `[ko] | [en] | [vi]` mixed-language parts and no language tags in `name:`, `description:`, or `##` day lines:
 
 ```text
-// 5×5 cơ bản
-// Định dạng: tên bài tập / số hiệp x số lần / mức tạ bắt đầu / mức tăng (tùy chọn) / thời gian nghỉ (tùy chọn)
-name: 5×5 cơ bản
-description: 3 buổi mỗi tuần, xen kẽ buổi A và B.
+// <localized program name>
+// <localized format comment>
+name: <localized program name>
+description: <localized program description>
 schedule: mon,wed,fri
 
 # Week 1
-## Buổi A
+## <localized day title>
 squat / 5x5 / 20kg
 bench / 5x5 / 20kg
 row / 5x5 / 30kg
@@ -125,7 +127,7 @@ row / 5x5 / 30kg
 - **Copy and edit** on a built-in program opens the editor with the active language's clean template, including comments. **Create a program** uses the localized `editor.sample`.
 - Custom programs are stored user text and are never overlaid, translated, or changed by a language switch, pack download, update, or removal.
 - The parser still understands language-tagged text (`[locale] ... | ...`) and legacy `Korean | English | Vietnamese` parts for existing custom programs and imports. Do not use those forms in built-in template files.
-- Input grammar tokens stay fixed for every language and are not translated in language packs: `bw`/`bodyweight` (legacy `맨몸`), `kg`/`lb`, `s`/`sec`/`m` (legacy `초`), weekday names in `schedule:` (`mon`, `wed`, `fri`, and so on), and `auto` for the default increment.
+- Input grammar tokens stay fixed for every language and are not translated in language packs: `bw`/`bodyweight` (legacy Korean bodyweight token), `kg`/`lb`, `s`/`sec`/`m` (legacy Korean seconds token), weekday names in `schedule:` (`mon`, `wed`, `fri`, and so on), and `auto` for the default increment.
 - Custom and imported IDs keep Unicode letters, digits, and combining marks (NFC normalization, lowercase, other runs become `-`), so names in Japanese, Arabic, or other scripts stay distinct and keep the same ID in every language.
 - Dates and month labels on the history screen use the selected locale's CLDR pattern from `DateFormat.getBestDateTimePattern`; there is no per-language date code.
 

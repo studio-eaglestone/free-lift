@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -92,6 +93,7 @@ fun SettingsScreen(
         .ifEmpty { Exercises.all }
     var backupMessageKey by rememberSaveable { mutableStateOf<String?>(null) }
     var reminderPermissionDenied by rememberSaveable { mutableStateOf(false) }
+    var showEquipmentEditor by rememberSaveable { mutableStateOf(false) }
     var resetStep by rememberSaveable { mutableIntStateOf(0) }
     var resetCountdown by remember { mutableIntStateOf(5) }
 
@@ -353,6 +355,23 @@ fun SettingsScreen(
 
         HorizontalDivider()
 
+        val equipmentUnit = viewModel.settings.unit
+        val equipmentProfile = viewModel.equipmentProfile(equipmentUnit)
+        SectionHeader(
+            title = strings["settings.plate_calculator"],
+            description = equipmentSummaryLine(equipmentProfile, equipmentUnit, strings),
+        )
+        OutlinedButton(
+            onClick = { showEquipmentEditor = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+        ) {
+            Text(strings["workout.plate_edit_equipment"])
+        }
+
+        HorizontalDivider()
+
         SectionHeader(title = strings["settings.reminder"], description = strings["settings.reminder_description"])
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -509,6 +528,21 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (showEquipmentEditor) {
+        val equipmentUnit = viewModel.settings.unit
+        EquipmentEditorDialog(
+            unit = equipmentUnit,
+            profile = viewModel.equipmentProfile(equipmentUnit),
+            strings = strings,
+            onSetBarWeight = { weight -> viewModel.setBarWeight(equipmentUnit, weight) },
+            onSetPlatePairs = { weight, pairs -> viewModel.setPlatePairs(equipmentUnit, weight, pairs) },
+            onAddPlate = { weight, pairs -> viewModel.addPlateSize(equipmentUnit, weight, pairs) },
+            onRemovePlate = { weight -> viewModel.removePlateSize(equipmentUnit, weight) },
+            onReset = { viewModel.resetEquipment(equipmentUnit) },
+            onDismiss = { showEquipmentEditor = false },
+        )
     }
 
     if (showLanguagePicker) {

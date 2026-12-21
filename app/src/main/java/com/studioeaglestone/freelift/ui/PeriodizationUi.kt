@@ -66,254 +66,6 @@ import java.util.Calendar
 import java.util.TimeZone
 
 @Composable
-fun PeriodizationCard(
-    data: AppData,
-    settings: UserSettings,
-    strings: AppStrings,
-    now: Long,
-    activeWorkout: Boolean,
-    deloadSets: Int,
-    onStartEarly: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (!settings.periodicDeloadEnabled) {
-        if (activeWorkout) return
-        Card(
-            modifier = modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = strings["periodization.style_title"],
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = trainingRuleSummary(settings, strings, settings.unit, deloadSets),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        return
-    }
-    val status = PeriodizationCalculator.status(
-        data = data,
-        periodicDeloadEnabled = settings.periodicDeloadEnabled,
-        trainingWeeks = settings.trainingWeeks,
-        deloadWeeks = settings.deloadWeeks,
-    )
-    if (activeWorkout && status.phase != DeloadPhase.DELOAD) return
-    val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT
-    if (activeWorkout && status.phase == DeloadPhase.DELOAD) {
-        val current = (status.deloadCompleted + 1).coerceAtMost(status.deloadTarget)
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = strings["periodization.deload_now_title"],
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = strings.format(
-                        "periodization.deload_banner",
-                        "done" to current.toString(),
-                        "total" to status.deloadTarget.toString(),
-                        "load" to load.toString(),
-                        "sets" to deloadSets.toString(),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = periodizationWeekLine(data, strings, now, deload = true),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        return
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = strings["periodization.title"],
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = strings.format(
-                        "periodization.block_format",
-                        "block" to status.blockNumber.toString(),
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (status.phase != DeloadPhase.COMPLETE) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = strings["periodization.week_goal_label"],
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = periodizationWeekLine(
-                                data = data,
-                                strings = strings,
-                                now = now,
-                                deload = status.phase == DeloadPhase.DELOAD,
-                            ),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-            when (status.phase) {
-                DeloadPhase.TRAINING -> {
-                    val progress = if (status.trainingTarget == 0) {
-                        0f
-                    } else {
-                        status.trainingCompleted.toFloat() / status.trainingTarget
-                    }
-                    PeriodizationProgress(progress = progress)
-                    Text(
-                        text = if (status.trainingRemaining > 0) {
-                            strings.format(
-                                "periodization.training_progress",
-                                "done" to status.trainingCompleted.toString(),
-                                "total" to status.trainingTarget.toString(),
-                                "remaining" to status.trainingRemaining.toString(),
-                                "time" to periodizationTimeLabel(
-                                    PeriodizationCalculator.estimatedDays(
-                                        status.trainingRemaining,
-                                        data.schedule.weeklyTarget(),
-                                    ),
-                                    strings,
-                                ),
-                            )
-                        } else {
-                            strings.format(
-                                "periodization.training_progress_done",
-                                "done" to status.trainingCompleted.toString(),
-                                "total" to status.trainingTarget.toString(),
-                            )
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = trainingRuleSummary(settings, strings, settings.unit, deloadSets),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val lastSession = data.history.maxByOrNull { it.finishedAt }
-                    if (lastSession != null && WorkoutSchedule.daysUntil(lastSession.dayAnchorMillis(), now) >= 7) {
-                        Text(
-                            text = strings.format("periodization.overdue_hint", "load" to load.toString()),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    if (!activeWorkout) {
-                        TextButton(
-                            onClick = onStartEarly,
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-                        ) {
-                            Text(strings["periodization.start_early"])
-                        }
-                    }
-                }
-                DeloadPhase.DELOAD -> {
-                    val current = (status.deloadCompleted + 1).coerceAtMost(status.deloadTarget)
-                    val progress = if (status.deloadTarget == 0) {
-                        0f
-                    } else {
-                        status.deloadCompleted.toFloat() / status.deloadTarget
-                    }
-                    Text(
-                        text = strings["periodization.deload_now_title"],
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    PeriodizationProgress(progress = progress)
-                    Text(
-                        text = strings.format(
-                            "periodization.deload_banner",
-                            "done" to current.toString(),
-                            "total" to status.deloadTarget.toString(),
-                            "load" to load.toString(),
-                            "sets" to deloadSets.toString(),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = strings["periodization.deload_not_rest"],
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = trainingRuleSummary(settings, strings, settings.unit, deloadSets),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                DeloadPhase.COMPLETE -> {
-                    Text(
-                        text = strings["periodization.complete"],
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun PeriodizationProgress(progress: Float) {
     LinearProgressIndicator(
         progress = { progress.coerceIn(0f, 1f) },
@@ -360,6 +112,7 @@ fun PeriodizationProgramSection(
     val weekly = data.schedule.weeklyTarget()
     val deloadSets = maxDeloadSetsFor(program.days.flatMap { it.exercises }.maxOfOrNull { it.sets } ?: 5)
     var detailsExpanded by rememberSaveable { mutableStateOf(false) }
+    var styleHelpVisible by rememberSaveable { mutableStateOf(false) }
     val preset = settings.trainingPreset()
     val failureMode = settings.failureMode()
     Card(
@@ -402,6 +155,12 @@ fun PeriodizationProgramSection(
                         label = { Text(strings["periodization.preset_custom"]) },
                     )
                 }
+            }
+            TextButton(
+                onClick = { styleHelpVisible = true },
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+            ) {
+                Text(strings["periodization.style_help_link"] + " ›")
             }
             Surface(
                 shape = MaterialTheme.shapes.small,
@@ -576,7 +335,11 @@ fun PeriodizationProgramSection(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = strings["periodization.deload_not_rest"],
+                                    text = strings.format(
+                                        "periodization.deload_not_rest",
+                                        "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                                        "sets" to deloadSets.toString(),
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -811,6 +574,75 @@ fun PeriodizationProgramSection(
             }
         }
     }
+    if (styleHelpVisible) {
+        TrainingStyleHelpDialog(strings = strings, onDismiss = { styleHelpVisible = false })
+    }
+}
+
+@Composable
+private fun TrainingStyleHelpDialog(strings: AppStrings, onDismiss: () -> Unit) {
+    val presets = listOf(
+        "periodization.preset_beginner" to "periodization.style_help_beginner",
+        "periodization.preset_deload" to "periodization.style_help_deload",
+        "periodization.preset_wave" to "periodization.style_help_wave",
+    )
+    val glossary = listOf(
+        "glossary_5x5",
+        "glossary_set",
+        "glossary_rep",
+        "glossary_increase",
+        "glossary_deload",
+        "glossary_cycle",
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings["periodization.style_help_title"]) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = strings["periodization.style_help_intro"],
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                presets.forEach { (titleKey, bodyKey) ->
+                    Text(
+                        text = strings[titleKey],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = strings[bodyKey],
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(
+                    text = strings["periodization.glossary_title"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                glossary.forEach { key ->
+                    Text(
+                        text = strings["periodization.${key}_term"],
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = strings["periodization.${key}_desc"],
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings["settings.periodization_ok"])
+            }
+        },
+    )
 }
 
 internal fun presetLabel(preset: TrainingPreset, strings: AppStrings): String = strings[
@@ -844,57 +676,6 @@ internal fun cycleWeightLabel(mode: CycleWeightMode, strings: AppStrings): Strin
         CycleWeightMode.CYCLE_START -> "periodization.cycle_start_wave"
     }
 ]
-
-/** Short rule text for the Workout tab. */
-fun trainingRuleSummary(
-    settings: UserSettings,
-    strings: AppStrings,
-    unit: WeightUnit,
-    deloadSets: Int,
-): String {
-    val increase = WeightMath.format(
-        settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS) *
-            WeightMath.incrementKg(unit),
-        unit,
-    )
-    val parts = mutableListOf<String>()
-    parts += strings.format("periodization.compact_increase", "increase" to increase)
-    parts += when (settings.failureMode()) {
-        FailureMode.REPEAT_DELOAD -> strings.format(
-            "periodization.compact_failure_deload",
-            "count" to WorkoutEngine.MAX_CONSECUTIVE_FAILURES.toString(),
-            "percent" to "10",
-        )
-        FailureMode.REPEAT -> strings["periodization.compact_failure_repeat"]
-        FailureMode.INCREASE -> strings.format("periodization.compact_failure_increase", "increase" to increase)
-    }
-    if (settings.periodicDeloadEnabled) {
-        parts += strings.format(
-            "periodization.compact_deload",
-            "training" to PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks).toString(),
-            "deload" to PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks).toString(),
-            "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
-            "sets" to deloadSets.toString(),
-        )
-        val wave = settings.cycleWeightMode == CycleWeightMode.CYCLE_START
-        val cycleIncrease = WeightMath.format(
-            settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
-                WeightMath.incrementKg(unit),
-            unit,
-        )
-        parts += when {
-            wave && settings.nextCycleIncreaseEnabled ->
-                strings.format("periodization.compact_cycle_wave_increase", "increase" to cycleIncrease)
-            wave -> strings["periodization.compact_cycle_wave"]
-            settings.nextCycleIncreaseEnabled ->
-                strings.format("periodization.compact_cycle_previous_increase", "increase" to cycleIncrease)
-            else -> strings["periodization.compact_cycle_previous"]
-        }
-    } else {
-        parts += strings["periodization.compact_no_deload"]
-    }
-    return parts.joinToString(" · ")
-}
 
 /** Plain-language rules shown in the Programs tab and the Workout tab. */
 fun trainingRuleLines(

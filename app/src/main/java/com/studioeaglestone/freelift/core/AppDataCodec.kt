@@ -69,6 +69,12 @@ object AppDataCodec {
                     .put("failedExercises", JSONArray(active.failedExercises.toList()))
                     .put("completedWarmupSets", JSONObject().apply {
                         for ((id, sets) in active.completedWarmupSets) put(id, sets)
+                    })
+                    .put("completedReps", JSONObject().apply {
+                        for ((id, reps) in active.completedReps) put(id, JSONArray(reps))
+                    })
+                    .put("extraSets", JSONObject().apply {
+                        for ((id, count) in active.extraSets) put(id, count)
                     }),
             )
         }
@@ -130,6 +136,8 @@ object AppDataCodec {
                                     .put("exerciseType", entry.exerciseType.code)
                                 entry.exerciseNameKey?.let { json.put("exerciseNameKey", it) }
                                 entry.nextTargetValue?.let { json.put("nextTargetValue", it) }
+                                if (entry.extraSets > 0) json.put("extraSets", entry.extraSets)
+                                if (entry.repsPerSet.isNotEmpty()) json.put("repsPerSet", JSONArray(entry.repsPerSet))
                                 put(json)
                             }
                         }),
@@ -161,6 +169,8 @@ object AppDataCodec {
                 completedSets = obj.optJSONObject("completedSets").parseIntMap(),
                 failedExercises = obj.optJSONArray("failedExercises").toStringSet(),
                 completedWarmupSets = obj.optJSONObject("completedWarmupSets").parseIntMap(),
+                completedReps = obj.optJSONObject("completedReps").parseIntListMap(),
+                extraSets = obj.optJSONObject("extraSets").parseIntMap().filterValues { it > 0 },
             )
         }
 
@@ -194,6 +204,11 @@ object AppDataCodec {
                         } else {
                             null
                         },
+                        repsPerSet = entry.optJSONArray("repsPerSet")?.let { array ->
+                            (0 until array.length()).map { index -> array.optInt(index) }
+                                .filter { it > 0 }
+                        }.orEmpty(),
+                        extraSets = entry.optInt("extraSets", 0).coerceAtLeast(0),
                     )
                 },
             )
@@ -285,6 +300,14 @@ private fun <T> JSONObject?.parseObjectMap(transform: (String, JSONObject) -> T)
 private fun JSONObject?.parseIntMap(): Map<String, Int> {
     if (this == null) return emptyMap()
     return keys().asSequence().associateWith { key -> optInt(key, 0) }
+}
+
+private fun JSONObject?.parseIntListMap(): Map<String, List<Int>> {
+    if (this == null) return emptyMap()
+    return keys().asSequence().mapNotNull { key ->
+        val array = optJSONArray(key) ?: return@mapNotNull null
+        key to (0 until array.length()).map { index -> array.optInt(index) }.filter { it > 0 }
+    }.toMap()
 }
 
 private fun JSONObject?.parseDoubleMap(): Map<String, Double> {

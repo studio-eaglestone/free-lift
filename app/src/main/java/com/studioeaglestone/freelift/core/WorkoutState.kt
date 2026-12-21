@@ -14,7 +14,14 @@ data class ActiveWorkout(
     val failedExercises: Set<String> = emptySet(),
     /** Completed warm-up sets per exercise. Warm-ups never count as working sets or history. */
     val completedWarmupSets: Map<String, Int> = emptyMap(),
-)
+    /** Actual reps or seconds for each completed working set, in set order. */
+    val completedReps: Map<String, List<Int>> = emptyMap(),
+    /** Extra working sets added beyond the planned sets, per exercise. */
+    val extraSets: Map<String, Int> = emptyMap(),
+) {
+    fun totalSets(exercise: Exercise): Int =
+        exercise.sets + (extraSets[exercise.id] ?: 0).coerceAtLeast(0)
+}
 
 data class SessionEntry(
     val exerciseId: String,
@@ -29,6 +36,10 @@ data class SessionEntry(
     val exerciseName: String = "",
     val exerciseType: ExerciseType = ExerciseType.WEIGHT_REPS,
     val nextTargetValue: Int? = null,
+    /** Actual reps or seconds for each completed set, in set order. */
+    val repsPerSet: List<Int> = emptyList(),
+    /** Extra completed sets beyond [targetSets]. */
+    val extraSets: Int = 0,
 )
 
 data class WorkoutSession(

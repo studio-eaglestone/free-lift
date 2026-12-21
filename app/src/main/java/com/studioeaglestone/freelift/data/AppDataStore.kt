@@ -186,6 +186,12 @@ class AppDataStore(context: Context) {
             } else {
                 putNull(COLUMN_NEXT_TARGET_VALUE)
             }
+            if (entry.repsPerSet.isNotEmpty()) {
+                put(COLUMN_REPS_PER_SET, entry.repsPerSet.joinToString(","))
+            } else {
+                putNull(COLUMN_REPS_PER_SET)
+            }
+            put(COLUMN_EXTRA_SETS, entry.extraSets.coerceAtLeast(0))
         }
         db.insertOrThrow(TABLE_SESSION_ENTRIES, null, values)
     }
@@ -256,6 +262,16 @@ class AppDataStore(context: Context) {
                     nextTargetValue = cursor.getColumnIndexOrThrow(COLUMN_NEXT_TARGET_VALUE).let { index ->
                         if (cursor.isNull(index)) null else cursor.getInt(index)
                     },
+                    repsPerSet = cursor.getColumnIndexOrThrow(COLUMN_REPS_PER_SET).let { index ->
+                        if (cursor.isNull(index)) {
+                            emptyList()
+                        } else {
+                            cursor.getString(index).split(",")
+                                .mapNotNull { part -> part.trim().toIntOrNull() }
+                                .filter { it > 0 }
+                        }
+                    },
+                    extraSets = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_EXTRA_SETS)).coerceAtLeast(0),
                 )
                 entriesBySession.getOrPut(sessionId) { mutableListOf() } += entry
             }
@@ -338,6 +354,8 @@ class AppDataStore(context: Context) {
                     $COLUMN_EXERCISE_NAME TEXT NOT NULL,
                     $COLUMN_EXERCISE_TYPE TEXT NOT NULL,
                     $COLUMN_NEXT_TARGET_VALUE INTEGER,
+                    $COLUMN_REPS_PER_SET TEXT,
+                    $COLUMN_EXTRA_SETS INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY ($COLUMN_SESSION_ID, $COLUMN_POSITION),
                     FOREIGN KEY ($COLUMN_SESSION_ID) REFERENCES $TABLE_SESSIONS($COLUMN_SESSION_ID) ON DELETE CASCADE
                 )
@@ -352,13 +370,19 @@ class AppDataStore(context: Context) {
                     "ALTER TABLE $TABLE_SESSIONS ADD COLUMN $COLUMN_RECOVERY_WEEK INTEGER NOT NULL DEFAULT 0",
                 )
             }
+            if (oldVersion < 3) {
+                db.execSQL("ALTER TABLE $TABLE_SESSION_ENTRIES ADD COLUMN $COLUMN_REPS_PER_SET TEXT")
+                db.execSQL(
+                    "ALTER TABLE $TABLE_SESSION_ENTRIES ADD COLUMN $COLUMN_EXTRA_SETS INTEGER NOT NULL DEFAULT 0",
+                )
+            }
         }
     }
 
     private companion object {
         const val TAG = "AppDataStore"
         const val DATABASE_NAME = "freelift.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
 
         const val LEGACY_PREFS_NAME = "workout_data"
         const val LEGACY_KEY_DATA = "data_json"
@@ -394,6 +418,8 @@ class AppDataStore(context: Context) {
         const val COLUMN_EXERCISE_NAME = "exercise_name"
         const val COLUMN_EXERCISE_TYPE = "exercise_type"
         const val COLUMN_NEXT_TARGET_VALUE = "next_target_value"
+        const val COLUMN_REPS_PER_SET = "reps_per_set"
+        const val COLUMN_EXTRA_SETS = "extra_sets"
 
         val SESSION_COLUMNS = arrayOf(
             COLUMN_SESSION_ID,
@@ -419,6 +445,8 @@ class AppDataStore(context: Context) {
             COLUMN_EXERCISE_NAME,
             COLUMN_EXERCISE_TYPE,
             COLUMN_NEXT_TARGET_VALUE,
+            COLUMN_REPS_PER_SET,
+            COLUMN_EXTRA_SETS,
         )
     }
 }

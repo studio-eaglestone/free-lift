@@ -6,14 +6,14 @@ This document revises the v1 remote language pack design in [remote-language-pac
 
 ## Problem
 
-The v1 app bundles English (`en`), Korean (`ko`), and Vietnamese (`vi`). It also keeps one `workout-template/*.txt` file for each built-in program with all languages in the same file:
+The v1 app bundles English (`en`), Korean (`ko`), and Vietnamese (`vi`). It also keeps one `workout-template/*.txt` file for each built-in program with all languages in the same file. Angle-bracket placeholders below stand for translated text:
 
 ```text
 // Base 5×5
-// 형식: 운동 이름 / 세트x횟수 / 시작 무게 / 증량(선택) / 휴식(선택)
-name: [ko] 기본 5×5 | [en] Base 5×5 | [vi] 5×5 cơ bản
+// <localized format comment>
+name: [ko] <localized name> | [en] Base 5×5 | [vi] <localized name>
 description: [ko] ... | [en] ... | [vi] ...
-## [ko] 운동 A | [en] Workout A | [vi] Buổi A
+## [ko] <localized day title> | [en] Workout A | [vi] <localized day title>
 ```
 
 When a user selects Vietnamese and taps **Copy and edit** on a built-in program, the editor receives that raw file. The user sees Korean comments, Korean text first, and `[ko] | [en] | [vi]` tags instead of a Vietnamese template. This is the reported bug.

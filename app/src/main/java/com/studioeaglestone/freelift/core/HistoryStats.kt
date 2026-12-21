@@ -299,7 +299,7 @@ object HistoryStats {
             if (entries.isEmpty()) continue
             for (entry in entries) {
                 weights[entry.exerciseId] = entry.weightKg
-                val e1rm = estimateOneRepMax(entry.weightKg, entry.targetReps)
+                val e1rm = estimateOneRepMax(entry.weightKg, bestReps(entry))
                 if (isSuccess(entry) || entry.exerciseId !in e1rms) e1rms[entry.exerciseId] = e1rm
             }
             if (!BIG3_IDS.all { it in weights }) continue
@@ -348,8 +348,8 @@ object HistoryStats {
             val success = isSuccess(entry)
             val weighted = entry.exerciseType == ExerciseType.WEIGHT_REPS
             val volume = if (weighted) entryVolumeKg(entry) else 0.0
-            val e1rm = if (weighted && success) estimateOneRepMax(entry.weightKg, entry.targetReps) else null
-            val totalCount = entry.completedSets * entry.targetReps
+            val e1rm = if (weighted && success) estimateOneRepMax(entry.weightKg, bestReps(entry)) else null
+            val totalCount = totalReps(entry)
             val reps = if (entry.exerciseType == ExerciseType.REPS) totalCount else 0
             val seconds = if (entry.exerciseType == ExerciseType.TIME) totalCount else 0
             val day = startOfDay(session.dayAnchorMillis())
@@ -446,8 +446,28 @@ object HistoryStats {
         return latest ?: 0.0
     }
 
+    /** Actual reps or seconds for each completed set, falling back to target reps for old data. */
+    fun repsPerSet(entry: SessionEntry): List<Int> {
+        val count = entry.completedSets.coerceAtLeast(0)
+        if (count == 0) return emptyList()
+        return List(count) { index -> entry.repsPerSet.getOrNull(index) ?: entry.targetReps }
+    }
+
+    fun totalReps(entry: SessionEntry): Int = repsPerSet(entry).sum()
+
+    fun bestReps(entry: SessionEntry): Int = repsPerSet(entry).maxOrNull() ?: entry.targetReps
+
+    /** True when recorded sets differ from the plan, or extra sets were added. */
+    fun hasCustomReps(entry: SessionEntry): Boolean {
+        if (entry.completedSets <= 0) return false
+        if (entry.extraSets > 0) return true
+        val reps = repsPerSet(entry)
+        return reps.any { it != entry.targetReps } ||
+            (entry.repsPerSet.isNotEmpty() && entry.repsPerSet.size != entry.completedSets)
+    }
+
     fun entryVolumeKg(entry: SessionEntry): Double =
-        entry.weightKg * entry.completedSets * entry.targetReps
+        entry.weightKg * totalReps(entry)
 
     fun sessionVolumeKg(session: WorkoutSession): Double =
         session.entries.sumOf { entryVolumeKg(it) }

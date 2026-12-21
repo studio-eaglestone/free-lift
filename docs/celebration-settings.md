@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Implemented** (custom Compose Canvas confetti, no new dependency; CC0 cheer sound `res/raw/celebration_cheer.ogg`; vibration switch deferred).
+Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; CC0 cheer sound `res/raw/celebration_cheer.ogg`; vibration switch deferred).
 
 Status date: 2026-12-20
 
@@ -15,24 +15,21 @@ proposal, technical options, and accessibility requirements.
 
 ## Settings category proposal
 
-Add a new section under Settings called **Workout feedback** (**운동 피드백**).
+Add a new section under Settings called **Workout feedback**.
 
-- Description: "Sounds and celebrations during and after a workout." /
-  "운동 중과 운동 후에 나는 소리와 효과를 정합니다."
+- Description: "Sounds and celebrations during and after a workout."
 - Keep the existing **Default rest time** controls where they are, or move them into this section
   if the layout stays short. Minimal change: keep "Default rest time" in place and add a **Workout
   feedback** panel containing the switches below.
 - Use two independent Material 3 switch rows. Toggling takes effect immediately; there is no Save
   button.
-  1. **Rest timer sound** / **휴식 종료 알림음**
-     - Description: "Play the boxing-bell sound when a rest period ends." /
-       "휴식이 끝나면 복싱벨 소리를 재생합니다."
+  1. **Rest timer sound**
+     - Description: "Play the boxing-bell sound when a rest period ends."
      - Default: on (matches current behavior after the bell sound was added).
-  2. **Workout celebration animation** / **운동 완료 축포 효과**
-     - Description: "Show a short paper-confetti burst when a workout finishes." /
-       "운동을 마치면 짧게 축포 효과를 보여 줍니다."
+  2. **Workout celebration animation**
+     - Description: "Show a short paper-confetti burst when a workout finishes."
      - Default: on, but always gated by the system animation setting.
-  3. Optional later: **Completion vibration** / **완료 진동** as its own switch. Do not silently
+  3. Optional later: **Completion vibration** as its own switch. Do not silently
      tie vibration to the sound switch. Default: on (matches current vibration).
 
 Each row should be one accessible toggle target with at least a 48×48 dp touch area. TalkBack should
@@ -56,7 +53,10 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   accent colors plus a few neutrals. No endless rain.
 - Render as a non-blocking overlay behind/around the summary. Do not block buttons or steal focus.
 - Always show the normal completion title and summary without animation. Confetti is decorative.
-- Skip confetti when either condition is true:
+- Skip confetti and the cheer sound when any set failed or was left incomplete (including an early
+  finish), so a failed workout does not get a celebration.
+- Skip confetti when any of these conditions is true:
+  - the workout has a failed or incomplete set (`WorkoutInsights.hasFailure(session)`), or
   - the app setting `celebrationAnimationEnabled` is off, or
   - system animations are disabled (`ValueAnimator.areAnimatorsEnabled() == false`, available since
     API 26 and matching the app's minSdk).
@@ -64,10 +64,14 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   are off, show the static completion state and optionally a short note in Settings.
 - Stop the effect when the screen leaves composition or the app is backgrounded. Do not keep a
   frame loop running after the burst.
-- The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when the
-  summary opens. The sound is played by `CelebrationSound` with media usage, so it follows media
+- The celebration switch also plays a short CC0 cheer sound (`res/raw/celebration_cheer.ogg`) when a
+  successful summary opens (no failed or incomplete sets). The sound is played by `CelebrationSound` with media usage, so it follows media
   volume and mute. It plays even when system animations are off, because only the confetti motion is
-  skipped then.
+  skipped then. Both celebration tiers play this same cheer once; no extra sound asset is added.
+- Above plan tier: when the session is clean and extra reps or seconds exceed the plan, the
+  overlay uses 180 paper pieces, 48 slowly twinkling gold/white sparkles, 2.4 seconds, and top
+  plus side bursts. The summary also shows an **Above plan** card with the exact bonus reps
+  or seconds and volume. The card stays visible with animations off. All gates above still apply.
 - Sound source: "Cheers" by Nocturnal_Vanguard (AuraVoice) on OpenGameArt
   (https://opengameart.org/content/cheers-0), CC0 1.0, 2.0 s OGG Vorbis.
 

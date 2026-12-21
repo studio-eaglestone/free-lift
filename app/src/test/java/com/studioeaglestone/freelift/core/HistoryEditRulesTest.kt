@@ -46,6 +46,28 @@ class HistoryEditRulesTest {
         assertEquals(5, HistoryEditRules.clampTargetValue(5))
         assertEquals(0, HistoryEditRules.clampCompletedSets(-2, 5))
         assertEquals(5, HistoryEditRules.clampCompletedSets(8, 5))
+        assertEquals(6, HistoryEditRules.clampCompletedSets(8, 5, extraSets = 1))
+    }
+
+    @Test
+    fun `editing completed sets keeps extra allowance and syncs recorded reps`() {
+        val original = SessionEntry(
+            exerciseId = "squat",
+            weightKg = 60.0,
+            completedSets = 6,
+            targetSets = 5,
+            targetReps = 5,
+            failed = false,
+            nextWeightKg = 62.5,
+            repsPerSet = listOf(5, 7, 5, 5, 5, 3),
+            extraSets = 1,
+        )
+        val shortened = HistoryEditRules.editEntry(original, completedSets = 4)
+        assertEquals(4, shortened.completedSets)
+        assertEquals(listOf(5, 7, 5, 5), shortened.repsPerSet)
+
+        val expanded = HistoryEditRules.editEntry(original, targetReps = 8)
+        assertEquals(listOf(5, 7, 5, 5, 5, 3), expanded.repsPerSet)
     }
 
     @Test

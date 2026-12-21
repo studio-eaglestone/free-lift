@@ -79,7 +79,31 @@ class AppDataCodecTest {
         val entry = decoded.history.first().entries.first()
         assertEquals(ExerciseType.WEIGHT_REPS, entry.exerciseType)
         assertNull(entry.nextTargetValue)
+        assertEquals(emptyList<Int>(), entry.repsPerSet)
+        assertEquals(0, entry.extraSets)
         assertNull(decoded.progress.getValue("squat").targetValue)
+    }
+
+    @Test
+    fun `round trip keeps per set reps and extra sets`() {
+        val engine = WorkoutEngine()
+        var data = AppData()
+        data = engine.startWorkout(data, now = 100L)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 7)
+        repeat(4) { data = engine.completeSet(data, "squat", now = 100L, program = program) }
+        data = engine.addExtraSet(data, "squat", now = 100L, program = program)
+        data = engine.completeSet(data, "squat", now = 100L, program = program, reps = 3)
+        val finished = engine.finishWorkout(data, now = 200L, unit = WeightUnit.KG, program = program)
+        var active = engine.startWorkout(finished, now = 300L)
+        active = engine.completeSet(active, "squat", now = 300L, program = program, reps = 6)
+
+        val decoded = AppDataCodec.decode(AppDataCodec.encode(active))
+
+        val entry = decoded.history.first().entries.first { it.exerciseId == "squat" }
+        assertEquals(listOf(7, 5, 5, 5, 5, 3), entry.repsPerSet)
+        assertEquals(1, entry.extraSets)
+        assertEquals(6, entry.completedSets)
+        assertEquals(listOf(6), decoded.activeWorkout?.completedReps?.get("squat"))
     }
 
     @Test
