@@ -1,6 +1,6 @@
 # Celebration Animation and Feedback Settings
 
-Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; short original two-note chime `res/raw/celebration_chime.ogg`; vibration switch deferred).
+Status: **Implemented** (custom Compose Canvas confetti with Met plan and Above plan tiers, no new dependency; short CC0 two-note chime from Kenney Interface Sounds `res/raw/celebration_chime.ogg`; vibration switch deferred).
 
 Status date: 2026-12-20
 
@@ -64,11 +64,11 @@ cards. This follows general Material 3 Switch and list-grouping guidance; there 
   are off, show the static completion state and optionally a short note in Settings.
 - Stop the effect when the screen leaves composition or the app is backgrounded. Do not keep a
   frame loop running after the burst.
-- The celebration switch also plays a short two-note chime ("ba-bam", about half a second) when a
+- The celebration switch also plays a short two-note chime ("ba-bam", about 0.18 s) when a
   successful summary opens (no failed or incomplete sets). It has no voice. `CelebrationSound` plays it with media usage, so it follows media
   volume and mute. It plays even when system animations are off, because only the confetti motion is
   skipped then. Both celebration tiers play this same chime once; no extra sound asset is added.
-- Sound source: an original two-note chime generated for FreeLift (G5 then C6, about 0.5 s OGG Vorbis). No third-party recording is used.
+- Sound source: "Maximize 007" from Interface Sounds by Kenney (https://kenney.nl/assets/interface-sounds, also on OpenGameArt at https://opengameart.org/content/interface-sounds), CC0 1.0. The file is used unchanged as `res/raw/celebration_chime.ogg`: two quick ascending tones, 0.18 s OGG Vorbis.
 - Above plan tier: when the session is clean and extra reps or seconds exceed the plan, the
   overlay uses 180 paper pieces, 48 slowly twinkling gold/white sparkles, 2.4 seconds, and top
   plus side bursts. The summary also shows an **Above plan** card with the exact bonus reps
