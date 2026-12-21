@@ -49,6 +49,7 @@ import com.studioeaglestone.freelift.core.CycleWeightMode
 import com.studioeaglestone.freelift.core.DeloadPhase
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
+import com.studioeaglestone.freelift.core.ProgramCycleDefaults
 import com.studioeaglestone.freelift.core.WeightMath
 import com.studioeaglestone.freelift.core.WeightUnit
 import com.studioeaglestone.freelift.core.WorkoutEngine
@@ -59,6 +60,8 @@ import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.cycleWeeksFor
+import com.studioeaglestone.freelift.data.effectiveCycleIncreaseKg
 import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.data.trainingPreset
 import com.studioeaglestone.freelift.i18n.AppStrings
@@ -99,19 +102,23 @@ fun PeriodizationProgramSection(
     onCycleIncreaseSteps: (Int) -> Unit,
     onFailureMode: (FailureMode) -> Unit,
     onCycleWeightMode: (CycleWeightMode) -> Unit,
+    onCycleIncreaseKg: (Double) -> Unit,
     onPreset: (TrainingPreset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unit = settings.unit
+    val cycleWeeks = settings.cycleWeeksFor(data.activeProgramId)
+    val equipment = if (unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
+    val recommendedWeeks = ProgramCycleDefaults.recommendedWeeks(data.activeProgramId)
     val status = PeriodizationCalculator.status(
         data = data,
         periodicDeloadEnabled = settings.periodicDeloadEnabled,
-        trainingWeeks = settings.trainingWeeks,
+        trainingWeeks = cycleWeeks,
         deloadWeeks = settings.deloadWeeks,
     )
     val weekly = data.schedule.weeklyTarget()
     val deloadSets = maxDeloadSetsFor(program.days.flatMap { it.exercises }.maxOfOrNull { it.sets } ?: 5)
-    var detailsExpanded by rememberSaveable { mutableStateOf(false) }
+    var detailsExpanded by rememberSaveable { mutableStateOf(true) }
     var styleHelpVisible by rememberSaveable { mutableStateOf(false) }
     val preset = settings.trainingPreset()
     val failureMode = settings.failureMode()
@@ -135,6 +142,14 @@ fun PeriodizationProgramSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            recommendedWeeks?.let { weeks ->
+                Text(
+                    text = strings.format("periodization.recommended_cycle", "weeks" to weeks.toString()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -201,7 +216,7 @@ fun PeriodizationProgramSection(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    trainingRuleLines(settings, strings, unit, deloadSets).forEach { line ->
+                    trainingRuleLines(settings, strings, unit, deloadSets, cycleWeeks).forEach { line ->
                         Text(
                             text = "· $line",
                             style = MaterialTheme.typography.bodyMedium,
@@ -420,13 +435,14 @@ fun PeriodizationProgramSection(
                         }
                     }
                 }
+                }
 
                 Text(
                     text = strings["settings.periodization_training_weeks"],
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                val trainingWeeks = settings.trainingWeeks
+                val trainingWeeks = cycleWeeks
                 val customTraining = trainingWeeks !in PeriodizationCalculator.PRESET_TRAINING_WEEKS
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -454,6 +470,11 @@ fun PeriodizationProgramSection(
                         },
                     )
                 }
+                Text(
+                    text = strings["periodization.cycle_basis_hint"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
                 Text(
                     text = strings["settings.periodization_deload_weeks"],
@@ -512,6 +533,43 @@ fun PeriodizationProgramSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (settings.cycleWeightMode == CycleWeightMode.HIGHER) {
+                    val defaultKg = ProgramCycleDefaults.defaultIncreaseKg(equipment, unit)
+                    val effectiveKg = settings.effectiveCycleIncreaseKg(equipment)
+                    val displayDefault = WeightMath.format(defaultKg, unit)
+                    var amountText by rememberSaveable(settings.cycleIncreaseKg, unit) {
+                        mutableStateOf(WeightMath.formatValue(effectiveKg, unit))
+                    }
+                    Text(
+                        text = strings["periodization.cycle_start_higher_label"],
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    OutlinedTextField(
+                        value = amountText,
+                        onValueChange = { input ->
+                            if (input.length <= 6 && input.all { it.isDigit() || it == '.' || it == ',' }) {
+                                amountText = input
+                                val parsed = input.trim().replace(',', '.').toDoubleOrNull()
+                                if (parsed != null && parsed.isFinite() && parsed > 0.0) {
+                                    onCycleIncreaseKg(WeightMath.toKg(parsed, unit))
+                                }
+                            }
+                        },
+                        suffix = { Text(unit.code) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = strings.format(
+                            "periodization.cycle_start_higher_hint",
+                            "weight" to displayDefault,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 cycleStartPreview(data, program, settings, strings)?.let { preview ->
                     Text(
                         text = preview,
@@ -578,7 +636,7 @@ fun PeriodizationProgramSection(
                     text = strings.format(
                         "settings.periodization_plan",
                         "training" to PeriodizationCalculator.trainingTarget(
-                            settings.trainingWeeks,
+                            cycleWeeks,
                             weekly,
                         ).toString(),
                         "deload" to PeriodizationCalculator.deloadTarget(
@@ -595,7 +653,6 @@ fun PeriodizationProgramSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                }
             }
         }
     }
@@ -768,6 +825,7 @@ internal fun cycleWeightLabel(mode: CycleWeightMode, strings: AppStrings): Strin
     when (mode) {
         CycleWeightMode.PREVIOUS -> "periodization.cycle_start_previous"
         CycleWeightMode.CYCLE_START -> "periodization.cycle_start_wave"
+        CycleWeightMode.HIGHER -> "periodization.cycle_start_higher"
     }
 ]
 
@@ -777,6 +835,7 @@ fun trainingRuleLines(
     strings: AppStrings,
     unit: WeightUnit,
     deloadSets: Int,
+    trainingWeeks: Int = settings.trainingWeeks,
 ): List<String> {
     val increase = WeightMath.format(
         settings.progressionSteps.coerceIn(1, UserSettings.MAX_PROGRESSION_STEPS) *
@@ -795,20 +854,27 @@ fun trainingRuleLines(
         FailureMode.INCREASE -> strings.format("periodization.rule_failure_increase", "increase" to increase)
     }
     if (settings.periodicDeloadEnabled) {
+        val equipment = if (unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
         lines += strings.format(
             "periodization.rule_deload",
-            "training" to PeriodizationCalculator.normalizedTrainingWeeks(settings.trainingWeeks).toString(),
+            "training" to PeriodizationCalculator.normalizedTrainingWeeks(trainingWeeks).toString(),
             "deload" to PeriodizationCalculator.normalizedDeloadWeeks(settings.deloadWeeks).toString(),
             "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
             "sets" to deloadSets.toString(),
         )
         val wave = settings.cycleWeightMode == CycleWeightMode.CYCLE_START
+        val higher = settings.cycleWeightMode == CycleWeightMode.HIGHER
         val cycleIncrease = WeightMath.format(
-            settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
-                WeightMath.incrementKg(unit),
+            if (higher) {
+                settings.effectiveCycleIncreaseKg(equipment)
+            } else {
+                settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
+                    WeightMath.incrementKg(unit)
+            },
             unit,
         )
         lines += when {
+            higher -> strings.format("periodization.rule_cycle_higher", "increase" to cycleIncrease)
             wave && settings.nextCycleIncreaseEnabled ->
                 strings.format("periodization.rule_cycle_wave_increase", "increase" to cycleIncrease)
             wave -> strings["periodization.rule_cycle_wave"]
@@ -837,8 +903,12 @@ private fun cycleStartPreview(
     val start = block.startWeightsKg[exercise.id]
         ?: PeriodizationCalculator.cycleStartWeights(data, block)[exercise.id]
         ?: current
-    val base = if (settings.cycleWeightMode == CycleWeightMode.CYCLE_START) start else current
-    val increaseKg = if (settings.nextCycleIncreaseEnabled) {
+    val higher = settings.cycleWeightMode == CycleWeightMode.HIGHER
+    val base = if (higher || settings.cycleWeightMode == CycleWeightMode.CYCLE_START) start else current
+    val equipment = if (settings.unit == WeightUnit.KG) settings.equipmentKg else settings.equipmentLb
+    val increaseKg = if (higher) {
+        WeightMath.roundToIncrement(settings.effectiveCycleIncreaseKg(equipment), settings.unit)
+    } else if (settings.nextCycleIncreaseEnabled) {
         settings.cycleIncreaseSteps.coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
             WeightMath.incrementKg(settings.unit)
     } else {
@@ -1032,7 +1102,7 @@ fun periodizationSummaryLine(data: AppData, settings: UserSettings, strings: App
     val status = PeriodizationCalculator.status(
         data = data,
         periodicDeloadEnabled = true,
-        trainingWeeks = settings.trainingWeeks,
+        trainingWeeks = settings.cycleWeeksFor(data.activeProgramId),
         deloadWeeks = settings.deloadWeeks,
     )
     val load = PeriodizationCalculator.DELOAD_LOAD_PERCENT

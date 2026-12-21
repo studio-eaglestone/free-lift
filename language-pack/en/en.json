@@ -349,7 +349,7 @@
       "periodization_plan": "Train {training} workouts, then do {deload} deload workouts at {load}% weight and fewer sets.",
       "periodization_change_hint": "Changes apply to the current cycle.",
       "periodization_intro_title": "How deload weeks work",
-      "periodization_intro_body": "A deload week is a lighter training week, not a rest week. After {training} training weeks, you do {deload} deload week(s) at {load}% of your normal weight and fewer sets, for example {sets} sets instead of 5. Your normal weights return after the deload.",
+      "periodization_intro_body": "A deload week is a lighter training week, not a rest week. After {training} training weeks, you do {deload} deload week(s) at {load}% of your normal weight and fewer sets, for example {sets} sets instead of 5. After the deload, the next cycle starts by the rule chosen under 'New cycle start weight'.",
       "periodization_ok": "Got it",
       "periodization_custom": "Custom",
       "periodization_weeks_unit": "weeks",
@@ -553,7 +553,8 @@
       "roadmap_only_hint": "Built-in 5×5 programs are chosen from the roadmap above. This list holds programs you made or copied.",
       "fit_base": "Beginner · New to barbell training or coming back after a break",
       "fit_madcow": "Intermediate · Ready for slower weekly weight increases",
-      "fit_advanced": "Advanced · Wants a 4-week cycle with planned light weeks"
+      "fit_advanced": "Advanced · Wants a 4-week cycle with planned light weeks",
+      "cycle_line": "Recommended cycle: {weeks} weeks"
     },
     "history": {
       "empty": "No workouts yet.",
@@ -933,7 +934,7 @@
       "failure_mode_hint_deload": "A failed exercise repeats the same weight. Three failures in a row lower that exercise by 10%.",
       "failure_mode_hint_repeat": "A failed exercise repeats the same weight. Nothing is lowered automatically.",
       "failure_mode_hint_increase": "A failed exercise still goes up by the workout increase next time.",
-      "periodic_deload_label": "Planned deload week",
+      "periodic_deload_label": "Planned deload (rest) week",
       "cycle_start_label": "New cycle start weight",
       "cycle_start_previous": "Continue from pre-deload weight",
       "cycle_start_wave": "Back to cycle start weight",
@@ -958,7 +959,17 @@
       "expanded_cycle_wave": "After deload: Cycle {next} starts at cycle start weight",
       "expanded_cycle_wave_increase": "After deload: Cycle {next} starts at cycle start weight +{increase}",
       "view_rules": "Rules are in Programs › Training style",
-      "end_cycle_early": "End cycle early and start deload"
+      "end_cycle_early": "End cycle early and start deload",
+      "recommended_cycle": "Recommended cycle for this program: {weeks} weeks",
+      "cycle_basis_hint": "Pick 8, 12, or 16 weeks, or enter your own. Planned deloads are commonly placed every 4-8 weeks for about 5-7 days (NSCA, 2025; Delphi consensus, 2023).",
+      "cycle_start_higher": "Higher than cycle start (enter amount)",
+      "cycle_start_higher_label": "Amount above the previous cycle start",
+      "cycle_start_higher_hint": "Added to the weight that started the previous cycle. Default is twice the smallest plate: {weight}.",
+      "rule_cycle_higher": "After deload: cycle start weight +{increase}",
+      "week_plan_training": "After the last training week comes a rest (deload) week: {remaining} sessions left",
+      "week_plan_deload": "This week is a rest (deload) week: {load}% weight and fewer sets",
+      "week_plan_complete": "Rest week done. The next workout starts the new cycle.",
+      "week_plan_next": "Finish this week's sessions and next week is a rest (deload) week: {remaining} left"
     },
     "equipment": {
       "title": "My equipment",
@@ -1014,6 +1025,21 @@
       "method_title": "How it is calculated",
       "method_body": "For each lift, the best successful set gives an estimated 1RM: weight × (1 + reps ÷ 30), with reps capped at 10. Divide by bodyweight, compare with the threshold multiplied by sex (male 1.0, female 0.6, unspecified 0.8) and age (18-39 1.0, 40s 0.9, 50s 0.8, 60s 0.7, 70+ 0.6). The level is the average of the lifts with records. The percent is progress against the next threshold, not a population percentile.",
       "limits_body": "Accuracy is limited. More reps and poor form can shift the estimate by 3-8% or more. Public standards differ by 10-25%, so another table may give a different level. Missing lifts are left out. A lifetime best is used, so a break does not lower the level. Bodyweight changes alter the comparison, not your history."
+    },
+    "one_rep_max": {
+      "title": "1RM records",
+      "description": "Stored one-rep max per main lift, marked by source.",
+      "auto_label": "Auto calculate from last workout (estimate)",
+      "auto_on_hint": "After each workout, the best successful set is saved as estimate.",
+      "auto_off_hint": "Auto saving is off. Enter your current 1RM directly; it is saved as user_input.",
+      "method": "Method: best successful set from the last workout, weight x (1 + reps / 30), reps capped at 10. This is an estimate; high reps or poor form can shift it 3-8% or more.",
+      "none": "No record",
+      "source_estimate": "estimate",
+      "source_user_input": "user_input",
+      "manual_button": "Enter current 1RM",
+      "manual_title": "Enter current 1RM",
+      "manual_hint": "Enter your current max for each lift. Empty fields stay unchanged. Saved values are marked user_input.",
+      "manual_save": "Save 1RM"
     }
   }
 }

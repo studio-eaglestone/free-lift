@@ -47,6 +47,7 @@ import com.studioeaglestone.freelift.core.Exercise
 import com.studioeaglestone.freelift.core.ExerciseType
 import com.studioeaglestone.freelift.core.Exercises
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
+import com.studioeaglestone.freelift.core.ProgramCycleDefaults
 import com.studioeaglestone.freelift.core.ProgramSummary
 import com.studioeaglestone.freelift.core.RoadmapStage
 import com.studioeaglestone.freelift.core.TemplateClipboard
@@ -62,6 +63,7 @@ import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.FailureMode
 import com.studioeaglestone.freelift.data.TrainingPreset
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.cycleWeeksFor
 import com.studioeaglestone.freelift.i18n.AppStrings
 
 /** One-line fit note for the three built-in programs. Null for user programs. */
@@ -71,6 +73,12 @@ internal fun programFitLine(programId: String, strings: AppStrings): String? = w
     ADVANCED_PROGRAM_ID -> strings["programs.fit_advanced"]
     else -> null
 }
+
+/** Recommended cycle length line for built-in programs. */
+internal fun programCycleLine(programId: String, strings: AppStrings): String? =
+    ProgramCycleDefaults.recommendedWeeks(programId)?.let { weeks ->
+        strings.format("programs.cycle_line", "weeks" to weeks.toString())
+    }
 
 private const val MODE_ACTIVE = "active"
 private const val MODE_BROWSE = "browse"
@@ -323,6 +331,9 @@ fun ProgramsScreen(
             onCycleIncreaseSteps = viewModel::setCycleIncreaseSteps,
             onFailureMode = viewModel::setFailureMode,
             onCycleWeightMode = viewModel::setCycleWeightMode,
+            onCycleIncreaseKg = viewModel::setCycleIncreaseKg,
+            onOneRepMaxAuto = viewModel::setOneRepMaxAutoEstimate,
+            onSaveOneRepMaxes = viewModel::saveOneRepMaxes,
             onPreset = viewModel::applyTrainingPreset,
         )
     }
@@ -450,7 +461,7 @@ fun ProgramsScreen(
     if (showCustomTrainingWeeks) {
         WeeksInputDialog(
             title = strings["settings.periodization_custom_training_title"],
-            initialWeeks = viewModel.settings.trainingWeeks,
+            initialWeeks = viewModel.settings.cycleWeeksFor(viewModel.data.activeProgramId),
             min = PeriodizationCalculator.MIN_TRAINING_WEEKS,
             max = PeriodizationCalculator.MAX_TRAINING_WEEKS,
             strings = strings,
@@ -541,7 +552,7 @@ fun ProgramsScreen(
                     strings.format(
                         "settings.periodization_intro_body",
                         "training" to PeriodizationCalculator.normalizedTrainingWeeks(
-                            viewModel.settings.trainingWeeks,
+                            viewModel.settings.cycleWeeksFor(viewModel.data.activeProgramId),
                         ).toString(),
                         "deload" to PeriodizationCalculator.normalizedDeloadWeeks(
                             viewModel.settings.deloadWeeks,
@@ -591,6 +602,9 @@ private fun ProgramActive(
     onCycleIncreaseSteps: (Int) -> Unit,
     onFailureMode: (FailureMode) -> Unit,
     onCycleWeightMode: (CycleWeightMode) -> Unit,
+    onCycleIncreaseKg: (Double) -> Unit,
+    onOneRepMaxAuto: (Boolean) -> Unit,
+    onSaveOneRepMaxes: (Map<String, Double>) -> Unit,
     onPreset: (TrainingPreset) -> Unit,
 ) {
     val activeSummary = summaries.firstOrNull { it.id == data.activeProgramId }
@@ -644,6 +658,13 @@ private fun ProgramActive(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+                programCycleLine(data.activeProgramId, strings)?.let { cycle ->
+                    Text(
+                        text = cycle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
                     text = strings.format(
                         "programs.overview_meta",
@@ -683,6 +704,35 @@ private fun ProgramActive(
                 }
             }
         }
+
+        PeriodizationProgramSection(
+            data = data,
+            program = program,
+            settings = settings,
+            strings = strings,
+            now = now,
+            onToggle = onSetPeriodicDeloadEnabled,
+            onTrainingWeeks = onSetTrainingWeeks,
+            onDeloadWeeks = onSetDeloadWeeks,
+            onCustomTraining = onCustomTraining,
+            onCustomDeload = onCustomDeload,
+            onProgressionSteps = onSetProgressionSteps,
+            onStartDate = onStartDate,
+            onNextCycleIncrease = onNextCycleIncrease,
+            onCycleIncreaseSteps = onCycleIncreaseSteps,
+            onFailureMode = onFailureMode,
+            onCycleWeightMode = onCycleWeightMode,
+            onCycleIncreaseKg = onCycleIncreaseKg,
+            onPreset = onPreset,
+        )
+
+        OneRepMaxSection(
+            data = data,
+            settings = settings,
+            strings = strings,
+            onAutoEstimate = onOneRepMaxAuto,
+            onSaveManual = onSaveOneRepMaxes,
+        )
 
         program.days.forEachIndexed { index, day ->
             Card(
@@ -1013,6 +1063,13 @@ private fun ProgramSummaryCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            programCycleLine(summary.id, strings)?.let { cycle ->
+                Text(
+                    text = cycle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (summary.description.isNotBlank()) {
                 Text(
                     text = summary.description,
@@ -1069,6 +1126,13 @@ private fun ProgramDetail(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        programCycleLine(summary.id, strings)?.let { cycle ->
+            Text(
+                text = cycle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (program.description.isNotBlank()) {

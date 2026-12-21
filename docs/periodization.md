@@ -306,3 +306,26 @@ separate from `progress` so the user's normal working weights remain easy to res
 - Starting Strength forum discussion of resets — https://startingstrength.com/resources/forum/general-q-and-a/92760-advanced-novice-transition-failure-10-deload-happens.html
 - JimWendler.com, 5/3/1 deload references — https://jimwendler.com/blogs/jimwendler-com/101077382-boring-but-big
 - Symmetric Strength, 5/3/1 deload summary — https://symmetricstrength.com/programs/wendler-531
+
+## 2026-12-21 update: program cycles, 1RM records, higher-start option
+
+- **Cycle per program:** built-in recommended cycles are Base 5×5 = 12 weeks, Madcow 5×5 = 8 weeks, Advanced 5×5 Cycle = 4 weeks (the template's own 4-week cycle). These are shown on program cards, detail, and the active program card, with the research basis written in this doc. The recommended cycle is shown on program cards, detail and the active program card. In the Programs tab the user picks 8, 12 or 16 weeks, or enters a custom number (1–24). The value is stored per program (`programTrainingWeeks`), so switching programs keeps each program's cycle.
+- **Basis:** planned deloads are commonly placed every 4–8 weeks for about 5–7 days (NSCA practical guide, 2025; Deloading Delphi consensus, 2023; coach survey 2022; athlete survey mean every 5.6 weeks, 2024). The classic 5/3/1 template uses a 4-week cycle with a light fourth week (Wendler). A 2024 PeerJ trial (n = 50 resistance-trained adults, 9-week program) found a 1-week training cessation at the midpoint lowered lower-body strength measures and did not improve hypertrophy, power or endurance. Only the Advanced 4-week cycle comes directly from its program template; the Base 12-week and Madcow 8-week values are app defaults based on the existing 12-week starter block and the 4–8 week deload evidence, not on a trial that proves them best. A deload is a practical planning choice, not a proven requirement.
+- **Deload ("rest") week toggle:** the planned deload switch is now visible on the Programs tab together with the cycle controls. When it is on, the Workout tab shows a schedule line under the week strip: sessions left until the deload week, then "this week is a rest (deload) week" during the deload, then "rest week done, next workout starts the new cycle". The deload week automatically follows the last training week of the cycle once its sessions are complete.
+- **After-deload start weight:** three choices, stored as `cycleWeightMode`:
+  - `PREVIOUS` (default, per research): keep the pre-deload working weight and resume normal progression.
+  - `CYCLE_START`: return to the weight that started the finished cycle (wave), plus the optional cycle increase.
+  - `HIGHER`: start higher than the previous cycle start by a user-entered amount (`cycleIncreaseKg`). The default is twice the smallest owned plate (for example 2.5 kg with a 1.25 kg pair, or 5 lb with 2.5 lb plates).
+- **1RM records:** new SQLite table `one_rep_max` (`exercise_id`, `weight_kg`, `source`, `updated_at`), also included in JSON backups as `oneRepMaxes`.
+  - The `1RM 자동 계산` switch defaults on. After each finished workout the best successful weighted set of that session is saved with source `estimate` using Epley `weight × (1 + reps / 30)`, reps capped at 10. Failed sets are ignored; lifts missing from that workout keep their old record. Deload (rest) week workouts are skipped so lighter weights do not lower the saved records.
+  - When the switch is off, a **현재 1RM 입력** button opens a simple dialog for the four main lifts. Saved values use source `user_input`.
+  - The Programs card explains the method and the 3–8% estimate error. The level card stays separate and still uses its own lifetime-best calculation.
+
+### Sources
+
+- NSCA, A Practical Approach to Deloading (2025): https://www.nsca.com/globalassets/certification/rscc/2026-renewal/scj--practical-guide-to-deloading.pdf
+- Deloading Delphi consensus, Sports Medicine - Open (2023): https://link.springer.com/article/10.1186/s40798-023-00633-0
+- Deloading practices survey, Sports Medicine - Open (2024): https://link.springer.com/article/10.1186/s40798-024-00691-y
+- PeerJ, one-week deload during a 9-week program (2024): https://peerj.com/articles/16777
+- Reynolds et al., prediction of 1RM from repetitions (2006): https://journals.lww.com/nsca-jscr/abstract/2006/08000/prediction_of_one_repetition_maximum_strength_from.20.aspx
+

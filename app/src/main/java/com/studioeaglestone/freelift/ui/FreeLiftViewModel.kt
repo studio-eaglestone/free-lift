@@ -26,6 +26,7 @@ import com.studioeaglestone.freelift.core.LevelCalculator
 import com.studioeaglestone.freelift.core.LevelRank
 import com.studioeaglestone.freelift.core.StrengthLevel
 import com.studioeaglestone.freelift.core.LocaleTags
+import com.studioeaglestone.freelift.core.OneRepMaxCalculator
 import com.studioeaglestone.freelift.core.PeriodizationCalculator
 import com.studioeaglestone.freelift.core.ProgramScriptImport
 import com.studioeaglestone.freelift.core.ProgramDay
@@ -65,6 +66,8 @@ import com.studioeaglestone.freelift.data.ReminderScheduler
 import com.studioeaglestone.freelift.data.RestNotifier
 import com.studioeaglestone.freelift.data.SettingsStore
 import com.studioeaglestone.freelift.data.UserSettings
+import com.studioeaglestone.freelift.data.cycleWeeksFor
+import com.studioeaglestone.freelift.data.effectiveCycleIncreaseKg
 import com.studioeaglestone.freelift.data.withPreset
 import com.studioeaglestone.freelift.i18n.LanguageRepository
 import kotlinx.coroutines.Job
@@ -596,10 +599,12 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     private fun reconciled(source: AppData): AppData = PeriodizationCalculator.reconcile(
         source,
         periodicDeloadEnabled = settings.periodicDeloadEnabled,
-        trainingWeeks = settings.trainingWeeks,
+        trainingWeeks = settings.cycleWeeksFor(source.activeProgramId),
         deloadWeeks = settings.deloadWeeks,
         now = now(),
     )
+
+    private fun cycleWeeks(): Int = settings.cycleWeeksFor(data.activeProgramId)
 
     fun startWorkout() {
         val current = reconciled(data)
@@ -613,7 +618,9 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
         )
         val withCycleWeights = if (startsNewCycle) {
             val previousStart = PeriodizationCalculator.cycleStartWeights(current, finishedBlock)
-            val increaseKg = if (settings.nextCycleIncreaseEnabled) {
+            val increaseKg = if (settings.cycleWeightMode == CycleWeightMode.HIGHER) {
+                WeightMath.roundToIncrement(settings.effectiveCycleIncreaseKg(equipmentProfile()), settings.unit)
+            } else if (settings.nextCycleIncreaseEnabled) {
                 settings.cycleIncreaseSteps
                     .coerceIn(1, UserSettings.MAX_CYCLE_INCREASE_STEPS) *
                     WeightMath.incrementKg(settings.unit)
@@ -794,10 +801,17 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
             before = data,
             after = finishedRaw,
             periodicDeloadEnabled = settings.periodicDeloadEnabled,
-            trainingWeeks = settings.trainingWeeks,
+            trainingWeeks = cycleWeeks(),
             deloadWeeks = settings.deloadWeeks,
         )
-        val progressed = applyLevelProgress(finished)
+        val leveled = applyLevelProgress(finished)
+        val latestSession = leveled.history.firstOrNull()
+        // Deload sessions use lighter weights and fewer sets, so they must not lower stored 1RM records.
+        val progressed = if (settings.oneRepMaxAutoEstimate && latestSession != null && !wasDeload) {
+            OneRepMaxCalculator.withAutoRecords(leveled, latestSession, finishedAt)
+        } else {
+            leveled
+        }
         justReachedLevel = if (progressed.highestLevel != finished.highestLevel) {
             progressed.highestLevel
         } else {
@@ -941,12 +955,36 @@ class FreeLiftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setTrainingWeeks(weeks: Int) {
+        val safe = PeriodizationCalculator.normalizedTrainingWeeks(weeks)
         val updated = settings.copy(
-            trainingWeeks = PeriodizationCalculator.normalizedTrainingWeeks(weeks),
+            trainingWeeks = safe,
+            programTrainingWeeks = settings.programTrainingWeeks + (data.activeProgramId to safe),
         )
         settingsStore.save(updated)
         settings = updated
         update(reconciled(data))
+    }
+
+    fun setOneRepMaxAutoEstimate(enabled: Boolean) {
+        val updated = settings.copy(oneRepMaxAutoEstimate = enabled)
+        settingsStore.save(updated)
+        settings = updated
+    }
+
+    /** Saves user-entered 1RM values (kg) with the user_input source. */
+    fun saveOneRepMaxes(valuesKg: Map<String, Double>) {
+        update(OneRepMaxCalculator.withManualRecords(data, valuesKg, now()))
+    }
+
+    fun setCycleIncreaseKg(kg: Double) {
+        val safe = if (kg.isFinite() && kg > 0.0) {
+            WeightMath.roundToIncrement(kg, settings.unit)
+        } else {
+            0.0
+        }
+        val updated = settings.copy(cycleIncreaseKg = safe)
+        settingsStore.save(updated)
+        settings = updated
     }
 
     fun setDeloadWeeks(weeks: Int) {

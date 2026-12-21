@@ -8,6 +8,8 @@ import android.util.Log
 import com.studioeaglestone.freelift.core.AppData
 import com.studioeaglestone.freelift.core.AppDataCodec
 import com.studioeaglestone.freelift.core.ExerciseType
+import com.studioeaglestone.freelift.core.OneRepMaxRecord
+import com.studioeaglestone.freelift.core.OneRepMaxSource
 import com.studioeaglestone.freelift.core.SessionEntry
 import com.studioeaglestone.freelift.core.WorkoutSession
 
@@ -24,6 +26,7 @@ class AppDataStore(context: Context) {
     private val helper = DatabaseHelper(appContext)
     private var knownSessions: Map<Long, WorkoutSession> = emptyMap()
     private var knownPrograms: Map<String, String> = emptyMap()
+    private var knownOneRepMaxes: Map<String, OneRepMaxRecord> = emptyMap()
 
     @Synchronized
     fun load(): AppData {
@@ -50,6 +53,7 @@ class AppDataStore(context: Context) {
         }
         knownSessions = loaded.history.associateBy { it.id }
         knownPrograms = loaded.customPrograms
+        knownOneRepMaxes = loaded.oneRepMaxes
         return loaded
     }
 
@@ -61,12 +65,14 @@ class AppDataStore(context: Context) {
             writeMeta(db, data)
             syncPrograms(db, data.customPrograms)
             syncHistory(db, data.history)
+            syncOneRepMaxes(db, data.oneRepMaxes)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
         knownPrograms = data.customPrograms
         knownSessions = data.history.associateBy { it.id }
+        knownOneRepMaxes = data.oneRepMaxes
     }
 
     private fun migrateLegacyPrefs(legacyJson: String) {
@@ -79,7 +85,8 @@ class AppDataStore(context: Context) {
         val hasData = db.rawQuery(
             "SELECT (SELECT COUNT(*) FROM $TABLE_META) + " +
                 "(SELECT COUNT(*) FROM $TABLE_SESSIONS) + " +
-                "(SELECT COUNT(*) FROM $TABLE_PROGRAMS)",
+                "(SELECT COUNT(*) FROM $TABLE_PROGRAMS) + " +
+                "(SELECT COUNT(*) FROM $TABLE_ONE_REP_MAX)",
             null,
         ).use { cursor -> cursor.moveToFirst() && cursor.getLong(0) > 0L }
         if (!hasData) {
@@ -94,7 +101,11 @@ class AppDataStore(context: Context) {
             db.delete(TABLE_SESSION_ENTRIES, null, null)
             db.delete(TABLE_SESSIONS, null, null)
             db.delete(TABLE_PROGRAMS, null, null)
+            db.delete(TABLE_ONE_REP_MAX, null, null)
             writeMeta(db, data)
+            for (record in data.oneRepMaxes.values) {
+                insertOneRepMax(db, record)
+            }
             for ((id, text) in data.customPrograms) {
                 val values = ContentValues().apply {
                     put(COLUMN_PROGRAM_ID, id)
@@ -111,10 +122,33 @@ class AppDataStore(context: Context) {
         }
         knownPrograms = data.customPrograms
         knownSessions = data.history.associateBy { it.id }
+        knownOneRepMaxes = data.oneRepMaxes
+    }
+
+    private fun syncOneRepMaxes(db: SQLiteDatabase, records: Map<String, OneRepMaxRecord>) {
+        for (id in knownOneRepMaxes.keys - records.keys) {
+            db.delete(TABLE_ONE_REP_MAX, "$COLUMN_ORM_EXERCISE_ID = ?", arrayOf(id))
+        }
+        for ((id, record) in records) {
+            if (knownOneRepMaxes[id] == record) continue
+            db.delete(TABLE_ONE_REP_MAX, "$COLUMN_ORM_EXERCISE_ID = ?", arrayOf(id))
+            insertOneRepMax(db, record)
+        }
+    }
+
+    private fun insertOneRepMax(db: SQLiteDatabase, record: OneRepMaxRecord) {
+        val values = ContentValues().apply {
+            put(COLUMN_ORM_EXERCISE_ID, record.exerciseId)
+            put(COLUMN_ORM_WEIGHT_KG, record.weightKg)
+            put(COLUMN_ORM_SOURCE, record.source.code)
+            put(COLUMN_ORM_UPDATED_AT, record.updatedAt)
+        }
+        db.insertOrThrow(TABLE_ONE_REP_MAX, null, values)
     }
 
     private fun writeMeta(db: SQLiteDatabase, data: AppData) {
-        val state = data.copy(history = emptyList(), customPrograms = emptyMap())
+        // History, custom programs and 1RM records live in their own tables only.
+        val state = data.copy(history = emptyList(), customPrograms = emptyMap(), oneRepMaxes = emptyMap())
         val values = ContentValues().apply {
             put(COLUMN_KEY, META_STATE)
             put(COLUMN_VALUE, AppDataCodec.encode(state))
@@ -211,7 +245,32 @@ class AppDataStore(context: Context) {
         return base.copy(
             customPrograms = readPrograms(db),
             history = readHistory(db),
+            oneRepMaxes = readOneRepMaxes(db),
         )
+    }
+
+    private fun readOneRepMaxes(db: SQLiteDatabase): Map<String, OneRepMaxRecord> {
+        val records = LinkedHashMap<String, OneRepMaxRecord>()
+        db.query(
+            TABLE_ONE_REP_MAX,
+            arrayOf(COLUMN_ORM_EXERCISE_ID, COLUMN_ORM_WEIGHT_KG, COLUMN_ORM_SOURCE, COLUMN_ORM_UPDATED_AT),
+            null,
+            null,
+            null,
+            null,
+            COLUMN_ORM_EXERCISE_ID,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val record = OneRepMaxRecord(
+                    exerciseId = cursor.getString(0),
+                    weightKg = cursor.getDouble(1),
+                    source = OneRepMaxSource.fromCode(cursor.getString(2)),
+                    updatedAt = cursor.getLong(3),
+                )
+                if (record.weightKg > 0.0) records[record.exerciseId] = record
+            }
+        }
+        return records
     }
 
     private fun readPrograms(db: SQLiteDatabase): Map<String, String> {
@@ -362,6 +421,16 @@ class AppDataStore(context: Context) {
                 """.trimIndent(),
             )
             db.execSQL("CREATE INDEX idx_sessions_finished_at ON $TABLE_SESSIONS($COLUMN_FINISHED_AT DESC)")
+            db.execSQL(
+                """
+                CREATE TABLE $TABLE_ONE_REP_MAX (
+                    $COLUMN_ORM_EXERCISE_ID TEXT PRIMARY KEY,
+                    $COLUMN_ORM_WEIGHT_KG REAL NOT NULL,
+                    $COLUMN_ORM_SOURCE TEXT NOT NULL,
+                    $COLUMN_ORM_UPDATED_AT INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -376,13 +445,25 @@ class AppDataStore(context: Context) {
                     "ALTER TABLE $TABLE_SESSION_ENTRIES ADD COLUMN $COLUMN_EXTRA_SETS INTEGER NOT NULL DEFAULT 0",
                 )
             }
+            if (oldVersion < 4) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS $TABLE_ONE_REP_MAX (
+                        $COLUMN_ORM_EXERCISE_ID TEXT PRIMARY KEY,
+                        $COLUMN_ORM_WEIGHT_KG REAL NOT NULL,
+                        $COLUMN_ORM_SOURCE TEXT NOT NULL,
+                        $COLUMN_ORM_UPDATED_AT INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+            }
         }
     }
 
     private companion object {
         const val TAG = "AppDataStore"
         const val DATABASE_NAME = "freelift.db"
-        const val DATABASE_VERSION = 3
+        const val DATABASE_VERSION = 4
 
         const val LEGACY_PREFS_NAME = "workout_data"
         const val LEGACY_KEY_DATA = "data_json"
@@ -391,6 +472,7 @@ class AppDataStore(context: Context) {
         const val TABLE_PROGRAMS = "custom_programs"
         const val TABLE_SESSIONS = "sessions"
         const val TABLE_SESSION_ENTRIES = "session_entries"
+        const val TABLE_ONE_REP_MAX = "one_rep_max"
 
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
@@ -420,6 +502,10 @@ class AppDataStore(context: Context) {
         const val COLUMN_NEXT_TARGET_VALUE = "next_target_value"
         const val COLUMN_REPS_PER_SET = "reps_per_set"
         const val COLUMN_EXTRA_SETS = "extra_sets"
+        const val COLUMN_ORM_EXERCISE_ID = "exercise_id"
+        const val COLUMN_ORM_WEIGHT_KG = "weight_kg"
+        const val COLUMN_ORM_SOURCE = "source"
+        const val COLUMN_ORM_UPDATED_AT = "updated_at"
 
         val SESSION_COLUMNS = arrayOf(
             COLUMN_SESSION_ID,

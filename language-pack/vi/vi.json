@@ -348,7 +348,7 @@
       "periodization_plan": "Luyện {training} buổi, sau đó {deload} buổi deload với {load}% tạ và ít hiệp hơn.",
       "periodization_change_hint": "Thay đổi áp dụng cho chu kỳ hiện tại.",
       "periodization_intro_title": "Tuần deload hoạt động thế nào",
-      "periodization_intro_body": "Tuần deload là tuần luyện tập nhẹ hơn, không phải tuần nghỉ. Sau {training} tuần luyện tập, bạn có {deload} tuần deload với {load}% tạ thường và ít hiệp hơn, ví dụ {sets} hiệp thay vì 5. Sau tuần deload, bạn quay lại mức tạ thường.",
+      "periodization_intro_body": "Tuần deload là tuần luyện tập nhẹ hơn, không phải tuần nghỉ. Sau {training} tuần luyện tập, bạn có {deload} tuần deload với {load}% tạ thường và ít hiệp hơn, ví dụ {sets} hiệp thay vì 5. Sau tuần deload, chu kỳ mới bắt đầu theo quy tắc đã chọn ở 'Mức tạ đầu chu kỳ mới'.",
       "periodization_ok": "Đã hiểu",
       "periodization_custom": "Tùy chỉnh",
       "periodization_weeks_unit": "tuần",
@@ -552,7 +552,8 @@
       "roadmap_only_hint": "Ba chương trình 5×5 dựng sẵn được chọn ở lộ trình phía trên. Danh sách này chỉ có chương trình bạn tạo hoặc sao chép.",
       "fit_base": "Người mới · Mới tập tạ đòn hoặc quay lại sau thời gian nghỉ",
       "fit_madcow": "Trung cấp · Đã sẵn sàng tăng tạ chậm hơn mỗi tuần",
-      "fit_advanced": "Nâng cao · Muốn chu kỳ 4 tuần có tuần giảm tải theo kế hoạch"
+      "fit_advanced": "Nâng cao · Muốn chu kỳ 4 tuần có tuần giảm tải theo kế hoạch",
+      "cycle_line": "Chu kỳ đề xuất: {weeks} tuần"
     },
     "history": {
       "empty": "Chưa có buổi tập nào.",
@@ -932,7 +933,7 @@
       "failure_mode_hint_deload": "Bài tập thất bại lặp lại cùng mức tạ. Ba lần thất bại liên tiếp sẽ giảm 10% cho bài tập đó.",
       "failure_mode_hint_repeat": "Bài tập thất bại lặp lại cùng mức tạ. Không tự động giảm.",
       "failure_mode_hint_increase": "Bài tập thất bại vẫn tăng theo mức tăng mỗi buổi ở lần sau.",
-      "periodic_deload_label": "Tuần deload theo kế hoạch",
+      "periodic_deload_label": "Dùng tuần nghỉ (deload) theo kế hoạch",
       "cycle_start_label": "Mức tạ bắt đầu chu kỳ mới",
       "cycle_start_previous": "Tiếp tục từ mức tạ trước deload",
       "cycle_start_wave": "Quay lại mức tạ đầu chu kỳ",
@@ -957,7 +958,17 @@
       "expanded_cycle_wave": "Sau deload: Chu kỳ {next} bắt đầu ở mức tạ đầu chu kỳ",
       "expanded_cycle_wave_increase": "Sau deload: Chu kỳ {next} bắt đầu ở mức tạ đầu chu kỳ +{increase}",
       "view_rules": "Quy tắc nằm trong Chương trình › Kiểu luyện tập",
-      "end_cycle_early": "Kết thúc chu kỳ sớm và bắt đầu deload"
+      "end_cycle_early": "Kết thúc chu kỳ sớm và bắt đầu deload",
+      "recommended_cycle": "Chu kỳ đề xuất cho chương trình này: {weeks} tuần",
+      "cycle_basis_hint": "Chọn 8, 12, hoặc 16 tuần, hoặc tự nhập. Deload theo kế hoạch thường được đặt mỗi 4-8 tuần, kéo dài khoảng 5-7 ngày (NSCA 2025; đồng thuận chuyên gia 2023).",
+      "cycle_start_higher": "Cao hơn đầu chu kỳ (tự nhập)",
+      "cycle_start_higher_label": "Mức tăng so với đầu chu kỳ trước",
+      "cycle_start_higher_hint": "Cộng vào mức tạ đầu chu kỳ trước. Mặc định là hai lần đĩa nhỏ nhất: {weight}.",
+      "rule_cycle_higher": "Sau deload: tạ đầu chu kỳ +{increase}",
+      "week_plan_training": "Sau tuần tập cuối là tuần nghỉ (deload): còn {remaining} buổi",
+      "week_plan_deload": "Tuần này là tuần nghỉ (deload): tạ {load}% và ít hiệp hơn",
+      "week_plan_complete": "Đã xong tuần nghỉ. Buổi tiếp theo bắt đầu chu kỳ mới.",
+      "week_plan_next": "Xong các buổi tuần này, tuần sau là tuần nghỉ (deload): còn {remaining} buổi"
     },
     "equipment": {
       "title": "Thiết bị của tôi",
@@ -1013,6 +1024,21 @@
       "method_title": "Cách tính",
       "method_body": "Với mỗi bài, hiệp thành công tốt nhất cho 1RM ước tính: tạ × (1 + số lần ÷ 30), tối đa 10 lần. Chia cho cân nặng, so với ngưỡng nhân giới tính (nam 1.0, nữ 0.6, không nêu 0.8) và tuổi (18-39 1.0, 40-49 0.9, 50-59 0.8, 60-69 0.7, 70+ 0.6). Cấp là trung bình các bài có kết quả. Phần trăm là tiến độ tới ngưỡng tiếp theo, không phải phân vị.",
       "limits_body": "Có sai số. Nhiều lần lặp hơn hoặc tư thế sai có thể làm ước tính lệch 3-8% hoặc hơn. Các bảng công khai khác nhau 10-25%, nên bảng khác có thể cho cấp khác. Bài không có kết quả bị bỏ qua. Dùng thành tích tốt nhất từ trước nên nghỉ vẫn giữ cấp. Cân nặng thay đổi làm đổi so sánh, không đổi lịch sử."
+    },
+    "one_rep_max": {
+      "title": "Hồ sơ 1RM",
+      "description": "1RM từng bài chính được lưu kèm nguồn.",
+      "auto_label": "Tự tính từ buổi gần nhất (estimate)",
+      "auto_on_hint": "Sau mỗi buổi, hiệp thành công tốt nhất được lưu là estimate.",
+      "auto_off_hint": "Tự động lưu đang tắt. Nhập 1RM hiện tại; sẽ lưu là user_input.",
+      "method": "Cách tính: hiệp thành công tốt nhất của buổi gần nhất, tạ × (1 + số lần ÷ 30), tối đa 10 lần. Đây là ước tính; nhiều lần hoặc sai tư thế có thể lệch 3-8% hoặc hơn.",
+      "none": "Chưa có",
+      "source_estimate": "estimate (ước tính)",
+      "source_user_input": "user_input (tự nhập)",
+      "manual_button": "Nhập 1RM hiện tại",
+      "manual_title": "Nhập 1RM hiện tại",
+      "manual_hint": "Nhập mức tạ tối đa hiện tại cho từng bài. Ô trống giữ nguyên. Giá trị lưu được đánh dấu user_input.",
+      "manual_save": "Lưu 1RM"
     }
   }
 }

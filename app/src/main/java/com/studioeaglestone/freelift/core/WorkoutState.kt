@@ -88,6 +88,8 @@ data class AppData(
     val highestLevel: LevelRank? = null,
     /** Built-in program id that each custom program was copied from. Optional for old data. */
     val customProgramOrigins: Map<String, String> = emptyMap(),
+    /** Stored one-rep max records by exercise id, each marked estimate or user_input. */
+    val oneRepMaxes: Map<String, OneRepMaxRecord> = emptyMap(),
 ) {
     companion object {
         fun defaultProgress(): Map<String, ExerciseProgress> =

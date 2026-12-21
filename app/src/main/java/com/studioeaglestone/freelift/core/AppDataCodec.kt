@@ -27,6 +27,17 @@ object AppDataCodec {
         put("incrementOverridesKg", JSONObject().apply {
             for ((id, incrementKg) in data.incrementOverridesKg) put(id, incrementKg)
         })
+        put("oneRepMaxes", JSONObject().apply {
+            for ((id, record) in data.oneRepMaxes) {
+                put(
+                    id,
+                    JSONObject()
+                        .put("weightKg", record.weightKg)
+                        .put("source", record.source.code)
+                        .put("updatedAt", record.updatedAt),
+                )
+            }
+        })
 
         put(
             "schedule",
@@ -292,6 +303,14 @@ object AppDataCodec {
             highestStage = RoadmapStage.fromCode(root.optString("highestStage")),
             highestLevel = LevelRank.fromCode(root.optString("highestLevel")),
             customProgramOrigins = root.optJSONObject("customProgramOrigins").parseStringMap(),
+            oneRepMaxes = root.optJSONObject("oneRepMaxes").parseObjectMap { id, item ->
+                OneRepMaxRecord(
+                    exerciseId = id,
+                    weightKg = item.optDouble("weightKg", 0.0),
+                    source = OneRepMaxSource.fromCode(item.optString("source")),
+                    updatedAt = item.optLong("updatedAt", 0L),
+                )
+            }.filterValues { it.weightKg > 0.0 },
         )
         return LegacyExerciseIdMigration.migrate(LegacyBrandCleanup.cleanData(decoded))
     }

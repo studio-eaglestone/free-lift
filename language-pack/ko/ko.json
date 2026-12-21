@@ -348,7 +348,7 @@
       "periodization_plan": "훈련 {training}회 후 디로드 {deload}회 · 무게 {load}%, 세트 수 줄임.",
       "periodization_change_hint": "변경한 내용은 현재 주기부터 적용됩니다.",
       "periodization_intro_title": "디로드 주 이용 방법",
-      "periodization_intro_body": "디로드 주는 쉬는 주가 아니라 가볍게 하는 훈련 주입니다. 훈련 {training}주 후 {deload}주 동안 평소 무게의 {load}%, 세트는 5세트 대신 {sets}세트처럼 줄여서 합니다. 디로드가 끝나면 평소 무게로 돌아갑니다.",
+      "periodization_intro_body": "디로드 주는 쉬는 주가 아니라 가볍게 하는 훈련 주입니다. 훈련 {training}주 후 {deload}주 동안 평소 무게의 {load}%, 세트는 5세트 대신 {sets}세트처럼 줄여서 합니다. 디로드가 끝나면 '새 주기 시작 무게'에서 고른 규칙대로 다음 주기를 시작합니다.",
       "periodization_ok": "확인",
       "periodization_custom": "직접 입력",
       "periodization_weeks_unit": "주",
@@ -552,7 +552,8 @@
       "roadmap_only_hint": "기본 5×5 프로그램 3개는 위 로드맵에서 골라요. 여기에는 직접 만들거나 복사한 프로그램만 보여요.",
       "fit_base": "초급자 · 바벨 운동이 처음이거나 오랜만에 다시 시작하는 사람",
       "fit_madcow": "중급자 · 매 운동 증량이 막히기 시작한 사람",
-      "fit_advanced": "상급자 · 4주 주기로 천천히 무게를 올리고 싶은 사람"
+      "fit_advanced": "상급자 · 4주 주기로 천천히 무게를 올리고 싶은 사람",
+      "cycle_line": "추천 주기: {weeks}주"
     },
     "history": {
       "empty": "아직 기록이 없습니다.",
@@ -932,7 +933,7 @@
       "failure_mode_hint_deload": "실패한 종목은 같은 무게로 다시 하고, 3회 연속 실패하면 그 종목만 10% 낮춥니다.",
       "failure_mode_hint_repeat": "실패한 종목은 같은 무게로 다시 합니다. 자동으로 낮추지 않아요.",
       "failure_mode_hint_increase": "실패한 종목도 다음 운동에서 매 운동 증량만큼 올립니다.",
-      "periodic_deload_label": "계획된 디로드 주",
+      "periodic_deload_label": "휴식(디로드) 주 사용",
       "cycle_start_label": "새 주기 시작 무게",
       "cycle_start_previous": "디로드 전 무게에서 계속",
       "cycle_start_wave": "주기 시작 무게로 돌아가기",
@@ -957,7 +958,17 @@
       "expanded_cycle_wave": "디로드 후: 주기 {next}는 주기 시작 무게로 시작",
       "expanded_cycle_wave_increase": "디로드 후: 주기 {next}는 주기 시작 무게 +{increase}로 시작",
       "view_rules": "규칙은 프로그램 › 훈련 방식에서 볼 수 있습니다",
-      "end_cycle_early": "주기를 일찍 끝내고 디로드 시작"
+      "end_cycle_early": "주기를 일찍 끝내고 디로드 시작",
+      "recommended_cycle": "이 프로그램 추천 주기: {weeks}주",
+      "cycle_basis_hint": "8주·12주·16주 중에서 고르거나 직접 입력하세요. 계획된 디로드는 보통 4~8주마다 5~7일 넣는 것이 권장돼요(NSCA 2025, 전문가 합의 2023).",
+      "cycle_start_higher": "주기 시작 무게보다 높게 (직접 입력)",
+      "cycle_start_higher_label": "이전 주기 시작보다 높일 무게",
+      "cycle_start_higher_hint": "이전 주기 시작 무게에 더해요. 기본값은 가장 작은 플레이트의 2배인 {weight}이에요.",
+      "rule_cycle_higher": "디로드 후 새 주기: 주기 시작 무게 +{increase}",
+      "week_plan_training": "마지막 훈련 주 다음 주는 휴식(디로드) 주예요 · {remaining}회 남음",
+      "week_plan_deload": "이번 주는 휴식(디로드) 주예요 · 무게 {load}%, 세트 수 줄임",
+      "week_plan_complete": "휴식주를 마쳤어요. 다음 운동부터 새 주기예요.",
+      "week_plan_next": "이번 주 훈련을 마치면 다음 주는 휴식(디로드) 주예요 · {remaining}회 남음"
     },
     "equipment": {
       "title": "내 장비",
@@ -1013,6 +1024,21 @@
       "method_title": "계산 방법",
       "method_body": "종목마다 가장 좋은 성공 세트로 추정 1RM을 계산해요: 무게 × (1 + 횟수 ÷ 30), 횟수는 10회까지. 몸무게로 나눈 뒤 성별(남 1.0 · 여 0.6 · 미지정 0.8)과 나이(18–39세 1.0, 40대 0.9, 50대 0.8, 60대 0.7, 70세 이상 0.6)를 곱한 기준과 비교해요. 기록이 있는 종목들의 평균이 레벨이고, 퍼센트는 다음 기준까지의 진행도예요. 상위 몇 %라는 뜻이 아니에요.",
       "limits_body": "오차가 있어요. 반복이 많을수록, 자세가 무너진 세트일수록 추정값이 실제 1RM과 3~8% 이상 차이 날 수 있어요. 공개 기준표마다 값이 10~25% 달라 다른 표와 비교하면 레벨이 한 칸 정도 다를 수 있어요. 기록이 없는 종목은 빼고, 과거 최고 기록을 쓰기 때문에 쉬는 동안에도 레벨이 유지돼요. 몸무게가 바뀌면 기록은 그대로여도 비교 결과가 달라져요."
+    },
+    "one_rep_max": {
+      "title": "1RM 기록",
+      "description": "종목별 1RM을 출처와 함께 저장해요.",
+      "auto_label": "마지막 운동으로 자동 계산 (estimate)",
+      "auto_on_hint": "운동을 마치면 가장 좋은 성공 세트로 계산해 estimate로 저장해요.",
+      "auto_off_hint": "자동 저장이 꺼져 있어요. 현재 1RM을 직접 입력하면 user_input으로 저장해요.",
+      "method": "계산 방법: 마지막 운동의 가장 좋은 성공 세트로 무게 × (1 + 횟수 ÷ 30), 횟수는 10회까지. 추정값이라 반복이 많거나 자세가 무너지면 3~8% 이상 차이 날 수 있어요.",
+      "none": "기록 없음",
+      "source_estimate": "estimate (추정)",
+      "source_user_input": "user_input (직접 입력)",
+      "manual_button": "현재 1RM 입력",
+      "manual_title": "현재 1RM 입력",
+      "manual_hint": "종목별 현재 최대 무게를 입력하세요. 비워 둔 종목은 그대로 유지돼요. 저장한 값은 user_input으로 표시돼요.",
+      "manual_save": "1RM 저장"
     }
   }
 }

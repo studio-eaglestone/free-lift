@@ -84,6 +84,7 @@ import com.studioeaglestone.freelift.core.targetFor
 import com.studioeaglestone.freelift.core.weightFor
 import com.studioeaglestone.freelift.data.CelebrationSound
 import com.studioeaglestone.freelift.data.FailureMode
+import com.studioeaglestone.freelift.data.cycleWeeksFor
 import com.studioeaglestone.freelift.data.failureMode
 import com.studioeaglestone.freelift.i18n.AppStrings
 import java.util.Locale
@@ -197,7 +198,7 @@ fun WorkoutScreen(
         PeriodizationCalculator.status(
             data = data,
             periodicDeloadEnabled = true,
-            trainingWeeks = viewModel.settings.trainingWeeks,
+            trainingWeeks = viewModel.settings.cycleWeeksFor(data.activeProgramId),
             deloadWeeks = viewModel.settings.deloadWeeks,
         )
     } else {
@@ -215,6 +216,38 @@ fun WorkoutScreen(
         ) {
             if (active == null) {
                 WeekStrip(data = data, program = program, strings = strings, now = now)
+                periodizationStatus?.let { status ->
+                    val planLine = when (status.phase) {
+                        DeloadPhase.TRAINING -> {
+                            val remaining = status.trainingRemaining
+                            val weekly = data.schedule.weeklyTarget().coerceAtLeast(1)
+                            val key = if (remaining in 1..weekly) {
+                                "periodization.week_plan_next"
+                            } else {
+                                "periodization.week_plan_training"
+                            }
+                            strings.format(key, "remaining" to remaining.toString())
+                        }
+                        DeloadPhase.DELOAD -> strings.format(
+                            "periodization.week_plan_deload",
+                            "load" to PeriodizationCalculator.DELOAD_LOAD_PERCENT.toString(),
+                        )
+                        DeloadPhase.COMPLETE -> strings["periodization.week_plan_complete"]
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = planLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
                 val level = viewModel.strengthLevel()
                 GuideCard(
                     level = level,
